@@ -42,7 +42,7 @@ import io.github.chsssssss.moneybook.feature.asset.presentation.AssetScreen
 import io.github.chsssssss.moneybook.feature.card.presentation.CardScreen
 import io.github.chsssssss.moneybook.feature.ledger.presentation.LedgerScreen
 import io.github.chsssssss.moneybook.feature.recurring.presentation.RecurringScreen
-import io.github.chsssssss.moneybook.feature.search.presentation.SearchScreen
+import io.github.chsssssss.moneybook.spike.KoreanInputSpikeScreen
 import io.github.chsssssss.moneybook.feature.settings.presentation.SettingsScreen
 import io.github.chsssssss.moneybook.feature.statistics.presentation.StatisticsScreen
 import moneybook.shared.generated.resources.Res
@@ -152,7 +152,7 @@ private fun moneybookEntryProvider(tab: TopLevelDestination): (NavKey) -> NavEnt
         entry<AssetRoute>(clazzContentKey = key) { AssetScreen() }
         entry<CardRoute>(clazzContentKey = key) { CardScreen() }
         entry<RecurringRoute>(clazzContentKey = key) { RecurringScreen() }
-        entry<SearchRoute>(clazzContentKey = key) { SearchScreen() }
+        entry<SearchRoute>(clazzContentKey = key) { KoreanInputSpikeScreen() }
         entry<SettingsRoute>(clazzContentKey = key) { SettingsScreen() }
     }
 
