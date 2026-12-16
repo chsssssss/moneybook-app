@@ -2,10 +2,17 @@ package io.github.chsssssss.moneybook.feature.ledger.domain.repository
 
 import io.github.chsssssss.moneybook.core.model.Transaction
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
 
 /** 확정 거래 저장소. 여러 행을 바꾸는 작업은 UseCase가 `TransactionRunner`로 묶는다. */
 interface TransactionRepository {
     fun observeAll(): Flow<List<Transaction>>
+
+    /** 날짜가 [start] ~ [endInclusive]인 거래(양 끝 포함). */
+    fun observeBetween(start: LocalDate, endInclusive: LocalDate): Flow<List<Transaction>>
+
+    /** 가장 이른 거래 날짜. 거래가 없으면 null. */
+    fun observeEarliestDate(): Flow<LocalDate?>
 
     suspend fun findById(id: String): Transaction?
 

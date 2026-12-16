@@ -64,4 +64,21 @@ class RoomSettingsRepositoryTest {
         assertEquals(Instant.fromEpochMilliseconds(1_000), stored.createdAt)
         assertEquals(Instant.fromEpochMilliseconds(5_000), stored.updatedAt)
     }
+
+    @Test
+    fun monthStartDayDefaultsToOneAndIsReadBack() = runTest {
+        val repository = RoomSettingsRepository(db.appSettingsDao(), clock)
+        assertEquals(1, repository.observeMonthStartDay().first())
+        repository.setMonthStartDay(25)
+        assertEquals(25, repository.observeMonthStartDay().first())
+    }
+
+    @Test
+    fun outOfRangeStoredMonthStartDayFallsBackToOne() = runTest {
+        val dao = db.appSettingsDao()
+        dao.put("month_start_day", "31", clock.now())
+        assertEquals(1, RoomSettingsRepository(dao, clock).observeMonthStartDay().first())
+        dao.put("month_start_day", "abc", clock.now())
+        assertEquals(1, RoomSettingsRepository(dao, clock).observeMonthStartDay().first())
+    }
 }

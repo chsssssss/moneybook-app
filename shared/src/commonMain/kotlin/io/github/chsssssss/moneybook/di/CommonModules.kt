@@ -28,7 +28,8 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetRefundable
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTransactionUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
-import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveTransactionsUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerMonthUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveTransactionHistoryUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveTransactionUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SubmitTransactionUseCase
 import io.github.chsssssss.moneybook.feature.ledger.presentation.LedgerViewModel
@@ -37,7 +38,9 @@ import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.Transactio
 import io.github.chsssssss.moneybook.feature.ledger.presentation.ResourceDefaultCategoryNames
 import io.github.chsssssss.moneybook.feature.settings.data.repository.RoomSettingsRepository
 import io.github.chsssssss.moneybook.feature.settings.domain.repository.SettingsRepository
+import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ObserveMonthStartDayUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ObserveThemeModeUseCase
+import io.github.chsssssss.moneybook.feature.settings.domain.usecase.SetMonthStartDayUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.SetThemeModeUseCase
 import io.github.chsssssss.moneybook.feature.settings.presentation.SettingsViewModel
 import kotlin.time.Clock
@@ -90,7 +93,8 @@ val ledgerModule = module {
     factoryOf(::GetTransactionUseCase)
     factoryOf(::GetRefundableAmountUseCase)
     factoryOf(::ObserveLedgerReferenceDataUseCase)
-    factoryOf(::ObserveTransactionsUseCase)
+    factoryOf(::ObserveLedgerMonthUseCase)
+    factoryOf(::ObserveTransactionHistoryUseCase)
     viewModelOf(::LedgerViewModel)
     viewModel { (args: TransactionEditArgs) -> TransactionEditViewModel(args, get(), get(), get(), get(), get(), get()) }
 }
@@ -99,6 +103,8 @@ val settingsModule = module {
     singleOf(::RoomSettingsRepository) bind SettingsRepository::class
     factoryOf(::ObserveThemeModeUseCase)
     factoryOf(::SetThemeModeUseCase)
+    factoryOf(::ObserveMonthStartDayUseCase)
+    factoryOf(::SetMonthStartDayUseCase)
     viewModelOf(::SettingsViewModel)
 }
 

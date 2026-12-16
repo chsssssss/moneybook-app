@@ -29,6 +29,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
 /** Room 저장소 + 트랜잭션 + 자산 요약을 실제 DB(인메모리)로 확인한다. */
@@ -111,5 +112,24 @@ class RoomLedgerTest {
             }
         }
         assertEquals(null, transactions.findById("t1"))
+    }
+
+    @Test
+    fun observeBetweenIncludesBothEndsAndEarliestDateTracksMinimum() = runTest {
+        listOf(
+            income("bank", 1, date = LocalDate(2026, 11, 30), id = "before"),
+            income("bank", 2, date = LocalDate(2026, 12, 1), id = "first"),
+            income("bank", 3, date = LocalDate(2026, 12, 31), id = "last"),
+            income("bank", 4, date = LocalDate(2027, 1, 1), id = "after"),
+        ).forEach { assertEquals(SaveTransactionResult.Saved, save(it)) }
+
+        val december = transactions.observeBetween(LocalDate(2026, 12, 1), LocalDate(2026, 12, 31)).first()
+        assertEquals(listOf("first", "last"), december.map { it.id })
+        assertEquals(LocalDate(2026, 11, 30), transactions.observeEarliestDate().first())
+    }
+
+    @Test
+    fun earliestDateIsNullWithoutTransactions() = runTest {
+        assertEquals(null, transactions.observeEarliestDate().first())
     }
 }

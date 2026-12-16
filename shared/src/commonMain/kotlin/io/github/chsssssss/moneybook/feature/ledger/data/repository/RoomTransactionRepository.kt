@@ -7,10 +7,17 @@ import io.github.chsssssss.moneybook.feature.ledger.data.mapper.toEntity
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.TransactionRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDate
 
 class RoomTransactionRepository(private val dao: LedgerTransactionDao) : TransactionRepository {
     override fun observeAll(): Flow<List<Transaction>> =
         dao.observeAll().map { list -> list.map { it.toDomain() } }
+
+    override fun observeBetween(start: LocalDate, endInclusive: LocalDate): Flow<List<Transaction>> =
+        dao.observeBetween(start, endInclusive).map { list -> list.map { it.toDomain() } }
+
+    override fun observeEarliestDate(): Flow<LocalDate?> =
+        dao.observeEarliestDate().map { it?.let(LocalDate::parse) }
 
     override suspend fun findById(id: String): Transaction? = dao.findById(id)?.toDomain()
 

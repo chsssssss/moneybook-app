@@ -6,11 +6,20 @@ import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Update
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
 
 @Dao
 interface LedgerTransactionDao {
     @Query("SELECT * FROM ledger_transaction ORDER BY date, created_at")
     fun observeAll(): Flow<List<LedgerTransactionEntity>>
+
+    /** 날짜가 [start] ~ [endInclusive]인 거래(ISO-8601 TEXT라 문자열 비교가 날짜 순서와 같다). */
+    @Query("SELECT * FROM ledger_transaction WHERE date BETWEEN :start AND :endInclusive ORDER BY date, created_at")
+    fun observeBetween(start: LocalDate, endInclusive: LocalDate): Flow<List<LedgerTransactionEntity>>
+
+    /** 가장 이른 거래 날짜(ISO-8601). 거래가 없으면 null. */
+    @Query("SELECT MIN(date) FROM ledger_transaction")
+    fun observeEarliestDate(): Flow<String?>
 
     @Query("SELECT * FROM ledger_transaction WHERE id = :id")
     suspend fun findById(id: String): LedgerTransactionEntity?
