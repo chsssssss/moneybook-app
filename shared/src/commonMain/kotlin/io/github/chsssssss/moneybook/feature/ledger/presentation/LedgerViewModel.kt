@@ -18,6 +18,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -40,6 +41,7 @@ data class LedgerItem(
 
 data class LedgerUiState(
     val isLoading: Boolean = true,
+    val isError: Boolean = false,
     val mode: LedgerViewMode = LedgerViewMode.CALENDAR,
     val today: LocalDate? = null,
     val period: LedgerPeriod? = null,
@@ -98,7 +100,9 @@ class LedgerViewModel(
     val uiState: StateFlow<LedgerUiState> =
         combine(month, history, observeReferenceData(), selectedDate, mode) { month, history, reference, selected, mode ->
             buildState(month, history, reference, selected, mode)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LedgerUiState())
+        }
+            .catch { emit(LedgerUiState(isLoading = false, isError = true)) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LedgerUiState())
 
     private fun buildState(
         month: LedgerMonth,

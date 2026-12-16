@@ -38,7 +38,13 @@ data class TransactionEditRoute(
     val copyFromId: String? = null,
     val refundOfId: String? = null,
     val date: String? = null,
+    /** 새 거래의 처음 유형 이름(EXPENSE·INCOME·TRANSFER). */
+    val presetType: String? = null,
+    val presetAccountId: String? = null,
 ) : Route
+
+@Serializable
+data class AccountDetailRoute(val accountId: String) : Route
 
 @Serializable
 data object CategoryManageRoute : Route
@@ -65,6 +71,7 @@ val navSavedStateConfiguration = SavedStateConfiguration {
             subclass(SearchRoute::class, SearchRoute.serializer())
             subclass(SettingsRoute::class, SettingsRoute.serializer())
             subclass(AccountEditRoute::class, AccountEditRoute.serializer())
+            subclass(AccountDetailRoute::class, AccountDetailRoute.serializer())
             subclass(CategoryManageRoute::class, CategoryManageRoute.serializer())
             subclass(TransactionEditRoute::class, TransactionEditRoute.serializer())
         }

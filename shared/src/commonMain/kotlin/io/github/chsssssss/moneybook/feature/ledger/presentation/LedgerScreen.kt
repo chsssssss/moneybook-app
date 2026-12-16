@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
 import io.github.chsssssss.moneybook.core.designsystem.component.fullDateLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.LedgerPeriod
@@ -84,6 +85,10 @@ private fun LedgerContent(
     val spacing = MoneybookTheme.spacing
     val period = state.period
     Box(modifier.fillMaxSize()) {
+        if (state.isError) {
+            ErrorContent(Modifier.align(Alignment.Center))
+            return@Box
+        }
         if (state.isLoading || period == null) {
             CircularProgressIndicator(Modifier.align(Alignment.Center))
             return@Box

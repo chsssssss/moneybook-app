@@ -28,6 +28,7 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import io.github.chsssssss.moneybook.core.navigation.AccountDetailRoute
 import io.github.chsssssss.moneybook.core.navigation.AccountEditRoute
 import io.github.chsssssss.moneybook.core.navigation.AssetRoute
 import io.github.chsssssss.moneybook.core.navigation.CardRoute
@@ -42,10 +43,12 @@ import io.github.chsssssss.moneybook.core.navigation.TopLevelBackStacks
 import io.github.chsssssss.moneybook.core.navigation.TransactionEditRoute
 import io.github.chsssssss.moneybook.core.navigation.navSavedStateConfiguration
 import io.github.chsssssss.moneybook.feature.asset.presentation.AssetScreen
+import io.github.chsssssss.moneybook.feature.asset.presentation.detail.AccountDetailScreen
 import io.github.chsssssss.moneybook.feature.asset.presentation.edit.AccountEditScreen
 import io.github.chsssssss.moneybook.feature.card.presentation.CardScreen
 import io.github.chsssssss.moneybook.feature.ledger.presentation.LedgerScreen
 import io.github.chsssssss.moneybook.feature.ledger.presentation.category.CategoryManageScreen
+import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.EntryType
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditArgs
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditScreen
 import io.github.chsssssss.moneybook.feature.recurring.presentation.RecurringScreen
@@ -60,6 +63,7 @@ import moneybook.shared.generated.resources.ic_arrow_back
 import moneybook.shared.generated.resources.ic_search
 import moneybook.shared.generated.resources.ic_settings
 import moneybook.shared.generated.resources.title_account_add
+import moneybook.shared.generated.resources.title_account_detail
 import moneybook.shared.generated.resources.title_account_edit
 import moneybook.shared.generated.resources.title_categories
 import moneybook.shared.generated.resources.title_refund_add
@@ -173,7 +177,7 @@ private fun moneybookEntryProvider(
         entry<StatisticsRoute>(clazzContentKey = key) { StatisticsScreen() }
         entry<AssetRoute>(clazzContentKey = key) {
             AssetScreen(
-                onAccountClick = { navigator.navigate(AccountEditRoute(it)) },
+                onAccountClick = { navigator.navigate(AccountDetailRoute(it)) },
                 onAddAccount = { navigator.navigate(AccountEditRoute()) },
             )
         }
@@ -191,6 +195,8 @@ private fun moneybookEntryProvider(
                     copyFromId = route.copyFromId,
                     refundOfId = route.refundOfId,
                     date = route.date?.let(LocalDate::parse),
+                    presetType = route.presetType?.let { name -> EntryType.entries.firstOrNull { it.name == name } },
+                    presetAccountId = route.presetAccountId,
                 ),
                 onDone = { navigator.goBack() },
                 // 복사·환불은 지금 화면을 닫고 새 입력 화면을 연다(뒤로 가면 목록으로).
@@ -204,6 +210,18 @@ private fun moneybookEntryProvider(
                 },
             )
         }
+        entry<AccountDetailRoute>(clazzContentKey = key) { route ->
+            AccountDetailScreen(
+                accountId = route.accountId,
+                onEdit = { navigator.navigate(AccountEditRoute(route.accountId)) },
+                onTransfer = {
+                    navigator.navigate(
+                        TransactionEditRoute(presetType = EntryType.TRANSFER.name, presetAccountId = route.accountId),
+                    )
+                },
+                onTransactionClick = { navigator.navigate(TransactionEditRoute(transactionId = it)) },
+            )
+        }
         entry<AccountEditRoute>(clazzContentKey = key) { route ->
             AccountEditScreen(accountId = route.accountId, onDone = { navigator.goBack() })
         }
@@ -212,6 +230,7 @@ private fun moneybookEntryProvider(
 private fun titleOf(key: NavKey, tab: TopLevelDestination): StringResource = when (val route = key as Route) {
     SearchRoute -> Res.string.title_search
     CategoryManageRoute -> Res.string.title_categories
+    is AccountDetailRoute -> Res.string.title_account_detail
     is TransactionEditRoute -> when {
         route.transactionId != null -> Res.string.title_transaction_edit
         route.refundOfId != null -> Res.string.title_refund_add
