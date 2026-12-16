@@ -40,6 +40,18 @@
     <!-- 가계부 (임시 목록, 달력은 Phase 3 달력 PR) -->
     <string name="ledger_empty_title">아직 거래가 없어요</string>
     <string name="ledger_empty_body">아래 버튼으로 첫 거래를 입력해 보세요</string>
+    <string name="ledger_period_title">%1$d년 %2$d월</string>
+    <string name="ledger_period_range">%1$d.%2$d ~ %3$d.%4$d</string>
+    <string name="ledger_previous">이전 기간</string>
+    <string name="ledger_next">다음 기간</string>
+    <string name="ledger_today">오늘</string>
+    <string name="ledger_income">수입</string>
+    <string name="ledger_expense">지출</string>
+    <string name="ledger_saving">저축</string>
+    <string name="ledger_mode_calendar">달력</string>
+    <string name="ledger_mode_list">전체 내역</string>
+    <string name="ledger_day_empty">이 날은 거래가 없어요</string>
+    <string name="ledger_load_more">이전 기간 더 보기</string>
     <string name="ledger_add">거래 입력</string>
     <string name="ledger_transfer_title">%1$s → %2$s</string>
     <string name="ledger_refund_title">%1$s 환불</string>
@@ -133,6 +145,10 @@
     <string name="settings_theme_system">시스템 설정 따르기</string>
     <string name="settings_theme_light">라이트</string>
     <string name="settings_theme_dark">다크</string>
+    <string name="settings_section_ledger">가계부</string>
+    <string name="settings_month_start">월 시작일</string>
+    <string name="settings_month_start_value">매월 %1$d일</string>
+    <string name="settings_month_start_help">이 날부터 다음 달 전날까지를 한 달로 계산해요. 1~28일 중에서 고를 수 있어요.</string>
     <!-- 기본 카테고리 (처음 실행 시 한 번 저장, 이후 사용자가 이름을 바꿀 수 있음) -->
     <string name="category_default_expense_food">식비</string>
     <string name="category_default_expense_cafe">카페·간식</string>

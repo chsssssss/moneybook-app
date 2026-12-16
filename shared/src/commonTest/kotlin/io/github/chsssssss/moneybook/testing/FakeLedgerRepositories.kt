@@ -7,11 +7,14 @@ import io.github.chsssssss.moneybook.core.util.TransactionRunner
 import io.github.chsssssss.moneybook.feature.asset.domain.repository.AccountRepository
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.CategoryRepository
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.TransactionRepository
+import io.github.chsssssss.moneybook.feature.settings.domain.model.ThemeMode
+import io.github.chsssssss.moneybook.feature.settings.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDate
 
-/** UseCase 단위 테스트용 메모리 저장소. 트랜잭션은 호출 횟수만 센다. */
+/** UseCase·ViewModel 단위 테스트용 메모리 저장소. 트랜잭션은 호출 횟수만 센다. */
 class FakeTransactionRunner : TransactionRunner {
     var calls = 0
         private set
@@ -46,6 +49,9 @@ class FakeCategoryRepository(initial: List<Category> = emptyList()) : CategoryRe
 class FakeTransactionRepository(initial: List<Transaction> = emptyList()) : TransactionRepository {
     val state = MutableStateFlow(initial.associateBy { it.id })
     override fun observeAll(): Flow<List<Transaction>> = state.map { it.values.toList() }
+    override fun observeBetween(start: LocalDate, endInclusive: LocalDate): Flow<List<Transaction>> =
+        state.map { map -> map.values.filter { it.date in start..endInclusive }.sortedWith(compareBy({ it.date }, { it.createdAt })) }
+    override fun observeEarliestDate(): Flow<LocalDate?> = state.map { map -> map.values.minOfOrNull { it.date } }
     override suspend fun findById(id: String): Transaction? = state.value[id]
     override suspend fun refundTotal(originalId: String, excludeRefundId: String): Long =
         state.value.values.filterIsInstance<Transaction.Refund>()
@@ -54,4 +60,17 @@ class FakeTransactionRepository(initial: List<Transaction> = emptyList()) : Tran
     override suspend fun insert(transaction: Transaction) { state.value += transaction.id to transaction }
     override suspend fun update(transaction: Transaction) { state.value += transaction.id to transaction }
     override suspend fun delete(id: String) { state.value -= id }
+}
+
+class FakeSettingsRepository : SettingsRepository {
+    val themeMode = MutableStateFlow(ThemeMode.SYSTEM)
+    val monthStartDay = MutableStateFlow(1)
+    override fun observeThemeMode(): Flow<ThemeMode> = themeMode
+    override suspend fun setThemeMode(mode: ThemeMode) {
+        themeMode.value = mode
+    }
+    override fun observeMonthStartDay(): Flow<Int> = monthStartDay
+    override suspend fun setMonthStartDay(day: Int) {
+        monthStartDay.value = day
+    }
 }

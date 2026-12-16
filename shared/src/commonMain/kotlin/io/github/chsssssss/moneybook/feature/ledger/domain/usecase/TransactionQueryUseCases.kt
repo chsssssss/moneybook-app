@@ -10,7 +10,6 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.service.RecentSelecti
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -54,13 +53,5 @@ class ObserveLedgerReferenceDataUseCase(
                 categories = c.sortedWith(compareBy<Category> { it.type }.thenBy { it.sortOrder }.thenBy { it.createdAt }),
                 recent = RecentSelections.from(t),
             )
-        }
-}
-
-/** 모든 확정 거래. 날짜 내림차순, 같은 날은 입력 시각 내림차순. 달력·기간 조회는 Phase 3 달력 PR에서 바꾼다. */
-class ObserveTransactionsUseCase(private val transactions: TransactionRepository) {
-    operator fun invoke(): Flow<List<Transaction>> =
-        transactions.observeAll().map { list ->
-            list.sortedWith(compareByDescending<Transaction> { it.date }.thenByDescending { it.createdAt })
         }
 }

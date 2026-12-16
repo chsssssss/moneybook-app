@@ -163,7 +163,7 @@ private fun moneybookEntryProvider(
         val key: (NavKey) -> Any = { "${tab.name}/$it" }
         entry<LedgerRoute>(clazzContentKey = key) {
             LedgerScreen(
-                onAddTransaction = { navigator.navigate(TransactionEditRoute()) },
+                onAddTransaction = { date -> navigator.navigate(TransactionEditRoute(date = date?.toString())) },
                 onTransactionClick = { navigator.navigate(TransactionEditRoute(transactionId = it)) },
             )
         }
