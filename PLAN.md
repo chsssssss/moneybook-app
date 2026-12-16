@@ -1,7 +1,7 @@
 # PLAN.md — 가계부 앱 MVP 개발 계획
 
 > 기준 문서: `docs/PROJECT_SPEC.md`
-> 작성일: 2026-12-16 · 상태: **초안** — 사용자 확인이 필요한 항목은 `[결정 필요]`로 표시
+> 작성일: 2026-12-16 · 상태: **D1~D8 확정(2026-12-16)**, D9는 Phase 1에서 결정 — 남은 사용자 확인 항목은 `[결정 필요]`로 표시
 > 이 문서는 명세 19.4의 `docs/ROADMAP.md` 역할을 대신한다. 진행 상황은 `PROGRESS.md`에 기록한다.
 
 ---
@@ -11,7 +11,7 @@
 - **제품 목표**: 위플 가계부 수준의 입력 편의성 + 자산·예적금·카드 실적·정기 거래의 유기적 연동. Local-first, 서버·회원가입 없음.
 - **MVP(v1.0) 정의**: "거래를 한 번 입력하면 가계부·자산·카드 실적·통계·예정 일정에 모두 반영된다"를 증명하는 최소 기능 + 양대 스토어 출시 요건.
 - **핵심 품질 기준**: 금융 데이터 정합성. 4개 도메인 엔진(회계·반복 거래·카드 카탈로그·카드 실적)은 UI·DB와 분리된 순수 Kotlin으로 만들고 단위 테스트로 보증한다.
-- **명세 대비 주요 변경 제안**: Room 3 채택, DataStore 제외, Phase 순서 조정(반복 거래 → 카드 → 카탈로그), 회계·통계 정의 보완. (2.2절)
+- **명세 대비 주요 변경(확정)**: Room 3 채택, DataStore 제외, Phase 순서 조정(반복 거래 → 카드 → 카탈로그), 회계·통계 정의 보완. (2.2절)
 
 ---
 
@@ -36,21 +36,21 @@
 
 | # | 명세 | 문제 | 제안 | 상태 |
 |---|---|---|---|---|
-| C1 | Room KMP | 2026-03 Room 3.0(`androidx.room3`) 발표, Room 2.x는 유지보수 모드. 3.0.x 안정판 배포 중 | 신규 프로젝트이므로 **Room 3** 채택. KSP 전용, 코루틴 우선(DAO는 `suspend`/`Flow`), SQLiteDriver(`BundledSQLiteDriver`) 필수. 대안: Room 2.x KMP(유지보수 모드), SQLDelight | `[결정 필요]` 권장 |
+| C1 | Room KMP | 2026-03 Room 3.0(`androidx.room3`) 발표, Room 2.x는 유지보수 모드. 3.0.x 안정판 배포 중 | 신규 프로젝트이므로 **Room 3** 채택. KSP 전용, 코루틴 우선(DAO는 `suspend`/`Flow`), SQLiteDriver(`BundledSQLiteDriver`) 필수. 대안: Room 2.x KMP(유지보수 모드), SQLDelight | **확정** (D2, 2026-12-16) |
 | C2 | androidApp + shared 단일 모듈 | AGP 9부터 KMP 모듈에 `com.android.application`/`com.android.library`를 함께 쓸 수 없음 | 명세 구조(androidApp / shared / iosApp) 유지. shared는 `com.android.kotlin.multiplatform.library` 적용 | 명세와 일치 — 확정 |
-| C3 | Navigation Compose | Navigation 3가 Android에서 안정판(1.2.x), CMP 1.10부터 지원. CMP용 아티팩트의 안정 여부는 미확인 | Phase 1에서 확인 후 결정: CMP용 Nav3 안정판이면 Nav3, 아니면 Navigation Compose(타입 세이프 라우트) | `[결정 필요]` Phase 1 |
-| C4 | DataStore + `app_settings` 테이블 | 설정 저장소가 둘. 백업 대상·트랜잭션 경계 판단이 복잡해짐 | MVP는 DataStore 제외. 사용자 설정은 `app_settings`, 카탈로그 확인 시각 등은 `catalog_metadata`. 의존성 1개 감소, 백업에 자동 포함 | `[결정 필요]` 권장 |
-| C5 | Phase 순서: 카탈로그(4) → 카드(5) → 반복 거래(6) | 실적 엔진은 카탈로그 없이 만들 수 있음. 반대로 예정 실적·적금 납입·구독은 반복 거래 엔진에 의존 | 반복 거래(4) → 카드·실적(5) → 카탈로그(6). 카드 데이터 구축은 병렬 트랙(7장) | `[결정 필요]` 권장 |
+| C3 | Navigation Compose | Navigation 3가 Android에서 안정판(1.2.x), CMP 1.10부터 지원. CMP용 아티팩트의 안정 여부는 미확인 | Phase 1에서 확인 후 결정: CMP용 Nav3 안정판이면 Nav3, 아니면 Navigation Compose(타입 세이프 라우트) | `[결정 필요]` Phase 1 (D9) |
+| C4 | DataStore + `app_settings` 테이블 | 설정 저장소가 둘. 백업 대상·트랜잭션 경계 판단이 복잡해짐 | MVP는 DataStore 제외. 사용자 설정은 `app_settings`, 카탈로그 확인 시각 등은 `catalog_metadata`. 의존성 1개 감소, 백업에 자동 포함 | **확정** (D3, 2026-12-16) |
+| C5 | Phase 순서: 카탈로그(4) → 카드(5) → 반복 거래(6) | 실적 엔진은 카탈로그 없이 만들 수 있음. 반대로 예정 실적·적금 납입·구독은 반복 거래 엔진에 의존 | 반복 거래(4) → 카드·실적(5) → 카탈로그(6). 카드 데이터 구축은 병렬 트랙(7장) | **확정** (D4, 2026-12-16) — 6장에 반영됨 |
 | C6 | 체크카드 지출 = 연결 계좌 출금 | 카드의 연결 계좌를 나중에 바꾸면 과거 잔액이 소급 변경됨 | 거래 저장 시점의 계좌 ID를 거래에 함께 저장(스냅샷) | 정합성 보완 — 권장 |
 | C7 | 잔액 보정(`BALANCE_ADJUSTMENT`) | "금액은 양수" 원칙과 증감 방향 표현이 충돌 | 금액은 항상 양수, 보정 거래만 `direction`(INCREASE/DECREASE) 사용. UX는 "실제 잔액 입력 → 차액 자동 계산" | 권장 |
 | C8 | 반복 규칙 "전체 변경" | 주기·날짜가 바뀌면 회차 식별자가 흔들려 중복·누락 위험 | 일정이 바뀌는 수정은 **규칙 분할**(기존 규칙을 변경일 전날 종료 + 새 규칙, `previousRuleId` 연결). 금액·카테고리만 바뀌면 미확정·미수정 회차만 갱신 | 권장 |
 | C9 | 예상 청구 금액 | 카드사별 이용기간 정보가 카탈로그 스키마에 없음 | MVP: 사용자가 카드별 이용기간 시작일을 입력하면 계산, 미입력 시 미상환 총액 표시. 상세 청구·할부는 v1.1 (명세 10장 방침과 일치) | 권장 |
 | C10 | 기간 개념 | 월 시작일(통계) / 카드 실적 기간 / 카드 이용기간(청구)이 섞일 위험 | 세 기간을 `ACCOUNTING_RULES.md`에 따로 정의하고 코드에서도 타입을 분리 | 권장 |
 | C11 | 홈 화면 위젯(Phase 10) | iOS 위젯은 WidgetKit(Swift/SwiftUI)만 가능, Compose로 그릴 수 없음. 위젯 프로세스가 앱 DB에 직접 접근하면 동시성 위험 | 앱이 요약 스냅샷(JSON)을 App Group 컨테이너에 쓰고 위젯은 그것만 읽는 방식. Android는 Glance | v1.1 설계 메모 |
-| C12 | 백업 암호화 | KMP 공통 암호화 API가 없음(라이브러리 도입 또는 플랫폼별 구현 필요) | MVP: 비암호화 JSON + 민감 정보 경고 문구. v1.1: 비밀번호 기반 암호화(라이브러리 도입 시 ADR) | `[결정 필요]` 권장 |
+| C12 | 백업 암호화 | KMP 공통 암호화 API가 없음(라이브러리 도입 또는 플랫폼별 구현 필요) | MVP: 비암호화 JSON + 민감 정보 경고 문구. v1.1: 비밀번호 기반 암호화(라이브러리 도입 시 ADR) | **확정** (D6, 2026-12-16) |
 | C13 | GitHub JSON 배포 | raw 파일은 캐시·가용성 보장이 없고, 앱-스키마 호환 정보가 부족 | GitHub Pages 배포 권장, manifest에 `minAppVersion` 추가, 앱 내장 JSON은 실제 배포된 catalogVersion과 동일하게 유지 | 권장 |
-| C14 | 통계 정의 누락 | 저축액, 환불 반영 시점이 정의되지 않음 | 저축 = 저축성 계좌로의 이체 입금 합계(인출·만기 회수는 별도 표시). 환불 = **환불일** 기준으로 원거래 카테고리 지출에서 차감 | `[결정 필요]` |
-| C15 | 앱 이름·식별자 | "위플"은 타사 상표. applicationId/Bundle ID는 출시 후 변경 불가 | 스토어 노출 문구·리소스에 "위플" 사용 금지(UX 참고로만). 식별자는 Phase 1에서 확정 | `[결정 필요]` |
+| C14 | 통계 정의 누락 | 저축액, 환불 반영 시점이 정의되지 않음 | 저축 = 저축성 계좌로의 이체 입금 합계(인출·만기 회수는 별도 표시). 환불 = **환불일** 기준으로 원거래 카테고리 지출에서 차감 | **확정** (D5, 2026-12-16) |
+| C15 | 앱 이름·식별자 | "위플"은 타사 상표. applicationId/Bundle ID는 출시 후 변경 불가 | 스토어 노출 문구·리소스에 "위플" 사용 금지(UX 참고로만). 앱 이름(가칭) **머니북**, applicationId·Bundle ID **`io.github.chsssssss.moneybook`**(양 플랫폼 동일) | **확정** (D1, 2026-12-16) |
 
 ### 2.3 잠재적인 기술 문제와 대응
 
@@ -185,7 +185,7 @@ DB는 단일 `ledger_transaction` 테이블, 도메인은 유형별 `sealed inte
 
 **목표**: 두 플랫폼에서 빈 앱이 돌아가고, 이후 Phase의 기술 리스크(Room 3, 한글 입력, 내장 JSON, 내비게이션)를 미리 확인한다.
 
-- 1.0 결정 확정: 앱 이름(가칭), applicationId, Bundle ID, Android minSdk(제안 26), iOS 최소 버전(CMP 최소 지원 버전 확인 후, 제안 16.0)
+- 1.0 확정된 결정 적용: 앱 이름(가칭) 머니북, applicationId·Bundle ID `io.github.chsssssss.moneybook`, Android minSdk 26, iOS 16.0(D1·D7). iOS 16.0이 CMP 최소 지원 버전 이상인지 확인하고, 아니면 사용자에게 보고
 - 1.1 개발 환경 확인: macOS(Apple Silicon), Xcode 26.x, Android Studio 최신 안정판 + Kotlin Multiplatform 플러그인, Android SDK 36, JDK(Android Studio 내장), iOS 시뮬레이터, Git·GitHub
 - 1.2 프로젝트 생성: KMP 마법사(Android + iOS, 공유 UI) → AGP 9 구조(androidApp / shared / iosApp)로 정리, 명세 14장 패키지 구조 생성, Git 저장소, `.gitignore`(local.properties, CLAUDE.local.md, 키스토어, build/)
 - 1.3 버전 카탈로그: 최신 안정판 + 상호 호환 확인 → ADR-0001
@@ -304,19 +304,21 @@ Apple Developer Program 가입, Google Play Console 계정 확인(2023-11-13 이
 
 ---
 
-## 8. 결정 필요 사항
+## 8. 결정 사항
 
-| # | 항목 | 제안 |
-|---|---|---|
-| D1 | 앱 이름(가칭), applicationId, Bundle ID | 사용자 결정 |
-| D2 | Room 3 채택 (C1) | 채택 |
-| D3 | DataStore 제외 (C4) | 제외 |
-| D4 | Phase 순서 변경 (C5) | 변경 |
-| D5 | 저축·환불 통계 기준 (C14) | 2.2절 제안대로 |
-| D6 | 백업 암호화 시점 (C12) | v1.1 |
-| D7 | 최소 지원 버전 | Android minSdk 26, iOS 16.0 (CMP 지원 범위 확인 후) |
-| D8 | 앱 잠금 MVP 포함 여부 | v1.1, 여유 있으면 Phase 9 |
-| D9 | 내비게이션 (C3) | Phase 1 확인 후 |
+2026-12-16 사용자가 D1~D8을 제안대로 확정했다. D9만 남아 있다.
+
+| # | 항목 | 결정 | 상태 |
+|---|---|---|---|
+| D1 | 앱 이름(가칭), applicationId, Bundle ID | 머니북 / `io.github.chsssssss.moneybook` (양 플랫폼 동일) | 확정 |
+| D2 | Room 3 채택 (C1) | 채택 | 확정 |
+| D3 | DataStore 제외 (C4) | 제외, 설정은 `app_settings` 테이블 | 확정 |
+| D4 | Phase 순서 변경 (C5) | 반복 거래(4) → 카드·실적(5) → 카탈로그(6) | 확정 |
+| D5 | 저축·환불 통계 기준 (C14) | 저축 = 저축성 계좌 이체 입금 합계(인출·만기 회수 별도), 환불 = 환불일 기준 원거래 카테고리 지출 차감 | 확정 |
+| D6 | 백업 암호화 시점 (C12) | v1.1 (MVP는 비암호화 JSON + 경고 문구) | 확정 |
+| D7 | 최소 지원 버전 | Android minSdk 26, iOS 16.0 | 확정 (Phase 1에서 CMP 최소 지원 버전 확인) |
+| D8 | 앱 잠금 MVP 포함 여부 | v1.1, 여유 있으면 Phase 9 | 확정 |
+| D9 | 내비게이션 (C3) | Phase 1 확인 후 결정 | `[결정 필요]` |
 
 ---
 
