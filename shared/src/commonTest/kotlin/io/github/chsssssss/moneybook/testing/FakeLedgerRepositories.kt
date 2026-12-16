@@ -1,0 +1,57 @@
+package io.github.chsssssss.moneybook.testing
+
+import io.github.chsssssss.moneybook.core.model.Account
+import io.github.chsssssss.moneybook.core.model.Category
+import io.github.chsssssss.moneybook.core.model.Transaction
+import io.github.chsssssss.moneybook.core.util.TransactionRunner
+import io.github.chsssssss.moneybook.feature.asset.domain.repository.AccountRepository
+import io.github.chsssssss.moneybook.feature.ledger.domain.repository.CategoryRepository
+import io.github.chsssssss.moneybook.feature.ledger.domain.repository.TransactionRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+
+/** UseCase 단위 테스트용 메모리 저장소. 트랜잭션은 호출 횟수만 센다. */
+class FakeTransactionRunner : TransactionRunner {
+    var calls = 0
+        private set
+
+    override suspend fun <T> inTransaction(block: suspend () -> T): T {
+        calls++
+        return block()
+    }
+}
+
+class FakeAccountRepository(initial: List<Account> = emptyList()) : AccountRepository {
+    val state = MutableStateFlow(initial.associateBy { it.id })
+    override fun observeAccounts(): Flow<List<Account>> = state.map { it.values.toList() }
+    override suspend fun getAccounts(): List<Account> = state.value.values.toList()
+    override suspend fun findById(id: String): Account? = state.value[id]
+    override suspend fun insert(account: Account) { state.value += account.id to account }
+    override suspend fun update(account: Account) { state.value += account.id to account }
+}
+
+class FakeCategoryRepository(initial: List<Category> = emptyList()) : CategoryRepository {
+    val state = MutableStateFlow(initial.associateBy { it.id })
+    override fun observeCategories(): Flow<List<Category>> = state.map { it.values.toList() }
+    override suspend fun getCategories(): List<Category> = state.value.values.toList()
+    override suspend fun count(): Int = state.value.size
+    override suspend fun insert(category: Category) { state.value += category.id to category }
+    override suspend fun insertIfAbsent(categories: List<Category>) {
+        state.value += categories.filter { it.id !in state.value }.associateBy { it.id }
+    }
+    override suspend fun update(category: Category) { state.value += category.id to category }
+}
+
+class FakeTransactionRepository(initial: List<Transaction> = emptyList()) : TransactionRepository {
+    val state = MutableStateFlow(initial.associateBy { it.id })
+    override fun observeAll(): Flow<List<Transaction>> = state.map { it.values.toList() }
+    override suspend fun findById(id: String): Transaction? = state.value[id]
+    override suspend fun refundTotal(originalId: String, excludeRefundId: String): Long =
+        state.value.values.filterIsInstance<Transaction.Refund>()
+            .filter { it.originalTransactionId == originalId && it.id != excludeRefundId }
+            .sumOf { it.amount }
+    override suspend fun insert(transaction: Transaction) { state.value += transaction.id to transaction }
+    override suspend fun update(transaction: Transaction) { state.value += transaction.id to transaction }
+    override suspend fun delete(id: String) { state.value -= id }
+}

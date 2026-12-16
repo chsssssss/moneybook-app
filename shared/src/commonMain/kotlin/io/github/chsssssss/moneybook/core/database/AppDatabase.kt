@@ -5,6 +5,12 @@ import androidx.room3.ConstructedBy
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
+import io.github.chsssssss.moneybook.feature.asset.data.local.AccountDao
+import io.github.chsssssss.moneybook.feature.asset.data.local.AccountEntity
+import io.github.chsssssss.moneybook.feature.ledger.data.local.CategoryDao
+import io.github.chsssssss.moneybook.feature.ledger.data.local.CategoryEntity
+import io.github.chsssssss.moneybook.feature.ledger.data.local.LedgerTransactionDao
+import io.github.chsssssss.moneybook.feature.ledger.data.local.LedgerTransactionEntity
 import io.github.chsssssss.moneybook.feature.settings.data.local.AppSettingEntity
 import io.github.chsssssss.moneybook.feature.settings.data.local.AppSettingsDao
 
@@ -12,17 +18,31 @@ import io.github.chsssssss.moneybook.feature.settings.data.local.AppSettingsDao
  * 앱의 단일 Room 데이터베이스.
  *
  * 스키마를 바꿀 때는 version 증가 + Migration + 마이그레이션 테스트 + `shared/schemas/` 커밋을 함께 한다.
- * 파괴적 마이그레이션은 쓰지 않는다.
+ * 파괴적 마이그레이션은 쓰지 않는다. 마이그레이션 목록: [ALL_MIGRATIONS].
+ *
+ * - v1: app_settings
+ * - v2: account, category, ledger_transaction (Phase 2.4)
  */
 @Database(
-    entities = [AppSettingEntity::class],
-    version = 1,
+    entities = [
+        AppSettingEntity::class,
+        AccountEntity::class,
+        CategoryEntity::class,
+        LedgerTransactionEntity::class,
+    ],
+    version = 2,
     exportSchema = true,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 @ColumnTypeConverters(DateTimeConverters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun appSettingsDao(): AppSettingsDao
+
+    abstract fun accountDao(): AccountDao
+
+    abstract fun categoryDao(): CategoryDao
+
+    abstract fun ledgerTransactionDao(): LedgerTransactionDao
 
     companion object {
         const val FILE_NAME = "moneybook.db"

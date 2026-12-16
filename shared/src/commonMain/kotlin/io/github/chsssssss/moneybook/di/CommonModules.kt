@@ -2,7 +2,21 @@ package io.github.chsssssss.moneybook.di
 
 import io.github.chsssssss.moneybook.AppViewModel
 import io.github.chsssssss.moneybook.core.database.AppDatabase
+import io.github.chsssssss.moneybook.core.database.RoomTransactionRunner
 import io.github.chsssssss.moneybook.core.database.createAppDatabase
+import io.github.chsssssss.moneybook.core.util.TransactionRunner
+import io.github.chsssssss.moneybook.feature.asset.data.repository.RoomAccountRepository
+import io.github.chsssssss.moneybook.feature.asset.domain.repository.AccountRepository
+import io.github.chsssssss.moneybook.feature.asset.domain.usecase.ObserveAssetSummaryUseCase
+import io.github.chsssssss.moneybook.feature.ledger.data.repository.RoomCategoryRepository
+import io.github.chsssssss.moneybook.feature.ledger.data.repository.RoomTransactionRepository
+import io.github.chsssssss.moneybook.feature.ledger.domain.model.DefaultCategoryNames
+import io.github.chsssssss.moneybook.feature.ledger.domain.repository.CategoryRepository
+import io.github.chsssssss.moneybook.feature.ledger.domain.repository.TransactionRepository
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.DeleteTransactionUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.EnsureDefaultCategoriesUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveTransactionUseCase
+import io.github.chsssssss.moneybook.feature.ledger.presentation.ResourceDefaultCategoryNames
 import io.github.chsssssss.moneybook.feature.settings.data.repository.RoomSettingsRepository
 import io.github.chsssssss.moneybook.feature.settings.domain.repository.SettingsRepository
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ObserveThemeModeUseCase
@@ -27,6 +41,24 @@ val coreModule = module {
 val databaseModule = module {
     single<AppDatabase> { createAppDatabase(get()) }
     single { get<AppDatabase>().appSettingsDao() }
+    single { get<AppDatabase>().accountDao() }
+    single { get<AppDatabase>().categoryDao() }
+    single { get<AppDatabase>().ledgerTransactionDao() }
+    singleOf(::RoomTransactionRunner) bind TransactionRunner::class
+}
+
+val assetModule = module {
+    singleOf(::RoomAccountRepository) bind AccountRepository::class
+    factoryOf(::ObserveAssetSummaryUseCase)
+}
+
+val ledgerModule = module {
+    singleOf(::RoomCategoryRepository) bind CategoryRepository::class
+    singleOf(::RoomTransactionRepository) bind TransactionRepository::class
+    single<DefaultCategoryNames> { ResourceDefaultCategoryNames() }
+    factory { SaveTransactionUseCase(get(), get(), get(), get()) }
+    factoryOf(::DeleteTransactionUseCase)
+    factoryOf(::EnsureDefaultCategoriesUseCase)
 }
 
 val settingsModule = module {
@@ -42,4 +74,4 @@ val appModule = module {
 
 /** 플랫폼 모듈(`RoomDatabase.Builder<AppDatabase>` 등)을 받아 전체 모듈 목록을 만든다. */
 fun appModules(platformModule: Module): List<Module> =
-    listOf(platformModule, coreModule, databaseModule, settingsModule, appModule)
+    listOf(platformModule, coreModule, databaseModule, assetModule, ledgerModule, settingsModule, appModule)

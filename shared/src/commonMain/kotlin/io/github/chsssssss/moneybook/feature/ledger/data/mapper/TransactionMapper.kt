@@ -1,0 +1,108 @@
+package io.github.chsssssss.moneybook.feature.ledger.data.mapper
+
+import io.github.chsssssss.moneybook.core.model.AdjustmentDirection
+import io.github.chsssssss.moneybook.core.model.PaymentMethod
+import io.github.chsssssss.moneybook.core.model.Transaction
+import io.github.chsssssss.moneybook.core.model.TransactionType
+import io.github.chsssssss.moneybook.feature.ledger.data.local.LedgerTransactionEntity
+
+/** `ledger_transaction.payment_method` 값. 이름을 바꾸면 저장된 데이터를 못 읽으므로 바꾸지 않는다. */
+internal object PaymentMethodColumn {
+    const val ACCOUNT = "ACCOUNT"
+    const val CHECK_CARD = "CHECK_CARD"
+    const val CREDIT_CARD = "CREDIT_CARD"
+}
+
+/** 저장된 행이 유형별 필수 필드를 갖추지 않았을 때. 앱이 쓴 데이터라면 생기지 않는다. */
+class CorruptTransactionException(id: String, reason: String) :
+    IllegalStateException("ledger_transaction $id: $reason")
+
+fun Transaction.toEntity(): LedgerTransactionEntity {
+    val base = LedgerTransactionEntity(
+        id = id,
+        type = type.name,
+        amount = amount,
+        date = date,
+        paymentMethod = null,
+        accountId = null,
+        destinationAccountId = null,
+        cardId = null,
+        categoryId = null,
+        originalTransactionId = null,
+        direction = null,
+        description = description,
+        memo = memo,
+        createdAt = createdAt,
+        updatedAt = updatedAt,
+    )
+    return when (this) {
+        is Transaction.Income -> base.copy(accountId = accountId, categoryId = categoryId)
+        is Transaction.Expense -> base.withPayment(payment).copy(categoryId = categoryId)
+        is Transaction.Transfer -> base.copy(accountId = fromAccountId, destinationAccountId = toAccountId)
+        is Transaction.Refund -> base.withPayment(payment)
+            .copy(categoryId = categoryId, originalTransactionId = originalTransactionId)
+        is Transaction.CardPayment -> base.copy(accountId = accountId, cardId = cardId)
+        is Transaction.BalanceAdjustment -> base.copy(accountId = accountId, direction = direction.name)
+    }
+}
+
+private fun LedgerTransactionEntity.withPayment(payment: PaymentMethod): LedgerTransactionEntity = when (payment) {
+    is PaymentMethod.Account -> copy(paymentMethod = PaymentMethodColumn.ACCOUNT, accountId = payment.accountId)
+    is PaymentMethod.CheckCard -> copy(
+        paymentMethod = PaymentMethodColumn.CHECK_CARD,
+        accountId = payment.accountId,
+        cardId = payment.cardId,
+    )
+    is PaymentMethod.CreditCard -> copy(paymentMethod = PaymentMethodColumn.CREDIT_CARD, cardId = payment.cardId)
+}
+
+/** @throws CorruptTransactionException 유형에 필요한 열이 비어 있을 때 */
+fun LedgerTransactionEntity.toDomain(): Transaction {
+    fun <T : Any> require(value: T?, column: String): T =
+        value ?: throw CorruptTransactionException(id, "$column is null for $type")
+
+    val transactionType = TransactionType.entries.firstOrNull { it.name == type }
+        ?: throw CorruptTransactionException(id, "unknown type $type")
+    return when (transactionType) {
+        TransactionType.INCOME -> Transaction.Income(
+            id, amount, date, require(accountId, "account_id"), require(categoryId, "category_id"),
+            description, memo, createdAt, updatedAt,
+        )
+        TransactionType.EXPENSE -> Transaction.Expense(
+            id, amount, date, payment(), require(categoryId, "category_id"),
+            description, memo, createdAt, updatedAt,
+        )
+        TransactionType.TRANSFER -> Transaction.Transfer(
+            id, amount, date, require(accountId, "account_id"), require(destinationAccountId, "destination_account_id"),
+            description, memo, createdAt, updatedAt,
+        )
+        TransactionType.REFUND -> Transaction.Refund(
+            id, amount, date, require(originalTransactionId, "original_transaction_id"), payment(),
+            require(categoryId, "category_id"), description, memo, createdAt, updatedAt,
+        )
+        TransactionType.CARD_PAYMENT -> Transaction.CardPayment(
+            id, amount, date, require(accountId, "account_id"), require(cardId, "card_id"),
+            description, memo, createdAt, updatedAt,
+        )
+        TransactionType.BALANCE_ADJUSTMENT -> Transaction.BalanceAdjustment(
+            id, amount, date, require(accountId, "account_id"),
+            AdjustmentDirection.entries.firstOrNull { it.name == direction }
+                ?: throw CorruptTransactionException(id, "invalid direction $direction"),
+            description, memo, createdAt, updatedAt,
+        )
+    }
+}
+
+private fun LedgerTransactionEntity.payment(): PaymentMethod = when (paymentMethod) {
+    PaymentMethodColumn.ACCOUNT -> PaymentMethod.Account(
+        accountId ?: throw CorruptTransactionException(id, "account_id is null"),
+    )
+    PaymentMethodColumn.CHECK_CARD -> PaymentMethod.CheckCard(
+        cardId = cardId ?: throw CorruptTransactionException(id, "card_id is null"),
+        accountId = accountId ?: throw CorruptTransactionException(id, "account_id is null"),
+    )
+    PaymentMethodColumn.CREDIT_CARD -> PaymentMethod.CreditCard(
+        cardId ?: throw CorruptTransactionException(id, "card_id is null"),
+    )
+    else -> throw CorruptTransactionException(id, "invalid payment_method $paymentMethod")
+}
