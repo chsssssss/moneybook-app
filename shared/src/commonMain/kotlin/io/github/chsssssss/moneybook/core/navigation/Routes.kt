@@ -40,6 +40,9 @@ data class TransactionEditRoute(
     val date: String? = null,
 ) : Route
 
+@Serializable
+data object CategoryManageRoute : Route
+
 /** 계좌 등록(accountId = null)·수정. */
 @Serializable
 data class AccountEditRoute(val accountId: String? = null) : Route
@@ -62,6 +65,7 @@ val navSavedStateConfiguration = SavedStateConfiguration {
             subclass(SearchRoute::class, SearchRoute.serializer())
             subclass(SettingsRoute::class, SettingsRoute.serializer())
             subclass(AccountEditRoute::class, AccountEditRoute.serializer())
+            subclass(CategoryManageRoute::class, CategoryManageRoute.serializer())
             subclass(TransactionEditRoute::class, TransactionEditRoute.serializer())
         }
     }

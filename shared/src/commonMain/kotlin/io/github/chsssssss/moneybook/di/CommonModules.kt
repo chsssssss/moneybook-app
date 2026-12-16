@@ -28,7 +28,12 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetRefundable
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTransactionUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.MoveCategoryUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveCategoriesUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerMonthUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveCategoryUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SetCategoryActiveUseCase
+import io.github.chsssssss.moneybook.feature.ledger.presentation.category.CategoryManageViewModel
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveTransactionHistoryUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveTransactionUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SubmitTransactionUseCase
@@ -96,6 +101,11 @@ val ledgerModule = module {
     factoryOf(::ObserveLedgerMonthUseCase)
     factoryOf(::ObserveTransactionHistoryUseCase)
     viewModelOf(::LedgerViewModel)
+    factoryOf(::ObserveCategoriesUseCase)
+    factoryOf(::SaveCategoryUseCase)
+    factoryOf(::SetCategoryActiveUseCase)
+    factoryOf(::MoveCategoryUseCase)
+    viewModelOf(::CategoryManageViewModel)
     viewModel { (args: TransactionEditArgs) -> TransactionEditViewModel(args, get(), get(), get(), get(), get(), get()) }
 }
 

@@ -50,7 +50,7 @@ class ObserveLedgerReferenceDataUseCase(
         combine(accounts.observeAccounts(), categories.observeCategories(), transactions.observeAll()) { a, c, t ->
             LedgerReferenceData(
                 accounts = a.sortedWith(compareBy<Account> { it.sortOrder }.thenBy { it.createdAt }),
-                categories = c.sortedWith(compareBy<Category> { it.type }.thenBy { it.sortOrder }.thenBy { it.createdAt }),
+                categories = c.sortedWith(categoryOrder),
                 recent = RecentSelections.from(t),
             )
         }

@@ -104,6 +104,19 @@
     <string name="tx_delete_blocked_title">환불이 연결된 거래예요</string>
     <string name="tx_delete_blocked_body">연결된 환불 %1$s을 먼저 삭제해 주세요</string>
 
+    <!-- 카테고리 관리 -->
+    <string name="title_categories">카테고리 관리</string>
+    <string name="category_add">카테고리 추가</string>
+    <string name="category_edit">이름 변경</string>
+    <string name="category_name">이름</string>
+    <string name="category_move_up">위로</string>
+    <string name="category_move_down">아래로</string>
+    <string name="category_error_blank">이름을 입력해 주세요</string>
+    <string name="category_error_too_long">이름은 %1$d자까지 쓸 수 있어요</string>
+    <string name="category_error_duplicate">같은 이름의 카테고리가 이미 있어요</string>
+    <string name="category_last_active_title">사용 중인 카테고리가 하나뿐이에요</string>
+    <string name="category_last_active_body">거래를 입력하려면 카테고리가 하나 이상 필요해요. 다른 카테고리를 먼저 켜 주세요.</string>
+
     <!-- 자산 -->
     <string name="asset_net_worth">순자산</string>
     <string name="asset_total_assets">자산</string>
@@ -146,6 +159,8 @@
     <string name="settings_theme_light">라이트</string>
     <string name="settings_theme_dark">다크</string>
     <string name="settings_section_ledger">가계부</string>
+    <string name="settings_categories">카테고리 관리</string>
+    <string name="settings_categories_help">추가·이름 변경·순서 변경·사용 중지</string>
     <string name="settings_month_start">월 시작일</string>
     <string name="settings_month_start_value">매월 %1$d일</string>
     <string name="settings_month_start_help">이 날부터 다음 달 전날까지를 한 달로 계산해요. 1~28일 중에서 고를 수 있어요.</string>
