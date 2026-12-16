@@ -1,0 +1,163 @@
+package io.github.chsssssss.moneybook
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import io.github.chsssssss.moneybook.core.navigation.AssetRoute
+import io.github.chsssssss.moneybook.core.navigation.CardRoute
+import io.github.chsssssss.moneybook.core.navigation.LedgerRoute
+import io.github.chsssssss.moneybook.core.navigation.RecurringRoute
+import io.github.chsssssss.moneybook.core.navigation.Route
+import io.github.chsssssss.moneybook.core.navigation.SearchRoute
+import io.github.chsssssss.moneybook.core.navigation.SettingsRoute
+import io.github.chsssssss.moneybook.core.navigation.StatisticsRoute
+import io.github.chsssssss.moneybook.core.navigation.TopLevelBackStacks
+import io.github.chsssssss.moneybook.core.navigation.navSavedStateConfiguration
+import io.github.chsssssss.moneybook.feature.asset.presentation.AssetScreen
+import io.github.chsssssss.moneybook.feature.card.presentation.CardScreen
+import io.github.chsssssss.moneybook.feature.ledger.presentation.LedgerScreen
+import io.github.chsssssss.moneybook.feature.recurring.presentation.RecurringScreen
+import io.github.chsssssss.moneybook.feature.search.presentation.SearchScreen
+import io.github.chsssssss.moneybook.feature.settings.presentation.SettingsScreen
+import io.github.chsssssss.moneybook.feature.statistics.presentation.StatisticsScreen
+import moneybook.shared.generated.resources.Res
+import moneybook.shared.generated.resources.action_back
+import moneybook.shared.generated.resources.action_search
+import moneybook.shared.generated.resources.action_settings
+import moneybook.shared.generated.resources.ic_arrow_back
+import moneybook.shared.generated.resources.ic_search
+import moneybook.shared.generated.resources.ic_settings
+import moneybook.shared.generated.resources.title_search
+import moneybook.shared.generated.resources.title_settings
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * 앱 골격: 상단 바(검색·설정) + 하단 탭 5개 + 탭별 백스택(Navigation 3, ADR-0003).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MoneybookNavigation(modifier: Modifier = Modifier) {
+    var currentTabName by rememberSaveable { mutableStateOf(TopLevelDestination.LEDGER.name) }
+
+    // 탭 수가 고정이므로 같은 순서로 항상 호출된다.
+    val backStacks: Map<TopLevelDestination, NavBackStack<NavKey>> =
+        TopLevelDestination.entries.associateWith { tab ->
+            rememberNavBackStack(navSavedStateConfiguration, tab.root)
+        }
+    val navigator = remember(backStacks) {
+        TopLevelBackStacks(
+            stacks = backStacks,
+            startTab = TopLevelDestination.LEDGER,
+            currentTabProvider = { TopLevelDestination.valueOf(currentTabName) },
+            onTabChange = { currentTabName = it.name },
+        )
+    }
+
+    // 탭마다 데코레이터(상태 저장소·ViewModel 저장소)를 따로 두어, 보이지 않는 탭의 화면 상태도 유지한다.
+    val entriesByTab: Map<TopLevelDestination, List<NavEntry<NavKey>>> =
+        TopLevelDestination.entries.associateWith { tab ->
+            rememberDecoratedNavEntries(
+                backStack = backStacks.getValue(tab),
+                entryDecorators = listOf(
+                    rememberSaveableStateHolderNavEntryDecorator(rememberSaveableStateHolder()),
+                    rememberViewModelStoreNavEntryDecorator(),
+                ),
+                entryProvider = moneybookEntryProvider(tab),
+            )
+        }
+
+    val currentTab = navigator.currentTab
+    val currentKey = navigator.currentStack.last()
+    val isTabRoot = navigator.currentStack.size == 1
+
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text(stringResource(titleOf(currentKey, currentTab))) },
+                navigationIcon = {
+                    if (!isTabRoot) {
+                        IconButton(onClick = { navigator.goBack() }) {
+                            Icon(painterResource(Res.drawable.ic_arrow_back), stringResource(Res.string.action_back))
+                        }
+                    }
+                },
+                actions = {
+                    if (isTabRoot) {
+                        IconButton(onClick = { navigator.navigate(SearchRoute) }) {
+                            Icon(painterResource(Res.drawable.ic_search), stringResource(Res.string.action_search))
+                        }
+                        IconButton(onClick = { navigator.navigate(SettingsRoute) }) {
+                            Icon(painterResource(Res.drawable.ic_settings), stringResource(Res.string.action_settings))
+                        }
+                    }
+                },
+            )
+        },
+        bottomBar = {
+            NavigationBar {
+                TopLevelDestination.entries.forEach { tab ->
+                    NavigationBarItem(
+                        selected = tab == currentTab,
+                        onClick = { navigator.selectTab(tab) },
+                        icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                        label = { Text(stringResource(tab.label)) },
+                    )
+                }
+            }
+        },
+    ) { innerPadding ->
+        Box(Modifier.fillMaxSize().padding(innerPadding)) {
+            NavDisplay(
+                entries = navigator.visibleTabs.flatMap { entriesByTab.getValue(it) },
+                onBack = { navigator.goBack() },
+            )
+        }
+    }
+}
+
+/** 탭 이름을 contentKey에 넣어, 같은 화면(예: 설정)이 여러 탭에 열려도 상태 키가 겹치지 않게 한다. */
+private fun moneybookEntryProvider(tab: TopLevelDestination): (NavKey) -> NavEntry<NavKey> =
+    entryProvider {
+        val key: (NavKey) -> Any = { "${tab.name}/$it" }
+        entry<LedgerRoute>(clazzContentKey = key) { LedgerScreen() }
+        entry<StatisticsRoute>(clazzContentKey = key) { StatisticsScreen() }
+        entry<AssetRoute>(clazzContentKey = key) { AssetScreen() }
+        entry<CardRoute>(clazzContentKey = key) { CardScreen() }
+        entry<RecurringRoute>(clazzContentKey = key) { RecurringScreen() }
+        entry<SearchRoute>(clazzContentKey = key) { SearchScreen() }
+        entry<SettingsRoute>(clazzContentKey = key) { SettingsScreen() }
+    }
+
+private fun titleOf(key: NavKey, tab: TopLevelDestination): StringResource = when (key as Route) {
+    SearchRoute -> Res.string.title_search
+    SettingsRoute -> Res.string.title_settings
+    LedgerRoute, StatisticsRoute, AssetRoute, CardRoute, RecurringRoute -> tab.label
+}

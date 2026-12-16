@@ -1,3 +1,28 @@
 <resources>
     <string name="app_name">머니북</string>
+
+    <!-- 하단 탭 -->
+    <string name="tab_ledger">가계부</string>
+    <string name="tab_statistics">통계</string>
+    <string name="tab_asset">자산</string>
+    <string name="tab_card">카드</string>
+    <string name="tab_recurring">정기관리</string>
+
+    <!-- 상단 -->
+    <string name="title_search">검색</string>
+    <string name="title_settings">설정</string>
+    <string name="action_search">검색</string>
+    <string name="action_settings">설정</string>
+    <string name="action_back">뒤로</string>
+
+    <!-- 공통 -->
+    <string name="label_scheduled">예정</string>
+    <string name="placeholder_coming_soon">준비 중인 화면이에요</string>
+
+    <!-- 설정 -->
+    <string name="settings_section_display">화면</string>
+    <string name="settings_theme">테마</string>
+    <string name="settings_theme_system">시스템 설정 따르기</string>
+    <string name="settings_theme_light">라이트</string>
+    <string name="settings_theme_dark">다크</string>
 </resources>

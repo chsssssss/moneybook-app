@@ -7,6 +7,7 @@ import io.github.chsssssss.moneybook.feature.settings.data.repository.RoomSettin
 import io.github.chsssssss.moneybook.feature.settings.domain.repository.SettingsRepository
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ObserveThemeModeUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.SetThemeModeUseCase
+import io.github.chsssssss.moneybook.feature.settings.presentation.SettingsViewModel
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import org.koin.core.module.Module
@@ -32,6 +33,7 @@ val settingsModule = module {
     singleOf(::RoomSettingsRepository) bind SettingsRepository::class
     factoryOf(::ObserveThemeModeUseCase)
     factoryOf(::SetThemeModeUseCase)
+    viewModelOf(::SettingsViewModel)
 }
 
 val appModule = module {
