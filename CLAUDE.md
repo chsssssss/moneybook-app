@@ -27,16 +27,19 @@ Kotlin Multiplatform(Android·iOS) Local-first 가계부 앱. 서버·회원가�
 
 ## 명령어
 
-> Phase 1에서 실제로 동작을 확인한 뒤 이 절을 갱신한다. 확인 전에는 추측으로 쓰지 않는다.
+> Phase 1(2026-12-16)에 macOS에서 실제로 실행해 확인했다.
 
 ```bash
 ./gradlew :androidApp:assembleDebug        # Android 디버그 빌드
-./gradlew :shared:allTests                 # shared 모듈 테스트 전체
-./gradlew :shared:iosSimulatorArm64Test    # iOS 시뮬레이터 테스트 (macOS에서만)
+./gradlew :shared:testAndroidHostTest      # 공통 + Android(JVM 호스트) 테스트 — Linux·CI에서도 동작
+./gradlew :shared:iosSimulatorArm64Test    # 공통 + iOS 시뮬레이터 테스트 (macOS에서만)
+./gradlew :shared:allTests                 # 위 둘 다 (macOS)
 ```
 
-iOS 실행: Xcode에서 `iosApp/` 프로젝트를 열거나 Android Studio의 iOS 실행 구성 사용.
-iOS 빌드·테스트는 macOS + Xcode가 있어야 한다. 클라우드 환경에서는 공통·Android 쪽만 검증한다.
+iOS 빌드(CLI): `xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build`
+iOS 실행: Xcode에서 `iosApp/iosApp.xcodeproj`를 열어 `iosApp` 스킴 실행, 또는 Android Studio의 iOS 실행 구성.
+iOS 빌드·테스트는 macOS + Xcode가 있어야 한다. 클라우드 환경에서는 공통·Android 쪽(`testAndroidHostTest`, `assembleDebug`)만 검증한다.
+DAO 테스트는 `commonTest`에 쓰고 `testing/inMemoryDatabaseBuilder()`·`createTestDatabase()`를 쓴다(ADR-0002).
 
 ## 구조
 
