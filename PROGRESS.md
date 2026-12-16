@@ -9,19 +9,19 @@
 
 ## 현재 상태
 
-- **단계**: Phase 0(명세 분석·계획) 완료 → Phase 1 착수 전
+- **단계**: Phase 1 완료(실기기 확인 1건 남음) → Phase 2 착수 전
 - **최근 갱신**: 2026-12-16
 - **다음 작업**
-  1. `PLAN.md` 8장 결정 사항 답변 (D1 앱 이름·식별자, D2 Room 3, D3 DataStore 제외, D4 Phase 순서, D5 통계 기준)
-  2. 개발 환경 확인 (Phase 1.1)
-  3. 프로젝트 생성 (Phase 1.2) → GitHub push → Claude Code 프로젝트 설정 (Phase 1.12)
+  1. (사용자) iPhone 실기기에서 Room 동작 확인 — Phase 1.9 (b). `Config.xcconfig`의 `TEAM_ID` 필요
+  2. Phase 2.1 `docs/ACCOUNTING_RULES.md` 초안 → 사용자 확인
+  3. Phase 2.2~2.3 도메인 모델, Asset Accounting Engine
 
 ## Phase 현황
 
 | Phase | 내용 | 상태 | 완료일 |
 |---|---|---|---|
 | 0 | 명세 분석·계획 문서 | 완료 | 2026-12-16 |
-| 1 | 초기 설정 + 기술 검증 | 대기 | |
+| 1 | 초기 설정 + 기술 검증 | 완료 (실기기 1건 남음) | 2026-12-16 |
 | 2 | 핵심 금융 도메인 | 대기 | |
 | 3 | 기본 가계부 UI | 대기 | |
 | 4 | 반복 거래 + 정기관리 | 대기 | |
@@ -33,74 +33,90 @@
 | T1 | (병렬) 카드 데이터 구축 | 대기 | |
 | T2 | (병렬) 스토어 준비 | 대기 | |
 
-> Phase 순서는 D4가 확정되면 이 표에 반영한다. (제안: 반복 거래 → 카드 → 카탈로그)
-
 ## Phase 1 체크리스트
 
-- [ ] 1.0 결정 확정: 앱 이름(가칭), applicationId, Bundle ID, minSdk, iOS 최소 버전
-- [ ] 1.1 개발 환경 확인: Xcode 26.x, Android Studio + KMP 플러그인, Android SDK 36, iOS 시뮬레이터
-- [ ] 1.2 프로젝트 생성: androidApp / shared / iosApp 구조, 패키지 골격, Git, `.gitignore`
-- [ ] 1.3 버전 카탈로그 확정 → ADR-0001
-- [ ] 1.4 Room 3 설정, `app_settings` 테이블 → ADR-0002, 0006, 0008
-- [ ] 1.5 Koin 설정
-- [ ] 1.6 내비게이션: 하단 탭 5개 + 상단 검색·설정 → ADR-0003
-- [ ] 1.7 디자인 시스템: 테마, 의미 색상, `MoneyFormatter`, `AmountText`
-- [ ] 1.8 테스트 환경, DAO 테스트 방식 결정
-- [ ] 1.9 기술 검증 스파이크 (아래 표)
-- [ ] 1.10 CI (GitHub Actions)
-- [ ] 1.11 문서: README, ARCHITECTURE, ADR, CLAUDE.md 명령어 절
-- [ ] 1.12 GitHub push → Claude Code 프로젝트 생성·지침 설정
+- [x] 1.0 결정 확정: 머니북 / `io.github.chsssssss.moneybook` / minSdk 26 / iOS 16.0 (CMP 1.13 최소 iOS 14 이상 확인)
+- [x] 1.1 개발 환경 확인: macOS 26.6.2(Apple Silicon), Xcode 27.0, Android Studio 2026.1.3, Android SDK 36·37, iOS 27 시뮬레이터
+- [x] 1.2 프로젝트 생성: androidApp / shared / iosApp 구조, 패키지 골격, Git, `.gitignore` (#3)
+- [x] 1.3 버전 카탈로그 확정 → ADR-0001 (#3)
+- [x] 1.4 Room 3 설정, `app_settings` 테이블 → ADR-0002, 0006, 0008 (#4)
+- [x] 1.5 Koin 설정 (#4)
+- [x] 1.6 내비게이션: 하단 탭 5개 + 상단 검색·설정 → ADR-0003 (#5)
+- [x] 1.7 디자인 시스템: 테마, 의미 색상, `MoneyFormatter`, `AmountText` (#5)
+- [x] 1.8 테스트 환경, DAO 테스트 방식 결정 (#4)
+- [ ] 1.9 기술 검증 스파이크 — (b) 실기기만 남음 (아래 표)
+- [x] 1.10 CI (GitHub Actions) (#6)
+- [x] 1.11 문서: README, ARCHITECTURE, ADR, CLAUDE.md 명령어 절 (#6)
+- [x] 1.12 GitHub push → Claude Code 프로젝트 생성·지침 설정
 
-**완료 기준**: 두 플랫폼 실행 + 5개 탭 + 다크 모드 / `app_settings` 쓰기·재시작·읽기 확인 / 테스트·CI 통과 / 스파이크 결과·확정 버전 기록
+**완료 기준**
+- [x] 두 플랫폼 실행 + 5개 탭 + 다크 모드 — Android 에뮬레이터(API 36.1), iOS 시뮬레이터(iPhone 17, iOS 27.0)
+- [x] `app_settings` 쓰기 → 앱 재시작 → 읽기 — 두 플랫폼에서 테마 설정이 재실행 후 유지
+- [x] 테스트 명령 통과(`:shared:allTests` JVM 20개·iOS 20개), CI(Linux) 통과(#6)
+- [x] 스파이크 결과·확정 버전 기록(이 문서)
 
 ## 기술 검증 결과 (Phase 1.9)
 
 | 항목 | 결과 | 메모 |
 |---|---|---|
-| (a) iOS 한글 입력 — 기본 입력 | 미검증 | 조합, 백스페이스, 커서 이동, 붙여넣기 |
-| (a) iOS 한글 입력 — CMP 네이티브 텍스트 입력(opt-in) | 미검증 | |
-| (b) Room 3 iOS 실기기 | 미검증 | |
-| (c) 내장 JSON 읽기 (composeResources/files) | 미검증 | |
-| (d) 내비게이션 선택 | 미검증 | CMP용 Navigation 3 안정판 여부 |
-| DAO 테스트 방식 | 미정 | JVM 타깃 / iOS 시뮬레이터 / Android 계측 |
+| (a) iOS 한글 입력 — 기본 입력 | 통과(시뮬레이터) | 조합(ㄱ+ㅏ+ㅂ+ㅏ+ㅇ → 가방), 백스페이스 자모 단위(가방 → 가바), 중간 커서 삽입(가바 → 가니바) 정상. 예측 후보가 한 번 엉뚱하게 표시됨, 첫 탭에 포커스가 안 잡힌 적 있음 |
+| (a) iOS 한글 입력 — 네이티브 입력(`usingNativeTextInput`) | 통과(시뮬레이터) | 위 세 항목 동일하게 정상, 예측 후보도 정확. 단 `@ExperimentalComposeUiApi` |
+| (a) 결론 | **기본 입력 사용** | 차이가 실사용에 영향을 줄 정도가 아니고, 네이티브 입력은 실험 API라 알파·베타 금지 원칙에 걸림. 금액은 자체 키패드(Phase 3.3). 메모 등 긴 텍스트에서 문제가 보이면 Phase 3에서 실기기로 재검토. 붙여넣기·선택 메뉴는 미확인 |
+| (b) Room 3 iOS 실기기 | 미검증 | 시뮬레이터에서는 쓰기·재시작·읽기 통과. 실기기는 Apple 팀 ID 설정 후 사용자 확인 필요 |
+| (c) 내장 JSON 읽기 (composeResources/files) | 통과 | `Res.readBytes("files/...")` + kotlinx.serialization 파싱: Android 앱 실행, iOS 시뮬레이터 테스트에서 확인. Android 호스트(JVM) 테스트에서는 Context가 없어 읽을 수 없음 → 카탈로그 파서 테스트는 문자열 입력으로 작성 |
+| (d) 내비게이션 선택 | **Navigation 3** | CMP용 `navigation3-ui` 1.2.0 정식 버전 확인 → ADR-0003 |
+| DAO 테스트 방식 | **commonTest + JVM 호스트·iOS 시뮬레이터** | `androidHostTest`에 `sqlite-bundled-jvm` 추가. JVM 타깃 추가·계측 테스트는 쓰지 않음 → ADR-0002 |
 
-## 확정 버전 (Phase 1.3에서 기입)
+## 확정 버전 (Phase 1.3)
 
 | 항목 | 버전 | 확인일 |
 |---|---|---|
-| Kotlin | | |
-| Compose Multiplatform | | |
-| AGP | | |
-| KSP | | |
-| Room 3 / sqlite-bundled | | |
-| Koin | | |
-| Ktor | | |
-| kotlinx-serialization / datetime / coroutines | | |
-| lifecycle-viewmodel (JetBrains) | | |
-| Navigation | | |
-| Xcode / iOS 최소 버전 | | |
-| Android compileSdk / targetSdk / minSdk | | |
+| Kotlin | 2.5.0 | 2026-12-16 |
+| Compose Multiplatform / Material3 | 1.13.0 / 1.13.0 | 2026-12-16 |
+| AGP / Gradle | 9.3.3 (Android Studio 2026.1.3 지원 한도) / 9.9.3 | 2026-12-16 |
+| KSP | 2.3.15 | 2026-12-16 |
+| Room 3 / sqlite-bundled | 3.0.3 / 2.7.1 | 2026-12-16 |
+| Koin | 4.2.2 | 2026-12-16 |
+| Ktor | 3.6.2 (Phase 6에서 사용) | 2026-12-16 |
+| kotlinx-serialization / datetime / coroutines | 1.13.0 / 0.8.0 / 1.11.0 | 2026-12-16 |
+| lifecycle (JetBrains) | 2.11.0 | 2026-12-16 |
+| Navigation 3 | 1.2.0 | 2026-12-16 |
+| Xcode / iOS 최소 버전 | 27.0 / 16.0 | 2026-12-16 |
+| Android compileSdk / targetSdk / minSdk | 37.1 / 37 / 26 | 2026-12-16 |
 
 ## 결정 로그
 
 | 날짜 | 결정 | 근거 | 상태 |
 |---|---|---|---|
-| 2026-12-16 | 프로젝트 구조 androidApp / shared / iosApp (AGP 9 대응) | PLAN C2 | 확정 (명세와 일치) |
-| 2026-12-16 | 개발은 Claude Code 프로젝트(코디네이터 + 스레드)로 진행, iOS·빌드 확인은 맥 스레드 | PLAN 9장 | 제안 |
-| 2026-12-16 | Room 3 채택 | PLAN C1 | 제안 (D2) |
-| 2026-12-16 | DataStore 제외, 설정은 Room 테이블 | PLAN C4 | 제안 (D3) |
-| 2026-12-16 | Phase 순서: 반복 거래 → 카드 → 카탈로그 | PLAN C5 | 제안 (D4) |
-| 2026-12-16 | 저축 = 저축성 계좌 이체 입금 합계, 환불 = 환불일 기준 차감 | PLAN C14 | 제안 (D5) |
+| 2026-12-16 | iOS 텍스트 입력은 CMP 기본 입력 사용(네이티브 입력 opt-in 안 함) | 1.9 (a), 실험 API 회피 | 확정 |
+| 2026-12-16 | Navigation 3 채택 | PLAN D9, ADR-0003 | 확정 |
+| 2026-12-16 | DAO 테스트: commonTest + JVM 호스트(`sqlite-bundled-jvm`)·iOS 시뮬레이터 | ADR-0002 | 확정 |
+| 2026-12-16 | AGP 9.3.3 고정(최신 9.5.3은 Android Studio 업데이트 후) | ADR-0001 | 확정 |
+| 2026-12-16 | 프로젝트 구조 androidApp / shared / iosApp (AGP 9 대응) | PLAN C2 | 확정 |
+| 2026-12-16 | 개발은 Claude Code 프로젝트(코디네이터 + 스레드)로 진행, iOS·빌드 확인은 맥 스레드 | PLAN 9장 | 확정 |
+| 2026-12-16 | Room 3 채택 | PLAN D2 | 확정 |
+| 2026-12-16 | DataStore 제외, 설정은 Room 테이블 | PLAN D3 | 확정 |
+| 2026-12-16 | Phase 순서: 반복 거래 → 카드 → 카탈로그 | PLAN D4 | 확정 |
+| 2026-12-16 | 저축 = 저축성 계좌 이체 입금 합계, 환불 = 환불일 기준 차감 | PLAN D5 | 확정 |
 
 ## 열린 이슈·블로커
 
-- iOS Compose 한글 입력 품질 미확인 → Phase 1.9 (a)
+- iPhone 실기기 Room 확인 → Phase 1.9 (b), 사용자 기기 필요
+- Android: 앱 테마가 다크이고 시스템이 라이트일 때 상태바 아이콘이 어둡게 남음(`enableEdgeToEdge`가 시스템 설정을 따름) → Phase 3에서 수정
+- Android Studio를 업데이트하면 AGP 9.5.x로 올릴지 검토(ADR-0001)
 - 카드 데이터: 대상 카드 목록과 공식 상품설명서 확보 필요 → 병렬 트랙 T1
 - Google Play 개발자 계정 생성일 확인 필요(2023-11-13 이후 개인 계정이면 12명 × 14일 비공개 테스트) → T2
 
 ## 세션 로그
 
-### 2026-12-16
+### 2026-12-16 (Phase 1)
+- KMP 마법사 결과를 저장소 구조로 정리, 식별자·최소 버전 적용, 버전 카탈로그 확정 (#3)
+- Room 3 + `app_settings`, Koin, DAO 테스트 환경 (#4)
+- Navigation 3 탭 5개 + 탭별 백스택, 디자인 시스템, 설정(테마) 화면 (#5)
+- CI(PR: Linux, main: + macOS iOS), README·ARCHITECTURE·CLAUDE.md 명령어 (#6)
+- 스파이크: iOS 한글 입력 비교(시뮬레이터), 내장 JSON 읽기, 내비게이션 선택. 비교 화면은 `spike/ios-korean-input` 브랜치(머지 안 함)
+- 확인 명령: `./gradlew :shared:allTests :androidApp:assembleDebug`, `xcodebuild ... -sdk iphonesimulator build`, Android 에뮬레이터·iOS 시뮬레이터 수동 확인
+
+### 2026-12-16 (Phase 0)
 - 명세 분석, 기술 스택 최신 상태 확인(Room 3, AGP 9, CMP 1.12, Navigation 3), 스토어 정책 확인(Google Play target API 36·비공개 테스트, App Store Xcode 26·개인정보 매니페스트)
 - `PLAN.md`, `CLAUDE.md`, `PROGRESS.md` 작성
-- 다음: 결정 사항 답변 → Phase 1 착수
