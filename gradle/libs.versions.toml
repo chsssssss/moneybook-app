@@ -43,6 +43,8 @@ androidx-testRunner = { module = "androidx.test:runner", version.ref = "androidx
 room3-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room3" }
 room3-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room3" }
 androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "androidx-sqlite" }
+# JVM 호스트 테스트(androidHostTest)용 네이티브 포함 변형. 같은 라이브러리의 JVM 아티팩트
+androidx-sqlite-bundled-jvm = { module = "androidx.sqlite:sqlite-bundled-jvm", version.ref = "androidx-sqlite" }
 
 # DI
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
