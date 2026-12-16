@@ -9,12 +9,11 @@
 
 ## 현재 상태
 
-- **단계**: Phase 1 완료(실기기 확인 1건 남음) → Phase 2 착수 전
+- **단계**: Phase 2 완료 → Phase 3 착수 전
 - **최근 갱신**: 2026-12-16
 - **다음 작업**
-  1. (사용자) iPhone 실기기에서 Room 동작 확인 — Phase 1.9 (b). `Config.xcconfig`의 `TEAM_ID` 필요
-  2. Phase 2.1 `docs/ACCOUNTING_RULES.md` 초안 → 사용자 확인
-  3. Phase 2.2~2.3 도메인 모델, Asset Accounting Engine
+  1. Phase 3 기본 가계부 UI (달력·내역·거래 입력·카테고리·자산)
+  2. (사용자) iPhone 실기기에서 Room 동작 확인 — Phase 1.9 (b). `Config.xcconfig`의 `TEAM_ID` 필요
 
 ## Phase 현황
 
@@ -22,7 +21,7 @@
 |---|---|---|---|
 | 0 | 명세 분석·계획 문서 | 완료 | 2026-12-16 |
 | 1 | 초기 설정 + 기술 검증 | 완료 (실기기 1건 남음) | 2026-12-16 |
-| 2 | 핵심 금융 도메인 | 대기 | |
+| 2 | 핵심 금융 도메인 | 완료 | 2026-12-16 |
 | 3 | 기본 가계부 UI | 대기 | |
 | 4 | 반복 거래 + 정기관리 | 대기 | |
 | 5 | 카드 관리 + 실적 엔진 | 대기 | |
@@ -32,6 +31,19 @@
 | 9 | 안정화·출시 | 대기 | |
 | T1 | (병렬) 카드 데이터 구축 | 대기 | |
 | T2 | (병렬) 스토어 준비 | 대기 | |
+
+## Phase 2 체크리스트
+
+- [x] 2.1 `docs/ACCOUNTING_RULES.md` — 사용자 확인(Q1~Q6 추천안) (#8)
+- [x] 2.2 도메인 모델: `Transaction`(sealed 6종), `PaymentMethod`, `Account`, `Category`, `CardRef`, 검증 결과 타입 (#9)
+- [x] 2.3 Asset Accounting Engine: `assetEffectsOf`, 기준일 잔액, 전체 자산, 카드 부채, 순자산, 보정 차액 (#9)
+- [x] 2.4 DB 버전 2(`account`, `category`, `ledger_transaction`) + `MIGRATION_1_2`, Repository, `TransactionRunner`, 저장·삭제 UseCase (#10)
+- [x] 2.5 기본 카테고리 시드(지출 14·수입 5, 고정 ID, 문자열 리소스) (#10)
+- [x] 2.6 테스트(명세 17.1, 카드 실적 제외) → ADR-0004 (#9, #10)
+
+**완료 기준**
+- [x] 17.1 테스트(카드 제외) 통과 — `:shared:allTests` JVM 72개·iOS 73개(맥), CI(Linux) 통과
+- [x] ACCOUNTING_RULES 합의 완료(2026-12-16)
 
 ## Phase 1 체크리스트
 
@@ -88,6 +100,9 @@
 
 | 날짜 | 결정 | 근거 | 상태 |
 |---|---|---|---|
+| 2026-12-16 | 회계 규칙 Q1~Q6: 월 시작일 1~28·시작 달 이름, 환불은 원 결제수단으로만, 환불은 지출만, 미래 날짜 확정 거래 허용(그날부터 잔액 반영), 저축성 = 예금·적금 3종, 비활성 계좌도 자산 합계 포함 | ACCOUNTING_RULES 7장 | 확정 |
+| 2026-12-16 | 단일 `ledger_transaction` + 결제수단 스냅샷 + 효과 함수, FK RESTRICT, card_id FK는 Phase 5 | ADR-0004 | 확정 |
+| 2026-12-16 | Room 마이그레이션은 수동 `Migration` + SQL 테스트(commonTest) + Room 검증 테스트(iosTest) | ADR-0004 | 확정 |
 | 2026-12-16 | iOS 텍스트 입력은 CMP 기본 입력 사용(네이티브 입력 opt-in 안 함) | 1.9 (a), 실험 API 회피 | 확정 |
 | 2026-12-16 | Navigation 3 채택 | PLAN D9, ADR-0003 | 확정 |
 | 2026-12-16 | DAO 테스트: commonTest + JVM 호스트(`sqlite-bundled-jvm`)·iOS 시뮬레이터 | ADR-0002 | 확정 |
@@ -108,6 +123,11 @@
 - Google Play 개발자 계정 생성일 확인 필요(2023-11-13 이후 개인 계정이면 12명 × 14일 비공개 테스트) → T2
 
 ## 세션 로그
+
+### 2026-12-16 (Phase 2)
+- 회계 규칙 문서 확정 (#8), 도메인 모델·자산 엔진 (#9), DB v2·UseCase·카테고리 시드·ADR-0004 (#10)
+- 클라우드에는 Android SDK가 없어 Room 빌드·전체 테스트는 맥에서 실행: `./gradlew :shared:allTests :androidApp:assembleDebug` (JVM 72·iOS 73 통과), `schemas/2.json` 생성
+- 미확인: 앱 실행 화면(UI 변경 없음), xcodebuild 앱 빌드
 
 ### 2026-12-16 (Phase 1)
 - KMP 마법사 결과를 저장소 구조로 정리, 식별자·최소 버전 적용, 버전 카탈로그 확정 (#3)
