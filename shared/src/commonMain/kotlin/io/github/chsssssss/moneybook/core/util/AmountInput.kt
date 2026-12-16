@@ -1,0 +1,22 @@
+package io.github.chsssssss.moneybook.core.util
+
+/**
+ * 금액 입력 문자열을 원 단위 [Long]으로 바꾼다.
+ *
+ * - 숫자와 쉼표만 허용한다. 쉼표는 무시한다. 부호는 입력받지 않는다(방향은 화면이 따로 정한다).
+ * - 빈 문자열, 숫자가 아닌 문자, [MAX_DIGITS]자리를 넘는 값은 null.
+ *   자릿수 제한은 여러 금액을 더해도 Long 범위를 넘지 않게 하기 위한 것이다.
+ */
+object AmountInput {
+    const val MAX_DIGITS = 15
+
+    fun parse(text: String): Long? {
+        val digits = text.replace(",", "")
+        if (digits.isEmpty() || digits.length > MAX_DIGITS || !digits.all { it in '0'..'9' }) return null
+        return digits.toLong()
+    }
+
+    /** 입력 중인 문자열에서 숫자만 남기고 앞의 0을 지운다. [MAX_DIGITS]자리를 넘으면 자른다. */
+    fun sanitize(text: String): String =
+        text.filter { it in '0'..'9' }.trimStart('0').take(MAX_DIGITS)
+}

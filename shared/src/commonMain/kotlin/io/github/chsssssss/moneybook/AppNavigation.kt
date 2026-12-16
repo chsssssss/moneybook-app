@@ -28,6 +28,7 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import io.github.chsssssss.moneybook.core.navigation.AccountEditRoute
 import io.github.chsssssss.moneybook.core.navigation.AssetRoute
 import io.github.chsssssss.moneybook.core.navigation.CardRoute
 import io.github.chsssssss.moneybook.core.navigation.LedgerRoute
@@ -39,6 +40,7 @@ import io.github.chsssssss.moneybook.core.navigation.StatisticsRoute
 import io.github.chsssssss.moneybook.core.navigation.TopLevelBackStacks
 import io.github.chsssssss.moneybook.core.navigation.navSavedStateConfiguration
 import io.github.chsssssss.moneybook.feature.asset.presentation.AssetScreen
+import io.github.chsssssss.moneybook.feature.asset.presentation.edit.AccountEditScreen
 import io.github.chsssssss.moneybook.feature.card.presentation.CardScreen
 import io.github.chsssssss.moneybook.feature.ledger.presentation.LedgerScreen
 import io.github.chsssssss.moneybook.feature.recurring.presentation.RecurringScreen
@@ -52,6 +54,8 @@ import moneybook.shared.generated.resources.action_settings
 import moneybook.shared.generated.resources.ic_arrow_back
 import moneybook.shared.generated.resources.ic_search
 import moneybook.shared.generated.resources.ic_settings
+import moneybook.shared.generated.resources.title_account_add
+import moneybook.shared.generated.resources.title_account_edit
 import moneybook.shared.generated.resources.title_search
 import moneybook.shared.generated.resources.title_settings
 import org.jetbrains.compose.resources.StringResource
@@ -89,7 +93,7 @@ fun MoneybookNavigation(modifier: Modifier = Modifier) {
                     rememberSaveableStateHolderNavEntryDecorator(rememberSaveableStateHolder()),
                     rememberViewModelStoreNavEntryDecorator(),
                 ),
-                entryProvider = moneybookEntryProvider(tab),
+                entryProvider = moneybookEntryProvider(tab, navigator),
             )
         }
 
@@ -144,20 +148,32 @@ fun MoneybookNavigation(modifier: Modifier = Modifier) {
 }
 
 /** 탭 이름을 contentKey에 넣어, 같은 화면(예: 설정)이 여러 탭에 열려도 상태 키가 겹치지 않게 한다. */
-private fun moneybookEntryProvider(tab: TopLevelDestination): (NavKey) -> NavEntry<NavKey> =
+private fun moneybookEntryProvider(
+    tab: TopLevelDestination,
+    navigator: TopLevelBackStacks<TopLevelDestination, NavKey>,
+): (NavKey) -> NavEntry<NavKey> =
     entryProvider {
         val key: (NavKey) -> Any = { "${tab.name}/$it" }
         entry<LedgerRoute>(clazzContentKey = key) { LedgerScreen() }
         entry<StatisticsRoute>(clazzContentKey = key) { StatisticsScreen() }
-        entry<AssetRoute>(clazzContentKey = key) { AssetScreen() }
+        entry<AssetRoute>(clazzContentKey = key) {
+            AssetScreen(
+                onAccountClick = { navigator.navigate(AccountEditRoute(it)) },
+                onAddAccount = { navigator.navigate(AccountEditRoute()) },
+            )
+        }
         entry<CardRoute>(clazzContentKey = key) { CardScreen() }
         entry<RecurringRoute>(clazzContentKey = key) { RecurringScreen() }
         entry<SearchRoute>(clazzContentKey = key) { SearchScreen() }
         entry<SettingsRoute>(clazzContentKey = key) { SettingsScreen() }
+        entry<AccountEditRoute>(clazzContentKey = key) { route ->
+            AccountEditScreen(accountId = route.accountId, onDone = { navigator.goBack() })
+        }
     }
 
-private fun titleOf(key: NavKey, tab: TopLevelDestination): StringResource = when (key as Route) {
+private fun titleOf(key: NavKey, tab: TopLevelDestination): StringResource = when (val route = key as Route) {
     SearchRoute -> Res.string.title_search
+    is AccountEditRoute -> if (route.accountId == null) Res.string.title_account_add else Res.string.title_account_edit
     SettingsRoute -> Res.string.title_settings
     LedgerRoute, StatisticsRoute, AssetRoute, CardRoute, RecurringRoute -> tab.label
 }

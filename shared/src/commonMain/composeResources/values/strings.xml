@@ -19,6 +19,45 @@
     <string name="label_scheduled">예정</string>
     <string name="placeholder_coming_soon">준비 중인 화면이에요</string>
 
+    <!-- 공통 동작 -->
+    <string name="action_save">저장</string>
+    <string name="action_cancel">취소</string>
+
+    <!-- 자산 -->
+    <string name="asset_net_worth">순자산</string>
+    <string name="asset_total_assets">자산</string>
+    <string name="asset_total_liabilities">부채</string>
+    <string name="asset_inactive_section">비활성 계좌</string>
+    <string name="asset_empty_title">아직 등록한 계좌가 없어요</string>
+    <string name="asset_empty_body">현금이나 통장을 추가하면 잔액을 계산해 드려요</string>
+    <string name="asset_add_account">계좌 추가</string>
+    <string name="account_type_cash">현금</string>
+    <string name="account_type_bank">입출금 계좌</string>
+    <string name="account_type_fixed_deposit">정기예금</string>
+    <string name="account_type_installment_savings">정기적금</string>
+    <string name="account_type_flexible_savings">자유적금</string>
+    <string name="account_type_other">기타 금융자산</string>
+
+    <!-- 계좌 등록·수정 -->
+    <string name="title_account_add">계좌 추가</string>
+    <string name="title_account_edit">계좌 수정</string>
+    <string name="account_name">이름</string>
+    <string name="account_name_hint">예: 생활비 통장</string>
+    <string name="account_type">유형</string>
+    <string name="account_initial_balance">초기 잔액</string>
+    <string name="account_initial_balance_help">%1$s · 추가하는 날의 잔액이에요. 거래 내역에는 들어가지 않아요.</string>
+    <string name="account_negative_balance">마이너스 잔액(마이너스 통장)</string>
+    <string name="account_current_balance">현재 잔액 %1$s</string>
+    <string name="account_error_name_blank">이름을 입력해 주세요</string>
+    <string name="account_error_name_too_long">이름은 %1$d자까지 쓸 수 있어요</string>
+    <string name="account_error_balance">금액을 확인해 주세요</string>
+    <string name="account_error_not_found">계좌를 찾을 수 없어요</string>
+    <string name="account_deactivate">비활성화</string>
+    <string name="account_activate">다시 사용하기</string>
+    <string name="account_inactive_notice">비활성 계좌예요. 새 거래에서 고를 수 없지만 잔액은 전체 자산에 포함돼요.</string>
+    <string name="account_deactivate_confirm_title">잔액이 남아 있어요</string>
+    <string name="account_deactivate_confirm_body">이 계좌에 %1$s이 남아 있어요. 비활성화해도 잔액은 전체 자산에 계속 포함돼요.</string>
+
     <!-- 설정 -->
     <string name="settings_section_display">화면</string>
     <string name="settings_theme">테마</string>
