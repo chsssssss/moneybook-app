@@ -31,6 +31,7 @@ import androidx.navigation3.ui.NavDisplay
 import io.github.chsssssss.moneybook.core.navigation.AccountEditRoute
 import io.github.chsssssss.moneybook.core.navigation.AssetRoute
 import io.github.chsssssss.moneybook.core.navigation.CardRoute
+import io.github.chsssssss.moneybook.core.navigation.CategoryManageRoute
 import io.github.chsssssss.moneybook.core.navigation.LedgerRoute
 import io.github.chsssssss.moneybook.core.navigation.RecurringRoute
 import io.github.chsssssss.moneybook.core.navigation.Route
@@ -44,6 +45,7 @@ import io.github.chsssssss.moneybook.feature.asset.presentation.AssetScreen
 import io.github.chsssssss.moneybook.feature.asset.presentation.edit.AccountEditScreen
 import io.github.chsssssss.moneybook.feature.card.presentation.CardScreen
 import io.github.chsssssss.moneybook.feature.ledger.presentation.LedgerScreen
+import io.github.chsssssss.moneybook.feature.ledger.presentation.category.CategoryManageScreen
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditArgs
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditScreen
 import io.github.chsssssss.moneybook.feature.recurring.presentation.RecurringScreen
@@ -59,6 +61,7 @@ import moneybook.shared.generated.resources.ic_search
 import moneybook.shared.generated.resources.ic_settings
 import moneybook.shared.generated.resources.title_account_add
 import moneybook.shared.generated.resources.title_account_edit
+import moneybook.shared.generated.resources.title_categories
 import moneybook.shared.generated.resources.title_refund_add
 import moneybook.shared.generated.resources.title_search
 import moneybook.shared.generated.resources.title_transaction_add
@@ -177,7 +180,10 @@ private fun moneybookEntryProvider(
         entry<CardRoute>(clazzContentKey = key) { CardScreen() }
         entry<RecurringRoute>(clazzContentKey = key) { RecurringScreen() }
         entry<SearchRoute>(clazzContentKey = key) { SearchScreen() }
-        entry<SettingsRoute>(clazzContentKey = key) { SettingsScreen() }
+        entry<SettingsRoute>(clazzContentKey = key) {
+            SettingsScreen(onManageCategories = { navigator.navigate(CategoryManageRoute) })
+        }
+        entry<CategoryManageRoute>(clazzContentKey = key) { CategoryManageScreen() }
         entry<TransactionEditRoute>(clazzContentKey = key) { route ->
             TransactionEditScreen(
                 args = TransactionEditArgs(
@@ -205,6 +211,7 @@ private fun moneybookEntryProvider(
 
 private fun titleOf(key: NavKey, tab: TopLevelDestination): StringResource = when (val route = key as Route) {
     SearchRoute -> Res.string.title_search
+    CategoryManageRoute -> Res.string.title_categories
     is TransactionEditRoute -> when {
         route.transactionId != null -> Res.string.title_transaction_edit
         route.refundOfId != null -> Res.string.title_refund_add

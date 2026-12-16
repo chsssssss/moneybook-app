@@ -27,6 +27,8 @@ import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.LedgerPeriod
 import io.github.chsssssss.moneybook.feature.settings.domain.model.ThemeMode
 import moneybook.shared.generated.resources.Res
+import moneybook.shared.generated.resources.settings_categories
+import moneybook.shared.generated.resources.settings_categories_help
 import moneybook.shared.generated.resources.settings_month_start
 import moneybook.shared.generated.resources.settings_month_start_help
 import moneybook.shared.generated.resources.settings_month_start_value
@@ -42,17 +44,24 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun SettingsScreen(
+    onManageCategories: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    SettingsContent(state = state, onEvent = viewModel::onEvent, modifier = modifier)
+    SettingsContent(
+        state = state,
+        onEvent = viewModel::onEvent,
+        onManageCategories = onManageCategories,
+        modifier = modifier,
+    )
 }
 
 @Composable
 private fun SettingsContent(
     state: SettingsUiState,
     onEvent: (SettingsUiEvent) -> Unit,
+    onManageCategories: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = MoneybookTheme.spacing
@@ -93,6 +102,19 @@ private fun SettingsContent(
             }
         }
         MonthStartDaySection(state, onEvent)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onManageCategories)
+                .padding(horizontal = spacing.lg, vertical = spacing.sm),
+        ) {
+            Text(stringResource(Res.string.settings_categories), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(Res.string.settings_categories_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
