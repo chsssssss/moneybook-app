@@ -22,6 +22,75 @@
     <!-- 공통 동작 -->
     <string name="action_save">저장</string>
     <string name="action_cancel">취소</string>
+    <string name="action_done">완료</string>
+    <string name="action_ok">확인</string>
+    <string name="action_copy">복사</string>
+    <string name="action_delete">삭제</string>
+    <string name="action_delete_digit">한 자리 지우기</string>
+    <string name="weekday_mon">월</string>
+    <string name="weekday_tue">화</string>
+    <string name="weekday_wed">수</string>
+    <string name="weekday_thu">목</string>
+    <string name="weekday_fri">금</string>
+    <string name="weekday_sat">토</string>
+    <string name="weekday_sun">일</string>
+    <string name="date_full">%1$d년 %2$d월 %3$d일 (%4$s)</string>
+    <string name="date_month_day">%1$d월 %2$d일 (%3$s)</string>
+
+    <!-- 가계부 (임시 목록, 달력은 Phase 3 달력 PR) -->
+    <string name="ledger_empty_title">아직 거래가 없어요</string>
+    <string name="ledger_empty_body">아래 버튼으로 첫 거래를 입력해 보세요</string>
+    <string name="ledger_add">거래 입력</string>
+    <string name="ledger_transfer_title">%1$s → %2$s</string>
+    <string name="ledger_refund_title">%1$s 환불</string>
+    <string name="ledger_card_payment">카드 대금 상환</string>
+    <string name="ledger_balance_adjustment">잔액 보정</string>
+    <string name="ledger_unknown">(알 수 없음)</string>
+
+    <!-- 거래 입력 -->
+    <string name="title_transaction_add">거래 입력</string>
+    <string name="title_transaction_edit">거래 수정</string>
+    <string name="title_refund_add">환불 등록</string>
+    <string name="entry_type_expense">지출</string>
+    <string name="entry_type_income">수입</string>
+    <string name="entry_type_transfer">이체</string>
+    <string name="entry_type_refund">환불</string>
+    <string name="tx_amount">금액</string>
+    <string name="tx_date">날짜</string>
+    <string name="tx_account_expense">결제수단</string>
+    <string name="tx_account_income">입금 계좌</string>
+    <string name="tx_account_from">출금 계좌</string>
+    <string name="tx_account_to">입금 계좌</string>
+    <string name="tx_category">카테고리</string>
+    <string name="tx_recent">최근</string>
+    <string name="tx_description">내용</string>
+    <string name="tx_memo">메모</string>
+    <string name="tx_no_accounts">먼저 자산 탭에서 계좌를 추가해 주세요</string>
+    <string name="tx_paid_by_card">카드로 결제한 거래라 결제수단은 바꿀 수 없어요</string>
+    <string name="tx_refund_original">원거래 %1$s · %2$s</string>
+    <string name="tx_refundable">환불할 수 있는 금액 %1$s</string>
+    <string name="tx_refund_action">환불 등록</string>
+    <string name="tx_not_found">거래를 찾을 수 없어요</string>
+    <string name="tx_missing_amount">금액을 입력해 주세요</string>
+    <string name="tx_missing_account">계좌를 골라 주세요</string>
+    <string name="tx_missing_to_account">입금 계좌를 골라 주세요</string>
+    <string name="tx_missing_category">카테고리를 골라 주세요</string>
+    <string name="tx_error_amount">금액은 0원보다 커야 해요</string>
+    <string name="tx_error_account">사용할 수 없는 계좌예요</string>
+    <string name="tx_error_same_accounts">출금 계좌와 입금 계좌가 같아요</string>
+    <string name="tx_error_category">사용할 수 없는 카테고리예요</string>
+    <string name="tx_error_card">사용할 수 없는 카드예요</string>
+    <string name="tx_error_refund_original">환불할 원거래를 찾을 수 없어요</string>
+    <string name="tx_error_refund_not_expense">지출만 환불할 수 있어요</string>
+    <string name="tx_error_refund_before_original">환불 날짜는 원거래 날짜보다 빠를 수 없어요</string>
+    <string name="tx_error_refund_mismatch">원거래와 결제수단이나 카테고리가 달라요</string>
+    <string name="tx_error_refund_exceeds">환불할 수 있는 금액은 %1$s예요</string>
+    <string name="tx_error_below_refunds">이미 환불된 %1$s보다 작게 바꿀 수 없어요</string>
+    <string name="tx_error_blocked_by_refunds">환불이 있는 거래는 유형·결제수단·카테고리를 바꿀 수 없어요</string>
+    <string name="tx_delete_confirm_title">거래를 삭제할까요?</string>
+    <string name="tx_delete_confirm_body">삭제하면 되돌릴 수 없어요. 계좌 잔액도 다시 계산돼요.</string>
+    <string name="tx_delete_blocked_title">환불이 연결된 거래예요</string>
+    <string name="tx_delete_blocked_body">연결된 환불 %1$s을 먼저 삭제해 주세요</string>
 
     <!-- 자산 -->
     <string name="asset_net_worth">순자산</string>

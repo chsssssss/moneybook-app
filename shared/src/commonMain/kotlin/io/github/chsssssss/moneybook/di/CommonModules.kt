@@ -24,7 +24,16 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.repository.CategoryRe
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.TransactionRepository
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.DeleteTransactionUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.EnsureDefaultCategoriesUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetRefundableAmountUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTransactionUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveTransactionsUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveTransactionUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SubmitTransactionUseCase
+import io.github.chsssssss.moneybook.feature.ledger.presentation.LedgerViewModel
+import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditArgs
+import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditViewModel
 import io.github.chsssssss.moneybook.feature.ledger.presentation.ResourceDefaultCategoryNames
 import io.github.chsssssss.moneybook.feature.settings.data.repository.RoomSettingsRepository
 import io.github.chsssssss.moneybook.feature.settings.domain.repository.SettingsRepository
@@ -76,6 +85,14 @@ val ledgerModule = module {
     factory { SaveTransactionUseCase(get(), get(), get(), get()) }
     factoryOf(::DeleteTransactionUseCase)
     factoryOf(::EnsureDefaultCategoriesUseCase)
+    factoryOf(::SubmitTransactionUseCase)
+    factoryOf(::GetTodayUseCase)
+    factoryOf(::GetTransactionUseCase)
+    factoryOf(::GetRefundableAmountUseCase)
+    factoryOf(::ObserveLedgerReferenceDataUseCase)
+    factoryOf(::ObserveTransactionsUseCase)
+    viewModelOf(::LedgerViewModel)
+    viewModel { (args: TransactionEditArgs) -> TransactionEditViewModel(args, get(), get(), get(), get(), get(), get()) }
 }
 
 val settingsModule = module {

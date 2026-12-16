@@ -28,6 +28,18 @@ data object RecurringRoute : Route
 @Serializable
 data object SearchRoute : Route
 
+/**
+ * 거래 입력. 인자가 모두 null이면 새 거래. [date]는 ISO-8601(yyyy-MM-dd) 문자열.
+ * 수정([transactionId]), 복사([copyFromId]), 환불 등록([refundOfId]) 중 하나만 쓴다.
+ */
+@Serializable
+data class TransactionEditRoute(
+    val transactionId: String? = null,
+    val copyFromId: String? = null,
+    val refundOfId: String? = null,
+    val date: String? = null,
+) : Route
+
 /** 계좌 등록(accountId = null)·수정. */
 @Serializable
 data class AccountEditRoute(val accountId: String? = null) : Route
@@ -50,6 +62,7 @@ val navSavedStateConfiguration = SavedStateConfiguration {
             subclass(SearchRoute::class, SearchRoute.serializer())
             subclass(SettingsRoute::class, SettingsRoute.serializer())
             subclass(AccountEditRoute::class, AccountEditRoute.serializer())
+            subclass(TransactionEditRoute::class, TransactionEditRoute.serializer())
         }
     }
 }

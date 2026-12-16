@@ -32,4 +32,23 @@ class AmountInputTest {
         assertEquals("", AmountInput.sanitize("000"))
         assertEquals(AmountInput.MAX_DIGITS, AmountInput.sanitize("1".repeat(20)).length)
     }
+
+    @Test
+    fun keypadAppendAndBackspace() {
+        assertEquals("1", AmountInput.append("", "1"))
+        assertEquals("", AmountInput.append("", "0"))
+        assertEquals("", AmountInput.append("", "00"))
+        assertEquals("500", AmountInput.append("5", "00"))
+        assertEquals("50", AmountInput.backspace("500"))
+        assertEquals("", AmountInput.backspace(""))
+    }
+
+    @Test
+    fun keypadIgnoresInputBeyondMaxDigits() {
+        val full = "9".repeat(AmountInput.MAX_DIGITS)
+        assertEquals(full, AmountInput.append(full, "1"))
+        val almost = "9".repeat(AmountInput.MAX_DIGITS - 1)
+        assertEquals(almost, AmountInput.append(almost, "00"))
+        assertEquals(almost + "0", AmountInput.append(almost, "0"))
+    }
 }

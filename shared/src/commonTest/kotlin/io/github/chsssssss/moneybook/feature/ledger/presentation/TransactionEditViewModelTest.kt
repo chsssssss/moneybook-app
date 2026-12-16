@@ -1,0 +1,213 @@
+package io.github.chsssssss.moneybook.feature.ledger.presentation
+
+import io.github.chsssssss.moneybook.core.model.CategoryType
+import io.github.chsssssss.moneybook.core.model.PaymentMethod
+import io.github.chsssssss.moneybook.core.model.Transaction
+import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionFormField
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.DeleteTransactionUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetRefundableAmountUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTransactionUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveTransactionUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SubmitTransactionUseCase
+import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.EntryType
+import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditArgs
+import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditUiEvent
+import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditViewModel
+import io.github.chsssssss.moneybook.testing.FakeAccountRepository
+import io.github.chsssssss.moneybook.testing.FakeCategoryRepository
+import io.github.chsssssss.moneybook.testing.FakeTransactionRepository
+import io.github.chsssssss.moneybook.testing.FakeTransactionRunner
+import io.github.chsssssss.moneybook.testing.FixedClock
+import io.github.chsssssss.moneybook.testing.LedgerFixtures.T0
+import io.github.chsssssss.moneybook.testing.LedgerFixtures.account
+import io.github.chsssssss.moneybook.testing.LedgerFixtures.category
+import io.github.chsssssss.moneybook.testing.LedgerFixtures.expense
+import io.github.chsssssss.moneybook.testing.LedgerFixtures.refund
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class TransactionEditViewModelTest {
+    private val clock = FixedClock(T0)
+    private val today = clock.todayIn(TimeZone.UTC)
+    private val transactions = FakeTransactionRepository()
+    private val accounts = FakeAccountRepository(
+        listOf(account("bank").copy(sortOrder = 0), account("cash").copy(sortOrder = 1), account("old", isActive = false)),
+    )
+    private val categories = FakeCategoryRepository(
+        listOf(
+            category("food", CategoryType.EXPENSE),
+            category("cafe", CategoryType.EXPENSE),
+            category("gone", CategoryType.EXPENSE, isActive = false),
+            category("salary", CategoryType.INCOME),
+        ),
+    )
+    private var seq = 0
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun viewModel(args: TransactionEditArgs = TransactionEditArgs()) = TransactionEditViewModel(
+        args = args,
+        getToday = GetTodayUseCase(clock, TimeZone.UTC),
+        getTransaction = GetTransactionUseCase(transactions),
+        getRefundableAmount = GetRefundableAmountUseCase(transactions),
+        observeReferenceData = ObserveLedgerReferenceDataUseCase(accounts, categories, transactions),
+        submitTransaction = SubmitTransactionUseCase(
+            transactions,
+            SaveTransactionUseCase(transactions, accounts, categories, FakeTransactionRunner()),
+            { "tx-${++seq}" },
+            clock,
+        ),
+        deleteTransaction = DeleteTransactionUseCase(transactions, FakeTransactionRunner()),
+    )
+
+    @Test
+    fun expenseInThreeStepsAmountCategorySave() = runTest {
+        val vm = viewModel()
+        val initial = vm.uiState.value
+        assertEquals(EntryType.EXPENSE, initial.type)
+        assertTrue(initial.keypadVisible)
+        assertEquals(today, initial.date)
+        assertEquals("bank", initial.accountId) // 최근 사용 계좌가 없으면 첫 활성 계좌
+        assertEquals(listOf("food", "cafe"), initial.categories.map { it.id }) // 비활성 제외
+
+        vm.onEvent(TransactionEditUiEvent.Digits("12"))
+        vm.onEvent(TransactionEditUiEvent.Digits("00"))
+        vm.onEvent(TransactionEditUiEvent.CategorySelected("food"))
+        assertFalse(vm.uiState.value.keypadVisible)
+        vm.onEvent(TransactionEditUiEvent.Save)
+
+        assertTrue(vm.uiState.value.isDone)
+        val saved = transactions.findById("tx-1") as Transaction.Expense
+        assertEquals(1_200L, saved.amount)
+        assertEquals(PaymentMethod.Account("bank"), saved.payment)
+    }
+
+    @Test
+    fun recentAccountAndCategoryComeFirst() = runTest {
+        transactions.insert(expense(PaymentMethod.Account("cash"), 100, categoryId = "cafe").copy(createdAt = T0 + 1.minutes))
+        val state = viewModel().uiState.value
+        assertEquals("cash", state.accountId)
+        assertEquals(listOf("cash", "bank"), state.accounts.map { it.id })
+        assertEquals(listOf("cafe"), state.recentCategoryIds)
+    }
+
+    @Test
+    fun saveWithoutAmountOrCategoryShowsMissing() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionEditUiEvent.KeypadDone)
+        vm.onEvent(TransactionEditUiEvent.Save)
+        assertEquals(setOf(TransactionFormField.AMOUNT, TransactionFormField.CATEGORY), vm.uiState.value.missing)
+        assertTrue(vm.uiState.value.keypadVisible)
+        assertFalse(vm.uiState.value.isDone)
+    }
+
+    @Test
+    fun switchingTypeClearsCategoryAndShowsThatTypesCategories() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionEditUiEvent.CategorySelected("food"))
+        vm.onEvent(TransactionEditUiEvent.TypeSelected(EntryType.INCOME))
+        assertNull(vm.uiState.value.categoryId)
+        assertEquals(listOf("salary"), vm.uiState.value.categories.map { it.id })
+
+        vm.onEvent(TransactionEditUiEvent.TypeSelected(EntryType.TRANSFER))
+        vm.onEvent(TransactionEditUiEvent.Digits("5000"))
+        vm.onEvent(TransactionEditUiEvent.ToAccountSelected("cash"))
+        vm.onEvent(TransactionEditUiEvent.Save)
+        val saved = transactions.findById("tx-1") as Transaction.Transfer
+        assertEquals("bank", saved.fromAccountId)
+        assertEquals("cash", saved.toAccountId)
+    }
+
+    @Test
+    fun editLoadsTransactionKeepsInactiveLinkedItemsAndLocksType() = runTest {
+        transactions.insert(expense(PaymentMethod.Account("old"), 3_000, id = "ex-1", categoryId = "gone"))
+        val vm = viewModel(TransactionEditArgs(transactionId = "ex-1"))
+        val state = vm.uiState.value
+
+        assertTrue(state.isEdit)
+        assertFalse(state.keypadVisible)
+        assertFalse(state.canChangeType)
+        assertEquals("3000", state.amountText)
+        assertEquals("old", state.accountId)
+        assertTrue(state.accounts.any { it.id == "old" })
+        assertTrue(state.categories.any { it.id == "gone" })
+
+        vm.onEvent(TransactionEditUiEvent.TypeSelected(EntryType.INCOME))
+        assertEquals(EntryType.EXPENSE, vm.uiState.value.type)
+    }
+
+    @Test
+    fun copyCreatesNewTransactionDatedToday() = runTest {
+        transactions.insert(expense(PaymentMethod.Account("bank"), 4_500, date = LocalDate(2026, 11, 1), id = "ex-1", categoryId = "cafe"))
+        val vm = viewModel(TransactionEditArgs(copyFromId = "ex-1"))
+        assertFalse(vm.uiState.value.isEdit)
+        assertEquals(today, vm.uiState.value.date)
+
+        vm.onEvent(TransactionEditUiEvent.Save)
+        val copy = transactions.findById("tx-1") as Transaction.Expense
+        assertEquals(4_500L, copy.amount)
+        assertEquals("cafe", copy.categoryId)
+        assertEquals(today, copy.date)
+        assertEquals(2, transactions.state.value.size)
+    }
+
+    @Test
+    fun refundStartsWithRemainingRefundableAmount() = runTest {
+        val original = expense(PaymentMethod.Account("bank"), 10_000, id = "ex-1", categoryId = "food")
+        transactions.insert(original)
+        transactions.insert(refund(original, 3_000, id = "rf-1"))
+
+        val vm = viewModel(TransactionEditArgs(refundOfId = "ex-1"))
+        val state = vm.uiState.value
+        assertEquals(EntryType.REFUND, state.type)
+        assertEquals(7_000L, state.refundableAmount)
+        assertEquals(7_000L, state.amount)
+
+        vm.onEvent(TransactionEditUiEvent.Save)
+        assertEquals(7_000L, (transactions.findById("tx-1") as Transaction.Refund).amount)
+    }
+
+    @Test
+    fun deleteIsBlockedWhileRefundsExist() = runTest {
+        val original = expense(PaymentMethod.Account("bank"), 10_000, id = "ex-1", categoryId = "food")
+        transactions.insert(original)
+        transactions.insert(refund(original, 3_000, id = "rf-1"))
+
+        val vm = viewModel(TransactionEditArgs(transactionId = "ex-1"))
+        vm.onEvent(TransactionEditUiEvent.Delete)
+        assertEquals(3_000L, vm.uiState.value.deleteBlockedByRefunds)
+        assertTrue(transactions.findById("ex-1") != null)
+
+        val refundVm = viewModel(TransactionEditArgs(transactionId = "rf-1"))
+        refundVm.onEvent(TransactionEditUiEvent.Delete)
+        assertTrue(refundVm.uiState.value.isDone)
+        assertNull(transactions.findById("rf-1"))
+    }
+
+    @Test
+    fun missingTransactionShowsNotFound() = runTest {
+        assertTrue(viewModel(TransactionEditArgs(transactionId = "nope")).uiState.value.notFound)
+    }
+}
