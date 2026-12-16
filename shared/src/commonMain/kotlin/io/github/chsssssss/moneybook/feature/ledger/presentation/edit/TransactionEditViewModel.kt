@@ -3,6 +3,7 @@ package io.github.chsssssss.moneybook.feature.ledger.presentation.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.chsssssss.moneybook.core.model.Account
+import io.github.chsssssss.moneybook.core.model.AdjustmentDirection
 import io.github.chsssssss.moneybook.core.model.Category
 import io.github.chsssssss.moneybook.core.model.CategoryType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
@@ -27,8 +28,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
-/** 입력 화면의 유형 탭. 환불은 지출 상세에서만 시작한다. */
-enum class EntryType { EXPENSE, INCOME, TRANSFER, REFUND }
+/**
+ * 입력 화면의 유형. 탭으로 고르는 것은 지출·수입·이체뿐이다.
+ * 환불은 지출에서 시작하고, 잔액 보정은 자산 상세에서 만들며 이 화면에서는 보기·삭제만 한다.
+ */
+enum class EntryType { EXPENSE, INCOME, TRANSFER, REFUND, ADJUSTMENT }
 
 /**
  * 거래 입력 화면 인자. 셋 중 하나만 쓴다(모두 null이면 새 거래).
@@ -37,12 +41,16 @@ enum class EntryType { EXPENSE, INCOME, TRANSFER, REFUND }
  * @property copyFromId 복사할 거래(새 거래로 저장, 날짜는 [date] 또는 오늘)
  * @property refundOfId 환불할 지출
  * @property date 새 거래의 기본 날짜(달력에서 날짜를 골라 들어온 경우)
+ * @property presetType 새 거래의 처음 유형(지출·수입·이체만). 예: 자산 상세의 "이체"
+ * @property presetAccountId 새 거래의 처음 계좌(이체면 출금 계좌)
  */
 data class TransactionEditArgs(
     val transactionId: String? = null,
     val copyFromId: String? = null,
     val refundOfId: String? = null,
     val date: LocalDate? = null,
+    val presetType: EntryType? = null,
+    val presetAccountId: String? = null,
 )
 
 data class TransactionEditUiState(
@@ -67,6 +75,8 @@ data class TransactionEditUiState(
     val refundableAmount: Long? = null,
     /** 카드로 결제한 지출(Phase 5 전에는 생기지 않음). 결제수단을 바꿀 수 없다. */
     val paidByCard: Boolean = false,
+    /** 잔액 보정 거래의 방향(보기 전용). */
+    val adjustmentDirection: AdjustmentDirection? = null,
     val missing: Set<TransactionFormField> = emptySet(),
     val errors: List<TransactionValidationError> = emptyList(),
     val deleteBlockedByRefunds: Long? = null,
@@ -75,7 +85,13 @@ data class TransactionEditUiState(
     val isDone: Boolean = false,
 ) {
     val amount: Long get() = AmountInput.parse(amountText) ?: 0L
-    val canChangeType: Boolean get() = type != EntryType.REFUND && !isEdit
+    val canChangeType: Boolean get() = type in TAB_TYPES && !isEdit
+    val isReadOnly: Boolean get() = type == EntryType.ADJUSTMENT
+
+    companion object {
+        /** 유형 탭에 보이는 유형. */
+        val TAB_TYPES = listOf(EntryType.EXPENSE, EntryType.INCOME, EntryType.TRANSFER)
+    }
 }
 
 sealed interface TransactionEditUiEvent {
@@ -167,7 +183,14 @@ class TransactionEditViewModel(
                     )
                 }
             }
-            else -> _uiState.update { it.copy(isLoading = false, date = args.date ?: today) }
+            else -> _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    date = args.date ?: today,
+                    type = args.presetType?.takeIf { type -> type in TransactionEditUiState.TAB_TYPES } ?: EntryType.EXPENSE,
+                    accountId = args.presetAccountId,
+                )
+            }
         }
     }
 
@@ -204,8 +227,12 @@ class TransactionEditViewModel(
                 base.copy(type = EntryType.TRANSFER, accountId = source.fromAccountId, toAccountId = source.toAccountId)
             }
             is Transaction.Refund -> base.copy(type = EntryType.REFUND, categoryId = source.categoryId)
-            // 카드 대금 상환·잔액 보정은 이 화면에서 다루지 않는다(Phase 5, Phase 3 자산 상세).
-            is Transaction.CardPayment, is Transaction.BalanceAdjustment -> base.copy(notFound = true)
+            is Transaction.BalanceAdjustment -> {
+                linkedAccountIds = setOf(source.accountId)
+                base.copy(type = EntryType.ADJUSTMENT, accountId = source.accountId, adjustmentDirection = source.direction)
+            }
+            // 카드 대금 상환은 Phase 5에서 다룬다.
+            is Transaction.CardPayment -> base.copy(notFound = true)
         }
     }
 
@@ -223,7 +250,7 @@ class TransactionEditViewModel(
         val categories = data.categories
             .filter { it.type == categoryType && (it.isActive || it.id == linkedCategoryId) }
         // 새 거래는 최근 쓴 계좌(없으면 첫 계좌)를 미리 고른다. 금액 → 카테고리 → 저장 3단계로 끝나게.
-        val accountId = state.accountId ?: if (!state.isEdit && state.type != EntryType.REFUND) {
+        val accountId = state.accountId ?: if (!state.isEdit && state.type in TransactionEditUiState.TAB_TYPES) {
             accounts.firstOrNull()?.id
         } else {
             null
@@ -270,14 +297,14 @@ class TransactionEditViewModel(
 
     private fun changeType(type: EntryType) {
         val state = _uiState.value
-        if (!state.canChangeType || type == EntryType.REFUND || type == state.type) return
+        if (!state.canChangeType || type !in TransactionEditUiState.TAB_TYPES || type == state.type) return
         val next = state.copy(type = type, categoryId = null, toAccountId = null, missing = emptySet(), errors = emptyList())
         _uiState.value = reference?.let { applyReference(next, it) } ?: next
     }
 
     private fun save() {
         val state = _uiState.value
-        if (state.isSaving || state.isLoading) return
+        if (state.isSaving || state.isLoading || state.isReadOnly) return
         val date = state.date ?: return
         val form = when (state.type) {
             EntryType.EXPENSE -> TransactionForm.Expense(state.amount, date, state.accountId, state.categoryId, state.description, state.memo)
@@ -287,6 +314,7 @@ class TransactionEditViewModel(
                 val originalId = state.refundOriginal?.id ?: return
                 TransactionForm.Refund(state.amount, date, originalId, state.description, state.memo)
             }
+            EntryType.ADJUSTMENT -> return
         }
         _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
@@ -323,5 +351,5 @@ val EntryType.categoryType: CategoryType?
     get() = when (this) {
         EntryType.EXPENSE -> CategoryType.EXPENSE
         EntryType.INCOME -> CategoryType.INCOME
-        EntryType.TRANSFER, EntryType.REFUND -> null
+        EntryType.TRANSFER, EntryType.REFUND, EntryType.ADJUSTMENT -> null
     }

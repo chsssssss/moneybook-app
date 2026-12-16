@@ -16,9 +16,15 @@ object AmountInput {
         return digits.toLong()
     }
 
-    /** 입력 중인 문자열에서 숫자만 남기고 앞의 0을 지운다. [MAX_DIGITS]자리를 넘으면 자른다. */
-    fun sanitize(text: String): String =
-        text.filter { it in '0'..'9' }.trimStart('0').take(MAX_DIGITS)
+    /**
+     * 입력 중인 문자열에서 숫자만 남기고 앞의 0을 지운다. [MAX_DIGITS]자리를 넘으면 자른다.
+     * [keepZero]가 true면 0만 입력했을 때 "0"을 남긴다(잔액처럼 0원이 뜻이 있는 입력).
+     */
+    fun sanitize(text: String, keepZero: Boolean = false): String {
+        val digits = text.filter { it in '0'..'9' }
+        val trimmed = digits.trimStart('0').take(MAX_DIGITS)
+        return if (keepZero && trimmed.isEmpty() && digits.isNotEmpty()) "0" else trimmed
+    }
 
     /** 키패드 입력: [text] 뒤에 [digits]("0"~"9", "00")를 붙인다. 앞의 0은 지우고 [MAX_DIGITS]자리를 넘으면 무시한다. */
     fun append(text: String, digits: String): String {

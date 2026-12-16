@@ -51,4 +51,11 @@ class AmountInputTest {
         assertEquals(almost, AmountInput.append(almost, "00"))
         assertEquals(almost + "0", AmountInput.append(almost, "0"))
     }
+
+    @Test
+    fun sanitizeCanKeepSingleZero() {
+        assertEquals("0", AmountInput.sanitize("000", keepZero = true))
+        assertEquals("", AmountInput.sanitize("", keepZero = true))
+        assertEquals("12", AmountInput.sanitize("012", keepZero = true))
+    }
 }

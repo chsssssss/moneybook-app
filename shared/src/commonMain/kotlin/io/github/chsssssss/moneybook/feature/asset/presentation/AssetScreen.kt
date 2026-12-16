@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
+import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
 import io.github.chsssssss.moneybook.core.designsystem.theme.AmountTextStyles
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.feature.asset.domain.model.AccountBalance
@@ -66,6 +67,7 @@ private fun AssetContent(
     val overview = state.overview
     Box(modifier.fillMaxSize()) {
         when {
+            state.isError -> ErrorContent(Modifier.align(Alignment.Center))
             state.isLoading || overview == null ->
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
             overview.isEmpty -> AssetEmpty(onAddAccount, Modifier.align(Alignment.Center))

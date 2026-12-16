@@ -9,12 +9,16 @@ import io.github.chsssssss.moneybook.core.util.TransactionRunner
 import io.github.chsssssss.moneybook.core.util.UuidIdGenerator
 import io.github.chsssssss.moneybook.feature.asset.data.repository.RoomAccountRepository
 import io.github.chsssssss.moneybook.feature.asset.domain.repository.AccountRepository
+import io.github.chsssssss.moneybook.feature.asset.domain.usecase.AdjustBalanceUseCase
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.GetAccountUseCase
+import io.github.chsssssss.moneybook.feature.asset.domain.usecase.ObserveAccountDetailUseCase
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.ObserveAccountOverviewUseCase
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.ObserveAssetSummaryUseCase
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.SaveAccountUseCase
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.SetAccountActiveUseCase
 import io.github.chsssssss.moneybook.feature.asset.presentation.AssetViewModel
+import io.github.chsssssss.moneybook.feature.asset.presentation.detail.AccountDetailArgs
+import io.github.chsssssss.moneybook.feature.asset.presentation.detail.AccountDetailViewModel
 import io.github.chsssssss.moneybook.feature.asset.presentation.edit.AccountEditArgs
 import io.github.chsssssss.moneybook.feature.asset.presentation.edit.AccountEditViewModel
 import io.github.chsssssss.moneybook.feature.ledger.data.repository.RoomCategoryRepository
@@ -83,6 +87,9 @@ val assetModule = module {
     factoryOf(::SaveAccountUseCase)
     factoryOf(::SetAccountActiveUseCase)
     viewModelOf(::AssetViewModel)
+    factoryOf(::ObserveAccountDetailUseCase)
+    factoryOf(::AdjustBalanceUseCase)
+    viewModel { (args: AccountDetailArgs) -> AccountDetailViewModel(args.accountId, get(), get(), get()) }
     viewModel { (args: AccountEditArgs) -> AccountEditViewModel(args.accountId, get(), get(), get(), get()) }
 }
 

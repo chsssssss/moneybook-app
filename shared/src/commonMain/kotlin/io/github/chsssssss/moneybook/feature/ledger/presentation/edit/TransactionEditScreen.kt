@@ -40,6 +40,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.NumberKeypad
 import io.github.chsssssss.moneybook.core.designsystem.component.fullDateLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.AmountTextStyles
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
+import io.github.chsssssss.moneybook.core.model.AdjustmentDirection
 import io.github.chsssssss.moneybook.core.model.TransactionValidationError
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionFormField
@@ -53,6 +54,8 @@ import moneybook.shared.generated.resources.entry_type_expense
 import moneybook.shared.generated.resources.entry_type_income
 import moneybook.shared.generated.resources.entry_type_refund
 import moneybook.shared.generated.resources.entry_type_transfer
+import moneybook.shared.generated.resources.ledger_balance_adjustment
+import moneybook.shared.generated.resources.tx_account
 import moneybook.shared.generated.resources.tx_account_expense
 import moneybook.shared.generated.resources.tx_account_from
 import moneybook.shared.generated.resources.tx_account_income
@@ -168,7 +171,7 @@ private fun TransactionEditContent(
             }
 
             LabeledRow(stringResource(Res.string.tx_date)) {
-                TextButton(onClick = { showDatePicker = true }) {
+                TextButton(onClick = { showDatePicker = true }, enabled = !state.isReadOnly) {
                     Text(state.date?.let { fullDateLabel(it) }.orEmpty())
                 }
             }
@@ -178,7 +181,7 @@ private fun TransactionEditContent(
                     label = stringResource(accountLabel(state.type)),
                     state = state,
                     selectedId = state.accountId,
-                    enabled = !state.paidByCard,
+                    enabled = !state.paidByCard && !state.isReadOnly,
                     error = (TransactionFormField.ACCOUNT in state.missing).thenRes(Res.string.tx_missing_account),
                     onSelect = { onEvent(TransactionEditUiEvent.AccountSelected(it)) },
                 )
@@ -203,26 +206,32 @@ private fun TransactionEditContent(
                 onValueChange = { onEvent(TransactionEditUiEvent.DescriptionChanged(it)) },
                 label = { Text(stringResource(Res.string.tx_description)) },
                 singleLine = true,
+                readOnly = state.isReadOnly,
                 modifier = Modifier.fillMaxWidth().hideKeypadOnFocus(onEvent),
             )
             OutlinedTextField(
                 value = state.memo,
                 onValueChange = { onEvent(TransactionEditUiEvent.MemoChanged(it)) },
                 label = { Text(stringResource(Res.string.tx_memo)) },
+                readOnly = state.isReadOnly,
                 modifier = Modifier.fillMaxWidth().hideKeypadOnFocus(onEvent),
             )
 
             state.errors.map { it.message() }.distinct().forEach { ErrorText(it) }
 
-            Button(
-                onClick = { onEvent(TransactionEditUiEvent.Save) },
-                enabled = !state.isSaving,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(Res.string.action_save)) }
+            if (!state.isReadOnly) {
+                Button(
+                    onClick = { onEvent(TransactionEditUiEvent.Save) },
+                    enabled = !state.isSaving,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(Res.string.action_save)) }
+            }
 
             if (state.isEdit) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                    OutlinedButton(onClick = onCopy) { Text(stringResource(Res.string.action_copy)) }
+                    if (!state.isReadOnly) {
+                        OutlinedButton(onClick = onCopy) { Text(stringResource(Res.string.action_copy)) }
+                    }
                     if (state.type == EntryType.EXPENSE) {
                         OutlinedButton(onClick = onRefund) { Text(stringResource(Res.string.tx_refund_action)) }
                     }
@@ -231,7 +240,7 @@ private fun TransactionEditContent(
             }
         }
 
-        if (state.keypadVisible) {
+        if (state.keypadVisible && !state.isReadOnly) {
             NumberKeypad(
                 onDigits = { onEvent(TransactionEditUiEvent.Digits(it)) },
                 onBackspace = { onEvent(TransactionEditUiEvent.Backspace) },
@@ -283,11 +292,7 @@ private fun TransactionEditContent(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TypeTabs(state: TransactionEditUiState, onEvent: (TransactionEditUiEvent) -> Unit) {
-    val types = if (state.type == EntryType.REFUND) {
-        listOf(EntryType.REFUND)
-    } else {
-        listOf(EntryType.EXPENSE, EntryType.INCOME, EntryType.TRANSFER)
-    }
+    val types = if (state.type in TransactionEditUiState.TAB_TYPES) TransactionEditUiState.TAB_TYPES else listOf(state.type)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.sm)) {
         types.forEach { type ->
             FilterChip(
@@ -306,7 +311,7 @@ private fun AmountField(state: TransactionEditUiState, onEvent: (TransactionEdit
     Column(
         Modifier
             .fillMaxWidth()
-            .clickable { onEvent(TransactionEditUiEvent.AmountClicked) }
+            .clickable(enabled = !state.isReadOnly) { onEvent(TransactionEditUiEvent.AmountClicked) }
             .padding(vertical = MoneybookTheme.spacing.sm),
     ) {
         Text(
@@ -314,8 +319,13 @@ private fun AmountField(state: TransactionEditUiState, onEvent: (TransactionEdit
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        // 잔액 보정은 방향을 부호로 보여 준다(금액 자체는 양수로 저장).
+        val shown = if (state.adjustmentDirection == AdjustmentDirection.DECREASE) -state.amount else state.amount
         Text(
-            MoneyFormatter.format(state.amount),
+            MoneyFormatter.format(
+                shown,
+                if (state.adjustmentDirection != null) MoneyFormatter.SignStyle.ALWAYS else MoneyFormatter.SignStyle.NEGATIVE_ONLY,
+            ),
             style = AmountTextStyles.large,
             color = if (state.keypadVisible) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         )
@@ -443,6 +453,7 @@ private fun accountLabel(type: EntryType): StringResource = when (type) {
     EntryType.INCOME -> Res.string.tx_account_income
     EntryType.TRANSFER -> Res.string.tx_account_from
     EntryType.REFUND -> Res.string.tx_account_expense
+    EntryType.ADJUSTMENT -> Res.string.tx_account
 }
 
 val EntryType.label: StringResource
@@ -451,6 +462,7 @@ val EntryType.label: StringResource
         EntryType.INCOME -> Res.string.entry_type_income
         EntryType.TRANSFER -> Res.string.entry_type_transfer
         EntryType.REFUND -> Res.string.entry_type_refund
+        EntryType.ADJUSTMENT -> Res.string.ledger_balance_adjustment
     }
 
 @Composable

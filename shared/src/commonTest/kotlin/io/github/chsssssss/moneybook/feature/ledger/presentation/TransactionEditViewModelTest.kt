@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.ledger.presentation
 
+import io.github.chsssssss.moneybook.core.model.AdjustmentDirection
 import io.github.chsssssss.moneybook.core.model.CategoryType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.core.model.Transaction
@@ -22,6 +23,7 @@ import io.github.chsssssss.moneybook.testing.FakeTransactionRunner
 import io.github.chsssssss.moneybook.testing.FixedClock
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.T0
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.account
+import io.github.chsssssss.moneybook.testing.LedgerFixtures.adjustment
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.category
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.expense
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.refund
@@ -209,5 +211,33 @@ class TransactionEditViewModelTest {
     @Test
     fun missingTransactionShowsNotFound() = runTest {
         assertTrue(viewModel(TransactionEditArgs(transactionId = "nope")).uiState.value.notFound)
+    }
+
+    @Test
+    fun presetTransferFromAccount() = runTest {
+        val vm = viewModel(TransactionEditArgs(presetType = EntryType.TRANSFER, presetAccountId = "cash"))
+        assertEquals(EntryType.TRANSFER, vm.uiState.value.type)
+        assertEquals("cash", vm.uiState.value.accountId)
+    }
+
+    @Test
+    fun balanceAdjustmentIsReadOnlyButDeletable() = runTest {
+        transactions.insert(
+            adjustment("bank", AdjustmentDirection.DECREASE, 700, id = "adj"),
+        )
+        val vm = viewModel(TransactionEditArgs(transactionId = "adj"))
+        val state = vm.uiState.value
+        assertEquals(EntryType.ADJUSTMENT, state.type)
+        assertTrue(state.isReadOnly)
+        assertFalse(state.canChangeType)
+
+        vm.onEvent(TransactionEditUiEvent.Digits("9"))
+        vm.onEvent(TransactionEditUiEvent.Save)
+        assertEquals(700L, transactions.findById("adj")!!.amount)
+        assertFalse(vm.uiState.value.isDone)
+
+        vm.onEvent(TransactionEditUiEvent.Delete)
+        assertTrue(vm.uiState.value.isDone)
+        assertNull(transactions.findById("adj"))
     }
 }

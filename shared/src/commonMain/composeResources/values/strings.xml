@@ -18,6 +18,8 @@
     <!-- 공통 -->
     <string name="label_scheduled">예정</string>
     <string name="placeholder_coming_soon">준비 중인 화면이에요</string>
+    <string name="error_load_title">데이터를 불러오지 못했어요</string>
+    <string name="error_load_body">앱을 다시 열어 주세요. 계속되면 기기 저장 공간을 확인해 주세요.</string>
 
     <!-- 공통 동작 -->
     <string name="action_save">저장</string>
@@ -69,6 +71,7 @@
     <string name="entry_type_refund">환불</string>
     <string name="tx_amount">금액</string>
     <string name="tx_date">날짜</string>
+    <string name="tx_account">계좌</string>
     <string name="tx_account_expense">결제수단</string>
     <string name="tx_account_income">입금 계좌</string>
     <string name="tx_account_from">출금 계좌</string>
@@ -135,6 +138,7 @@
     <!-- 계좌 등록·수정 -->
     <string name="title_account_add">계좌 추가</string>
     <string name="title_account_edit">계좌 수정</string>
+    <string name="title_account_detail">계좌 상세</string>
     <string name="account_name">이름</string>
     <string name="account_name_hint">예: 생활비 통장</string>
     <string name="account_type">유형</string>
@@ -147,6 +151,16 @@
     <string name="account_error_balance">금액을 확인해 주세요</string>
     <string name="account_error_not_found">계좌를 찾을 수 없어요</string>
     <string name="account_deactivate">비활성화</string>
+    <string name="account_edit">수정</string>
+    <string name="account_transfer">이체</string>
+    <string name="account_adjust">잔액 보정</string>
+    <string name="account_adjust_help">실제 잔액을 입력하면 차액만큼 보정 거래를 만들어요. 보정은 수입·지출 통계에 들어가지 않아요.</string>
+    <string name="account_adjust_actual">실제 잔액</string>
+    <string name="account_adjust_delta">차액 %1$s</string>
+    <string name="account_adjust_error">보정할 수 없는 계좌예요</string>
+    <string name="account_adjust_no_change">계산한 잔액과 같아서 보정하지 않았어요</string>
+    <string name="account_balance_as_of">%1$s 기준 잔액</string>
+    <string name="account_entries_empty">아직 이 계좌의 거래가 없어요</string>
     <string name="account_activate">다시 사용하기</string>
     <string name="account_inactive_notice">비활성 계좌예요. 새 거래에서 고를 수 없지만 잔액은 전체 자산에 포함돼요.</string>
     <string name="account_deactivate_confirm_title">잔액이 남아 있어요</string>
