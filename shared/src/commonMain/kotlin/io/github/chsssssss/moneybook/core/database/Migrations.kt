@@ -2,7 +2,7 @@ package io.github.chsssssss.moneybook.core.database
 
 import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
-import androidx.sqlite.async.executeSQL
+import androidx.sqlite.execSQL
 
 /**
  * 1 → 2: 계좌·카테고리·확정 거래 테이블 추가(Phase 2.4). 기존 `app_settings`는 건드리지 않는다.
@@ -10,7 +10,7 @@ import androidx.sqlite.async.executeSQL
  */
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override suspend fun migrate(connection: SQLiteConnection) {
-        MIGRATION_1_2_SQL.forEach { connection.executeSQL(it) }
+        MIGRATION_1_2_SQL.forEach { connection.execSQL(it) }
     }
 }
 

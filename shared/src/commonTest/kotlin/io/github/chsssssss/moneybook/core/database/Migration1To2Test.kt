@@ -1,7 +1,7 @@
 package io.github.chsssssss.moneybook.core.database
 
 import androidx.sqlite.SQLiteConnection
-import androidx.sqlite.async.executeSQL
+import androidx.sqlite.execSQL
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,8 +23,8 @@ class Migration1To2Test {
     fun keepsSettingsAndCreatesTables() = runTest {
         val connection = BundledSQLiteDriver().open(":memory:")
         try {
-            V1_SCHEMA_SQL.forEach { connection.executeSQL(it) }
-            connection.executeSQL("INSERT INTO app_settings VALUES ('theme_mode', 'DARK', 1, 2)")
+            V1_SCHEMA_SQL.forEach { connection.execSQL(it) }
+            connection.execSQL("INSERT INTO app_settings VALUES ('theme_mode', 'DARK', 1, 2)")
 
             MIGRATION_1_2.migrate(connection)
 
@@ -35,20 +35,20 @@ class Migration1To2Test {
             listOf("date", "account_id", "destination_account_id", "card_id", "category_id", "original_transaction_id")
                 .forEach { assertTrue("index_ledger_transaction_$it" in indices, "$it missing: $indices") }
 
-            connection.executeSQL("PRAGMA foreign_keys = ON")
-            connection.executeSQL("INSERT INTO account VALUES ('bank', '통장', 'BANK', 0, 1, 0, 1, 1)")
-            connection.executeSQL("INSERT INTO category VALUES ('food', '식비', 'EXPENSE', 1, 0, 1, 1)")
-            connection.executeSQL(
+            connection.execSQL("PRAGMA foreign_keys = ON")
+            connection.execSQL("INSERT INTO account VALUES ('bank', '통장', 'BANK', 0, 1, 0, 1, 1)")
+            connection.execSQL("INSERT INTO category VALUES ('food', '식비', 'EXPENSE', 1, 0, 1, 1)")
+            connection.execSQL(
                 "INSERT INTO ledger_transaction VALUES ('t1', 'EXPENSE', 1000, '2026-12-16', 'ACCOUNT', 'bank', " +
                     "NULL, NULL, 'food', NULL, NULL, '', '', 1, 1)",
             )
             assertFails {
-                connection.executeSQL(
+                connection.execSQL(
                     "INSERT INTO ledger_transaction VALUES ('t2', 'INCOME', 1000, '2026-12-16', NULL, 'ghost', " +
                         "NULL, NULL, NULL, NULL, NULL, '', '', 1, 1)",
                 )
             }
-            assertFails { connection.executeSQL("DELETE FROM account WHERE id = 'bank'") }
+            assertFails { connection.execSQL("DELETE FROM account WHERE id = 'bank'") }
         } finally {
             connection.close()
         }
