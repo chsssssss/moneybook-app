@@ -28,6 +28,10 @@ data object RecurringRoute : Route
 @Serializable
 data object SearchRoute : Route
 
+/** 계좌 등록(accountId = null)·수정. */
+@Serializable
+data class AccountEditRoute(val accountId: String? = null) : Route
+
 @Serializable
 data object SettingsRoute : Route
 
@@ -45,6 +49,7 @@ val navSavedStateConfiguration = SavedStateConfiguration {
             subclass(RecurringRoute::class, RecurringRoute.serializer())
             subclass(SearchRoute::class, SearchRoute.serializer())
             subclass(SettingsRoute::class, SettingsRoute.serializer())
+            subclass(AccountEditRoute::class, AccountEditRoute.serializer())
         }
     }
 }

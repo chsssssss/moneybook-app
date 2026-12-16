@@ -4,10 +4,19 @@ import io.github.chsssssss.moneybook.AppViewModel
 import io.github.chsssssss.moneybook.core.database.AppDatabase
 import io.github.chsssssss.moneybook.core.database.RoomTransactionRunner
 import io.github.chsssssss.moneybook.core.database.createAppDatabase
+import io.github.chsssssss.moneybook.core.util.IdGenerator
 import io.github.chsssssss.moneybook.core.util.TransactionRunner
+import io.github.chsssssss.moneybook.core.util.UuidIdGenerator
 import io.github.chsssssss.moneybook.feature.asset.data.repository.RoomAccountRepository
 import io.github.chsssssss.moneybook.feature.asset.domain.repository.AccountRepository
+import io.github.chsssssss.moneybook.feature.asset.domain.usecase.GetAccountUseCase
+import io.github.chsssssss.moneybook.feature.asset.domain.usecase.ObserveAccountOverviewUseCase
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.ObserveAssetSummaryUseCase
+import io.github.chsssssss.moneybook.feature.asset.domain.usecase.SaveAccountUseCase
+import io.github.chsssssss.moneybook.feature.asset.domain.usecase.SetAccountActiveUseCase
+import io.github.chsssssss.moneybook.feature.asset.presentation.AssetViewModel
+import io.github.chsssssss.moneybook.feature.asset.presentation.edit.AccountEditArgs
+import io.github.chsssssss.moneybook.feature.asset.presentation.edit.AccountEditViewModel
 import io.github.chsssssss.moneybook.feature.ledger.data.repository.RoomCategoryRepository
 import io.github.chsssssss.moneybook.feature.ledger.data.repository.RoomTransactionRepository
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.DefaultCategoryNames
@@ -28,6 +37,7 @@ import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
+import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
@@ -35,6 +45,7 @@ import org.koin.dsl.module
 val coreModule = module {
     single<Clock> { Clock.System }
     factory<TimeZone> { TimeZone.currentSystemDefault() }
+    single<IdGenerator> { UuidIdGenerator() }
 }
 
 /** 플랫폼 모듈이 제공하는 `RoomDatabase.Builder<AppDatabase>`로 DB를 만든다. */
@@ -50,6 +61,12 @@ val databaseModule = module {
 val assetModule = module {
     singleOf(::RoomAccountRepository) bind AccountRepository::class
     factoryOf(::ObserveAssetSummaryUseCase)
+    factoryOf(::ObserveAccountOverviewUseCase)
+    factoryOf(::GetAccountUseCase)
+    factoryOf(::SaveAccountUseCase)
+    factoryOf(::SetAccountActiveUseCase)
+    viewModelOf(::AssetViewModel)
+    viewModel { (args: AccountEditArgs) -> AccountEditViewModel(args.accountId, get(), get(), get(), get()) }
 }
 
 val ledgerModule = module {
