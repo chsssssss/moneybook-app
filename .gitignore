@@ -1,0 +1,33 @@
+*.iml
+.kotlin
+.gradle
+**/build/
+xcuserdata
+!src/**/build/
+local.properties
+.idea
+.DS_Store
+captures
+.externalNativeBuild
+.cxx
+*.xcodeproj/*
+!*.xcodeproj/project.pbxproj
+!*.xcodeproj/xcshareddata/
+!*.xcodeproj/project.xcworkspace/
+!*.xcworkspace/contents.xcworkspacedata
+**/xcshareddata/WorkspaceSettings.xcsettings
+node_modules/
+
+# 개인 설정
+CLAUDE.local.md
+
+# 서명·비밀값
+*.jks
+*.keystore
+keystore.properties
+key.properties
+*.p12
+*.mobileprovision
+*.cer
+google-services.json
+GoogleService-Info.plist
