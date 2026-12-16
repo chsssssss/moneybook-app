@@ -38,11 +38,14 @@ import io.github.chsssssss.moneybook.core.navigation.SearchRoute
 import io.github.chsssssss.moneybook.core.navigation.SettingsRoute
 import io.github.chsssssss.moneybook.core.navigation.StatisticsRoute
 import io.github.chsssssss.moneybook.core.navigation.TopLevelBackStacks
+import io.github.chsssssss.moneybook.core.navigation.TransactionEditRoute
 import io.github.chsssssss.moneybook.core.navigation.navSavedStateConfiguration
 import io.github.chsssssss.moneybook.feature.asset.presentation.AssetScreen
 import io.github.chsssssss.moneybook.feature.asset.presentation.edit.AccountEditScreen
 import io.github.chsssssss.moneybook.feature.card.presentation.CardScreen
 import io.github.chsssssss.moneybook.feature.ledger.presentation.LedgerScreen
+import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditArgs
+import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditScreen
 import io.github.chsssssss.moneybook.feature.recurring.presentation.RecurringScreen
 import io.github.chsssssss.moneybook.feature.search.presentation.SearchScreen
 import io.github.chsssssss.moneybook.feature.settings.presentation.SettingsScreen
@@ -56,8 +59,12 @@ import moneybook.shared.generated.resources.ic_search
 import moneybook.shared.generated.resources.ic_settings
 import moneybook.shared.generated.resources.title_account_add
 import moneybook.shared.generated.resources.title_account_edit
+import moneybook.shared.generated.resources.title_refund_add
 import moneybook.shared.generated.resources.title_search
+import moneybook.shared.generated.resources.title_transaction_add
+import moneybook.shared.generated.resources.title_transaction_edit
 import moneybook.shared.generated.resources.title_settings
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -154,7 +161,12 @@ private fun moneybookEntryProvider(
 ): (NavKey) -> NavEntry<NavKey> =
     entryProvider {
         val key: (NavKey) -> Any = { "${tab.name}/$it" }
-        entry<LedgerRoute>(clazzContentKey = key) { LedgerScreen() }
+        entry<LedgerRoute>(clazzContentKey = key) {
+            LedgerScreen(
+                onAddTransaction = { navigator.navigate(TransactionEditRoute()) },
+                onTransactionClick = { navigator.navigate(TransactionEditRoute(transactionId = it)) },
+            )
+        }
         entry<StatisticsRoute>(clazzContentKey = key) { StatisticsScreen() }
         entry<AssetRoute>(clazzContentKey = key) {
             AssetScreen(
@@ -166,6 +178,26 @@ private fun moneybookEntryProvider(
         entry<RecurringRoute>(clazzContentKey = key) { RecurringScreen() }
         entry<SearchRoute>(clazzContentKey = key) { SearchScreen() }
         entry<SettingsRoute>(clazzContentKey = key) { SettingsScreen() }
+        entry<TransactionEditRoute>(clazzContentKey = key) { route ->
+            TransactionEditScreen(
+                args = TransactionEditArgs(
+                    transactionId = route.transactionId,
+                    copyFromId = route.copyFromId,
+                    refundOfId = route.refundOfId,
+                    date = route.date?.let(LocalDate::parse),
+                ),
+                onDone = { navigator.goBack() },
+                // 복사·환불은 지금 화면을 닫고 새 입력 화면을 연다(뒤로 가면 목록으로).
+                onCopy = {
+                    navigator.goBack()
+                    navigator.navigate(TransactionEditRoute(copyFromId = it))
+                },
+                onRefund = {
+                    navigator.goBack()
+                    navigator.navigate(TransactionEditRoute(refundOfId = it))
+                },
+            )
+        }
         entry<AccountEditRoute>(clazzContentKey = key) { route ->
             AccountEditScreen(accountId = route.accountId, onDone = { navigator.goBack() })
         }
@@ -173,6 +205,11 @@ private fun moneybookEntryProvider(
 
 private fun titleOf(key: NavKey, tab: TopLevelDestination): StringResource = when (val route = key as Route) {
     SearchRoute -> Res.string.title_search
+    is TransactionEditRoute -> when {
+        route.transactionId != null -> Res.string.title_transaction_edit
+        route.refundOfId != null -> Res.string.title_refund_add
+        else -> Res.string.title_transaction_add
+    }
     is AccountEditRoute -> if (route.accountId == null) Res.string.title_account_add else Res.string.title_account_edit
     SettingsRoute -> Res.string.title_settings
     LedgerRoute, StatisticsRoute, AssetRoute, CardRoute, RecurringRoute -> tab.label
