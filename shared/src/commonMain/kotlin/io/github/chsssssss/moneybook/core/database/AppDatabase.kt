@@ -11,6 +11,10 @@ import io.github.chsssssss.moneybook.feature.ledger.data.local.CategoryDao
 import io.github.chsssssss.moneybook.feature.ledger.data.local.CategoryEntity
 import io.github.chsssssss.moneybook.feature.ledger.data.local.LedgerTransactionDao
 import io.github.chsssssss.moneybook.feature.ledger.data.local.LedgerTransactionEntity
+import io.github.chsssssss.moneybook.feature.recurring.data.local.RecurringRuleDao
+import io.github.chsssssss.moneybook.feature.recurring.data.local.RecurringRuleEntity
+import io.github.chsssssss.moneybook.feature.recurring.data.local.ScheduledTransactionDao
+import io.github.chsssssss.moneybook.feature.recurring.data.local.ScheduledTransactionEntity
 import io.github.chsssssss.moneybook.feature.settings.data.local.AppSettingEntity
 import io.github.chsssssss.moneybook.feature.settings.data.local.AppSettingsDao
 
@@ -22,6 +26,7 @@ import io.github.chsssssss.moneybook.feature.settings.data.local.AppSettingsDao
  *
  * - v1: app_settings
  * - v2: account, category, ledger_transaction (Phase 2.4)
+ * - v3: recurring_rule, scheduled_transaction (Phase 4.1)
  */
 @Database(
     entities = [
@@ -29,8 +34,10 @@ import io.github.chsssssss.moneybook.feature.settings.data.local.AppSettingsDao
         AccountEntity::class,
         CategoryEntity::class,
         LedgerTransactionEntity::class,
+        RecurringRuleEntity::class,
+        ScheduledTransactionEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -43,6 +50,10 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
 
     abstract fun ledgerTransactionDao(): LedgerTransactionDao
+
+    abstract fun recurringRuleDao(): RecurringRuleDao
+
+    abstract fun scheduledTransactionDao(): ScheduledTransactionDao
 
     companion object {
         const val FILE_NAME = "moneybook.db"
