@@ -1,0 +1,50 @@
+package io.github.chsssssss.moneybook.core.navigation
+
+import androidx.navigation3.runtime.NavKey
+import androidx.savedstate.serialization.SavedStateConfiguration
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.modules.SerializersModule
+import kotlinx.serialization.modules.polymorphic
+
+/** 앱의 모든 화면 키. 새 화면을 추가하면 [navSavedStateConfiguration]에도 등록한다. */
+@Serializable
+sealed interface Route : NavKey
+
+@Serializable
+data object LedgerRoute : Route
+
+@Serializable
+data object StatisticsRoute : Route
+
+@Serializable
+data object AssetRoute : Route
+
+@Serializable
+data object CardRoute : Route
+
+@Serializable
+data object RecurringRoute : Route
+
+@Serializable
+data object SearchRoute : Route
+
+@Serializable
+data object SettingsRoute : Route
+
+/**
+ * 백스택 저장·복원용 직렬화 설정. Android 이외 플랫폼에는 리플렉션이 없어서
+ * NavKey 하위 타입을 모두 직접 등록해야 한다.
+ */
+val navSavedStateConfiguration = SavedStateConfiguration {
+    serializersModule = SerializersModule {
+        polymorphic(NavKey::class) {
+            subclass(LedgerRoute::class, LedgerRoute.serializer())
+            subclass(StatisticsRoute::class, StatisticsRoute.serializer())
+            subclass(AssetRoute::class, AssetRoute.serializer())
+            subclass(CardRoute::class, CardRoute.serializer())
+            subclass(RecurringRoute::class, RecurringRoute.serializer())
+            subclass(SearchRoute::class, SearchRoute.serializer())
+            subclass(SettingsRoute::class, SettingsRoute.serializer())
+        }
+    }
+}

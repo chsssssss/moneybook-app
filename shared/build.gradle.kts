@@ -62,6 +62,8 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.lifecycle.viewmodelCompose)
             implementation(libs.lifecycle.runtimeCompose)
+            implementation(libs.lifecycle.viewmodelNavigation3)
+            implementation(libs.navigation3.ui)
 
             implementation(libs.room3.runtime)
             implementation(libs.androidx.sqlite.bundled)
