@@ -2,6 +2,7 @@ package io.github.chsssssss.moneybook.feature.ledger.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.chsssssss.moneybook.core.model.TransactionValidationError
 import io.github.chsssssss.moneybook.core.model.LedgerPeriod
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.core.model.Transaction
@@ -13,6 +14,14 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedger
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveTransactionHistoryUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.TransactionHistory
+import io.github.chsssssss.moneybook.core.util.AmountInput
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.ConfirmScheduledResult
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.ConfirmScheduledUseCase
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.ObserveScheduledPeriodUseCase
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.PendingSchedule
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.ScheduleChangeResult
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.ScheduledPeriod
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.SkipScheduledUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ObserveMonthStartDayUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,13 +32,43 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 
 enum class LedgerViewMode { CALENDAR, LIST }
 
-/** 같은 날짜의 거래 묶음(날짜 내림차순). */
-data class LedgerDay(val date: LocalDate, val totals: LedgerTotals, val items: List<LedgerItem>)
+/**
+ * 같은 날짜의 거래 묶음(날짜 내림차순). [scheduled]는 그날의 예정 거래(달력에서 고른 날만 채운다).
+ */
+data class LedgerDay(
+    val date: LocalDate,
+    val totals: LedgerTotals,
+    val items: List<LedgerItem>,
+    val scheduled: List<ScheduledLedgerItem> = emptyList(),
+    val scheduledTotals: LedgerTotals = LedgerTotals(),
+)
+
+/** 예정 거래 한 줄. [item]의 거래는 확정하면 생길 모양(미리보기)이다. */
+data class ScheduledLedgerItem(
+    val scheduleId: String,
+    val ruleName: String,
+    val item: LedgerItem,
+    val isVariableAmount: Boolean,
+    val isOverdue: Boolean,
+)
+
+/** 예정 거래를 눌렀을 때 여는 확정·건너뛰기 대화상자 상태. */
+data class ScheduledAction(
+    val scheduleId: String,
+    val ruleName: String,
+    val date: LocalDate,
+    val amountText: String,
+    val isVariableAmount: Boolean,
+    val amountInvalid: Boolean = false,
+    val errors: List<TransactionValidationError> = emptyList(),
+    val isWorking: Boolean = false,
+)
 
 /** 목록 한 줄. 이름은 표시용으로 미리 찾아 둔다(없는 ID면 null). */
 data class LedgerItem(
@@ -53,6 +92,10 @@ data class LedgerUiState(
     /** 전체 내역(최신순). */
     val history: List<LedgerDay> = emptyList(),
     val historyHasMore: Boolean = false,
+    /** 보고 있는 기간의 예정 합계(확정 합계와 따로). */
+    val scheduledTotals: LedgerTotals = LedgerTotals(),
+    val scheduledDailyTotals: Map<LocalDate, LedgerTotals> = emptyMap(),
+    val scheduledAction: ScheduledAction? = null,
 )
 
 sealed interface LedgerUiEvent {
@@ -62,11 +105,17 @@ sealed interface LedgerUiEvent {
     data class DateSelected(val date: LocalDate) : LedgerUiEvent
     data class ModeSelected(val mode: LedgerViewMode) : LedgerUiEvent
     data object LoadMoreHistory : LedgerUiEvent
+    data class ScheduledClicked(val scheduleId: String) : LedgerUiEvent
+    data class ScheduledAmountChanged(val value: String) : LedgerUiEvent
+    data object ConfirmScheduled : LedgerUiEvent
+    data object SkipScheduled : LedgerUiEvent
+    data object ScheduledDismissed : LedgerUiEvent
 }
 
 /**
  * 가계부 탭: 가계부 월 달력(날짜별 합계)·일별 내역·전체 내역.
  * 기간은 월 시작일 설정을 따른다. 합계는 도메인([LedgerTotals])이 계산한다.
+ * 예정 거래는 달력·고른 날 내역에 따로 표시하고, 그 자리에서 확정·건너뛸 수 있다.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LedgerViewModel(
@@ -75,6 +124,9 @@ class LedgerViewModel(
     private val observeLedgerMonth: ObserveLedgerMonthUseCase,
     private val observeHistory: ObserveTransactionHistoryUseCase,
     observeReferenceData: ObserveLedgerReferenceDataUseCase,
+    private val observeScheduledPeriod: ObserveScheduledPeriodUseCase,
+    private val confirmScheduled: ConfirmScheduledUseCase,
+    private val skipScheduled: SkipScheduledUseCase,
 ) : ViewModel() {
 
     private val today = getToday()
@@ -91,32 +143,44 @@ class LedgerViewModel(
         if (name == null) LedgerPeriod.containing(today, startDay) else LedgerPeriod(name, startDay)
     }
 
-    private val month = period.flatMapLatest { observeLedgerMonth(it) }
+    private val month = period.flatMapLatest { p ->
+        combine(observeLedgerMonth(p), observeScheduledPeriod(p.start, p.endInclusive)) { m, s -> m to s }
+    }
+
+    private val scheduledAction = MutableStateFlow<ScheduledAction?>(null)
 
     private val history = combine(period, extraHistoryPeriods) { p, extra ->
         (0 until extra).fold(p) { acc, _ -> acc.previous() }.start
     }.flatMapLatest { observeHistory(it) }
 
     val uiState: StateFlow<LedgerUiState> =
-        combine(month, history, observeReferenceData(), selectedDate, mode) { month, history, reference, selected, mode ->
-            buildState(month, history, reference, selected, mode)
+        combine(
+            month,
+            history,
+            observeReferenceData(),
+            combine(selectedDate, mode, scheduledAction) { selected, mode, action -> Triple(selected, mode, action) },
+        ) { (month, scheduled), history, reference, (selected, mode, action) ->
+            buildState(month, scheduled, history, reference, selected, mode).copy(scheduledAction = action)
         }
             .catch { emit(LedgerUiState(isLoading = false, isError = true)) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LedgerUiState())
 
     private fun buildState(
         month: LedgerMonth,
+        scheduled: ScheduledPeriod,
         history: TransactionHistory,
         reference: LedgerReferenceData,
         selected: LocalDate?,
         mode: LedgerViewMode,
     ): LedgerUiState {
-        val names = Names(reference)
+        val names = Names(reference, today)
         // 오늘이 이 기간에 있으면 오늘, 아니면 기간 첫날을 기본 선택.
         val selectedDate = selected?.takeIf { it in month.period }
             ?: today.takeIf { it in month.period }
             ?: month.period.start
         val selectedItems = month.transactions.filter { it.date == selectedDate }.map(names::item)
+        val selectedScheduled = scheduled.entries.filter { it.schedule.date == selectedDate }.map { names.scheduled(it) }
+        pendingById = scheduled.entries.associateBy { it.schedule.id }
         return LedgerUiState(
             isLoading = false,
             mode = mode,
@@ -125,13 +189,24 @@ class LedgerViewModel(
             totals = month.totals,
             dailyTotals = month.dailyTotals,
             selectedDate = selectedDate,
-            selectedDay = LedgerDay(selectedDate, month.dailyTotals[selectedDate] ?: LedgerTotals(), selectedItems),
+            selectedDay = LedgerDay(
+                date = selectedDate,
+                totals = month.dailyTotals[selectedDate] ?: LedgerTotals(),
+                items = selectedItems,
+                scheduled = selectedScheduled,
+                scheduledTotals = scheduled.dailyTotals[selectedDate] ?: LedgerTotals(),
+            ),
             history = history.transactions
                 .groupBy { it.date }
                 .map { (date, list) -> LedgerDay(date, history.dailyTotals[date] ?: LedgerTotals(), list.map(names::item)) },
             historyHasMore = history.hasMore,
+            scheduledTotals = scheduled.totals,
+            scheduledDailyTotals = scheduled.dailyTotals,
         )
     }
+
+    /** 마지막으로 그린 기간의 예정 거래(대화상자를 열 때 찾는다). */
+    private var pendingById: Map<String, PendingSchedule> = emptyMap()
 
     fun onEvent(event: LedgerUiEvent) {
         val current = uiState.value.period
@@ -146,6 +221,57 @@ class LedgerViewModel(
             is LedgerUiEvent.DateSelected -> selectedDate.value = event.date
             is LedgerUiEvent.ModeSelected -> mode.value = event.mode
             LedgerUiEvent.LoadMoreHistory -> extraHistoryPeriods.update { it + 1 }
+            is LedgerUiEvent.ScheduledClicked -> pendingById[event.scheduleId]?.let { pending ->
+                scheduledAction.value = ScheduledAction(
+                    scheduleId = pending.schedule.id,
+                    ruleName = pending.rule.name,
+                    date = pending.schedule.date,
+                    amountText = AmountInput.sanitize(pending.schedule.amount.toString()),
+                    isVariableAmount = pending.rule.isVariableAmount,
+                )
+            }
+            is LedgerUiEvent.ScheduledAmountChanged -> scheduledAction.update {
+                it?.copy(amountText = AmountInput.sanitize(event.value), amountInvalid = false, errors = emptyList())
+            }
+            LedgerUiEvent.ConfirmScheduled -> confirm()
+            LedgerUiEvent.SkipScheduled -> skip()
+            LedgerUiEvent.ScheduledDismissed -> scheduledAction.value = null
+        }
+    }
+
+    private fun confirm() {
+        val action = scheduledAction.value ?: return
+        if (action.isWorking) return
+        val amount = AmountInput.parse(action.amountText)?.takeIf { it > 0 }
+        if (amount == null) {
+            scheduledAction.value = action.copy(amountInvalid = true)
+            return
+        }
+        scheduledAction.value = action.copy(isWorking = true)
+        viewModelScope.launch {
+            when (val result = confirmScheduled(action.scheduleId, amount = amount)) {
+                is ConfirmScheduledResult.Confirmed,
+                is ConfirmScheduledResult.AlreadySettled,
+                ConfirmScheduledResult.NotFound,
+                -> scheduledAction.value = null
+                is ConfirmScheduledResult.Invalid ->
+                    scheduledAction.update { it?.copy(isWorking = false, errors = result.errors) }
+            }
+        }
+    }
+
+    private fun skip() {
+        val action = scheduledAction.value ?: return
+        if (action.isWorking) return
+        scheduledAction.value = action.copy(isWorking = true)
+        viewModelScope.launch {
+            when (skipScheduled(action.scheduleId)) {
+                ScheduleChangeResult.Done,
+                ScheduleChangeResult.NotFound,
+                is ScheduleChangeResult.AlreadySettled,
+                ScheduleChangeResult.AmountNotPositive,
+                -> scheduledAction.value = null
+            }
         }
     }
 
@@ -155,7 +281,7 @@ class LedgerViewModel(
         extraHistoryPeriods.value = 0
     }
 
-    private class Names(reference: LedgerReferenceData) {
+    private class Names(reference: LedgerReferenceData, private val today: LocalDate) {
         private val accounts = reference.accounts.associate { it.id to it.name }
         private val categories = reference.categories.associate { it.id to it.name }
 
@@ -168,6 +294,14 @@ class LedgerViewModel(
             is Transaction.CardPayment -> LedgerItem(transaction, null, accounts[transaction.accountId], null)
             is Transaction.BalanceAdjustment -> LedgerItem(transaction, null, accounts[transaction.accountId], null)
         }
+
+        fun scheduled(pending: PendingSchedule): ScheduledLedgerItem = ScheduledLedgerItem(
+            scheduleId = pending.schedule.id,
+            ruleName = pending.rule.name,
+            item = item(pending.preview),
+            isVariableAmount = pending.rule.isVariableAmount,
+            isOverdue = pending.schedule.isOverdue(today),
+        )
 
         private fun account(payment: PaymentMethod): String? = when (payment) {
             is PaymentMethod.Account -> accounts[payment.accountId]
