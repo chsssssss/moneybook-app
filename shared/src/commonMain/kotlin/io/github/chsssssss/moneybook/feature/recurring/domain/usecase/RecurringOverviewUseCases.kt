@@ -1,0 +1,97 @@
+package io.github.chsssssss.moneybook.feature.recurring.domain.usecase
+
+import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringKind
+import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringRule
+import io.github.chsssssss.moneybook.feature.recurring.domain.model.RuleStatus
+import io.github.chsssssss.moneybook.feature.recurring.domain.model.ScheduleStatus
+import io.github.chsssssss.moneybook.feature.recurring.domain.model.ScheduledTransaction
+import io.github.chsssssss.moneybook.feature.recurring.domain.repository.RecurringRepository
+import io.github.chsssssss.moneybook.feature.recurring.domain.service.RecurringCost
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
+import kotlin.time.Clock
+
+/**
+ * 정기관리 목록의 한 줄.
+ *
+ * @property next 오늘 이후(당일 포함) 첫 PENDING 회차. 없으면 null.
+ * @property overdueCount 날짜가 지났는데 확정·건너뛰기 하지 않은 회차 수("확인 필요").
+ */
+data class RecurringRuleSummary(
+    val rule: RecurringRule,
+    val next: ScheduledTransaction?,
+    val overdueCount: Int,
+    val annualCost: Long,
+    val monthlyCost: Long,
+)
+
+data class RecurringGroup(val kind: RecurringKind, val items: List<RecurringRuleSummary>)
+
+/**
+ * 정기관리 탭 화면 데이터. 분류 순서는 [RecurringKind] 선언 순서.
+ * [subscriptionAnnual]·[subscriptionMonthly]는 활성 구독의 환산 합계.
+ */
+data class RecurringOverview(
+    val groups: List<RecurringGroup>,
+    val subscriptionAnnual: Long,
+    val subscriptionMonthly: Long,
+    val overdueCount: Int,
+) {
+    val isEmpty: Boolean get() = groups.isEmpty()
+
+    companion object {
+        /** 그룹 안 순서: 활성 → 일시정지 → 종료, 같은 상태면 다음 회차 날짜(없으면 뒤), 이름. */
+        fun of(rules: List<RecurringRule>, schedules: List<ScheduledTransaction>, today: LocalDate): RecurringOverview {
+            val byRule = schedules.groupBy { it.ruleId }
+            val summaries = rules.map { rule ->
+                val own = byRule[rule.id].orEmpty()
+                val annual = RecurringCost.annual(rule, today)
+                RecurringRuleSummary(
+                    rule = rule,
+                    next = own.filter { it.status == ScheduleStatus.PENDING && it.date >= today }.minByOrNull { it.date },
+                    overdueCount = own.count { it.isOverdue(today) },
+                    annualCost = annual,
+                    monthlyCost = RecurringCost.monthly(annual),
+                )
+            }
+            val order = compareBy<RecurringRuleSummary> { it.rule.status.ordinal }
+                .thenBy(nullsLast()) { it.next?.date }
+                .thenBy { it.rule.name }
+            val groups = RecurringKind.entries.mapNotNull { kind ->
+                summaries.filter { it.rule.kind == kind }.sortedWith(order).takeIf { it.isNotEmpty() }?.let { RecurringGroup(kind, it) }
+            }
+            val subscriptionAnnual = summaries
+                .filter { it.rule.kind == RecurringKind.SUBSCRIPTION && it.rule.status == RuleStatus.ACTIVE }
+                .sumOf { it.annualCost }
+            return RecurringOverview(
+                groups = groups,
+                subscriptionAnnual = subscriptionAnnual,
+                subscriptionMonthly = RecurringCost.monthly(subscriptionAnnual),
+                overdueCount = summaries.sumOf { it.overdueCount },
+            )
+        }
+    }
+}
+
+class ObserveRecurringOverviewUseCase(
+    private val recurring: RecurringRepository,
+    private val clock: Clock,
+    private val timeZone: TimeZone,
+) {
+    operator fun invoke(): Flow<RecurringOverview> =
+        combine(recurring.observeRules(), recurring.observeScheduledBetween(MIN_DATE, MAX_DATE)) { rules, schedules ->
+            RecurringOverview.of(rules, schedules, clock.todayIn(timeZone))
+        }
+
+    private companion object {
+        val MIN_DATE = LocalDate(1, 1, 1)
+        val MAX_DATE = LocalDate(9999, 12, 31)
+    }
+}
+
+class GetRecurringRuleUseCase(private val recurring: RecurringRepository) {
+    suspend operator fun invoke(id: String): RecurringRule? = recurring.findRule(id)
+}

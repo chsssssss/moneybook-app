@@ -1,10 +1,216 @@
 package io.github.chsssssss.moneybook.feature.recurring.presentation
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import io.github.chsssssss.moneybook.core.designsystem.component.PlaceholderContent
+import androidx.compose.ui.draw.alpha
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
+import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
+import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
+import io.github.chsssssss.moneybook.core.designsystem.component.monthDayLabel
+import io.github.chsssssss.moneybook.core.designsystem.theme.AmountTextStyles
+import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
+import io.github.chsssssss.moneybook.core.util.MoneyFormatter
+import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringKind
+import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringTarget
+import io.github.chsssssss.moneybook.feature.recurring.domain.model.RuleStatus
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.RecurringOverview
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.RecurringRuleSummary
+import io.github.chsssssss.moneybook.feature.recurring.presentation.component.label
+import io.github.chsssssss.moneybook.feature.recurring.presentation.component.patternLabel
+import moneybook.shared.generated.resources.Res
+import moneybook.shared.generated.resources.recurring_add
+import moneybook.shared.generated.resources.recurring_annual_cost
+import moneybook.shared.generated.resources.recurring_empty_body
+import moneybook.shared.generated.resources.recurring_empty_title
+import moneybook.shared.generated.resources.recurring_monthly_cost
+import moneybook.shared.generated.resources.recurring_next
+import moneybook.shared.generated.resources.recurring_no_next
+import moneybook.shared.generated.resources.recurring_overdue
+import moneybook.shared.generated.resources.recurring_overdue_total
+import moneybook.shared.generated.resources.recurring_status_ended
+import moneybook.shared.generated.resources.recurring_status_paused
+import moneybook.shared.generated.resources.recurring_subscription_summary
+import moneybook.shared.generated.resources.recurring_trial_until
+import moneybook.shared.generated.resources.recurring_variable
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+
+/** 정기관리 탭: 정기 수입·고정 지출·구독·자동이체 목록. */
+@Composable
+fun RecurringScreen(
+    onRuleClick: (ruleId: String) -> Unit,
+    onAddRule: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: RecurringViewModel = koinViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val overview = state.overview
+    Box(modifier.fillMaxSize()) {
+        when {
+            state.isError -> ErrorContent(Modifier.align(Alignment.Center))
+            state.isLoading || overview == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+            overview.isEmpty -> RecurringEmpty(onAddRule, Modifier.align(Alignment.Center))
+            else -> {
+                RuleList(overview, onRuleClick)
+                ExtendedFloatingActionButton(
+                    onClick = onAddRule,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(MoneybookTheme.spacing.lg),
+                ) { Text(stringResource(Res.string.recurring_add)) }
+            }
+        }
+    }
+}
 
 @Composable
-fun RecurringScreen(modifier: Modifier = Modifier) {
-    PlaceholderContent(modifier)
+private fun RecurringEmpty(onAddRule: () -> Unit, modifier: Modifier = Modifier) {
+    val spacing = MoneybookTheme.spacing
+    Column(
+        modifier = modifier.padding(spacing.xl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(spacing.sm),
+    ) {
+        Text(stringResource(Res.string.recurring_empty_title), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(Res.string.recurring_empty_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(spacing.sm))
+        Button(onClick = onAddRule) { Text(stringResource(Res.string.recurring_add)) }
+    }
+}
+
+@Composable
+private fun RuleList(overview: RecurringOverview, onRuleClick: (String) -> Unit) {
+    val spacing = MoneybookTheme.spacing
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = spacing.sm, bottom = spacing.xxl + spacing.xxl + spacing.xl),
+    ) {
+        if (overview.overdueCount > 0) {
+            item(key = "overdue") {
+                Text(
+                    stringResource(Res.string.recurring_overdue_total, overview.overdueCount),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm),
+                )
+            }
+        }
+        if (overview.groups.any { it.kind == RecurringKind.SUBSCRIPTION }) {
+            item(key = "subscription-summary") { SubscriptionSummary(overview) }
+        }
+        overview.groups.forEach { group ->
+            item(key = "header-${group.kind}") {
+                Text(
+                    stringResource(group.kind.label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = spacing.lg, end = spacing.lg, top = spacing.lg, bottom = spacing.xs),
+                )
+            }
+            items(group.items, key = { it.rule.id }) { RuleRow(it, onRuleClick) }
+        }
+    }
+}
+
+@Composable
+private fun SubscriptionSummary(overview: RecurringOverview) {
+    val spacing = MoneybookTheme.spacing
+    Card(Modifier.fillMaxWidth().padding(horizontal = spacing.lg, vertical = spacing.sm)) {
+        Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+            Text(stringResource(Res.string.recurring_subscription_summary), style = MaterialTheme.typography.labelLarge)
+            Text(
+                stringResource(Res.string.recurring_monthly_cost, MoneyFormatter.format(overview.subscriptionMonthly)),
+                style = AmountTextStyles.large,
+            )
+            Text(
+                stringResource(Res.string.recurring_annual_cost, MoneyFormatter.format(overview.subscriptionAnnual)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RuleRow(item: RecurringRuleSummary, onClick: (String) -> Unit) {
+    val spacing = MoneybookTheme.spacing
+    val rule = item.rule
+    val inactive = rule.status != RuleStatus.ACTIVE
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick(rule.id) }
+            .padding(horizontal = spacing.lg, vertical = spacing.md)
+            .alpha(if (inactive) 0.6f else 1f),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+            Text(rule.name, style = MaterialTheme.typography.bodyLarge)
+            val details = buildList {
+                add(patternLabel(rule.pattern))
+                when (rule.status) {
+                    RuleStatus.PAUSED -> add(stringResource(Res.string.recurring_status_paused))
+                    RuleStatus.ENDED -> add(stringResource(Res.string.recurring_status_ended))
+                    RuleStatus.ACTIVE -> add(
+                        item.next?.let { stringResource(Res.string.recurring_next, monthDayLabel(it.date)) }
+                            ?: stringResource(Res.string.recurring_no_next),
+                    )
+                }
+                if (rule.isVariableAmount) add(stringResource(Res.string.recurring_variable))
+                rule.trialEndDate?.let { add(stringResource(Res.string.recurring_trial_until, monthDayLabel(it))) }
+            }
+            Text(
+                details.joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (item.overdueCount > 0) {
+                Text(
+                    stringResource(Res.string.recurring_overdue, item.overdueCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            AmountText(item.next?.amount ?: rule.amount, rule.target.amountKind())
+            if (rule.kind == RecurringKind.SUBSCRIPTION && item.monthlyCost > 0) {
+                Text(
+                    stringResource(Res.string.recurring_monthly_cost, MoneyFormatter.format(item.monthlyCost)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+private fun RecurringTarget.amountKind(): AmountKind = when (this) {
+    is RecurringTarget.Income -> AmountKind.INCOME
+    is RecurringTarget.Expense -> AmountKind.EXPENSE
+    is RecurringTarget.Transfer -> AmountKind.NEUTRAL
 }
