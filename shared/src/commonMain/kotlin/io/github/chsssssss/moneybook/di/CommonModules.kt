@@ -21,6 +21,15 @@ import io.github.chsssssss.moneybook.feature.asset.presentation.detail.AccountDe
 import io.github.chsssssss.moneybook.feature.asset.presentation.detail.AccountDetailViewModel
 import io.github.chsssssss.moneybook.feature.asset.presentation.edit.AccountEditArgs
 import io.github.chsssssss.moneybook.feature.asset.presentation.edit.AccountEditViewModel
+import io.github.chsssssss.moneybook.feature.card.data.repository.RoomCardRepository
+import io.github.chsssssss.moneybook.feature.card.domain.repository.CardRepository
+import io.github.chsssssss.moneybook.feature.card.domain.usecase.AddPerformanceAdjustmentUseCase
+import io.github.chsssssss.moneybook.feature.card.domain.usecase.DeletePerformanceAdjustmentUseCase
+import io.github.chsssssss.moneybook.feature.card.domain.usecase.ObserveCardDetailUseCase
+import io.github.chsssssss.moneybook.feature.card.domain.usecase.ObserveCardOverviewUseCase
+import io.github.chsssssss.moneybook.feature.card.domain.usecase.SaveCardPolicyUseCase
+import io.github.chsssssss.moneybook.feature.card.domain.usecase.SaveCardUseCase
+import io.github.chsssssss.moneybook.feature.card.domain.usecase.SetCardActiveUseCase
 import io.github.chsssssss.moneybook.feature.ledger.data.repository.RoomCategoryRepository
 import io.github.chsssssss.moneybook.feature.ledger.data.repository.RoomTransactionRepository
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.DefaultCategoryNames
@@ -118,7 +127,10 @@ val ledgerModule = module {
     singleOf(::RoomCategoryRepository) bind CategoryRepository::class
     singleOf(::RoomTransactionRepository) bind TransactionRepository::class
     single<DefaultCategoryNames> { ResourceDefaultCategoryNames() }
-    factory { SaveTransactionUseCase(get(), get(), get(), get()) }
+    factory {
+        val cards = get<CardRepository>()
+        SaveTransactionUseCase(get(), get(), get(), get()) { cards.getCards().map { it.toRef() } }
+    }
     factoryOf(::DeleteTransactionUseCase)
     factoryOf(::EnsureDefaultCategoriesUseCase)
     factoryOf(::SubmitTransactionUseCase)
@@ -153,6 +165,17 @@ val recurringModule = module {
     viewModel { (args: RecurringEditArgs) -> RecurringEditViewModel(args, get(), get(), get(), get(), get()) }
 }
 
+val cardModule = module {
+    singleOf(::RoomCardRepository) bind CardRepository::class
+    factoryOf(::SaveCardUseCase)
+    factoryOf(::SetCardActiveUseCase)
+    factoryOf(::SaveCardPolicyUseCase)
+    factoryOf(::AddPerformanceAdjustmentUseCase)
+    factoryOf(::DeletePerformanceAdjustmentUseCase)
+    factoryOf(::ObserveCardOverviewUseCase)
+    factoryOf(::ObserveCardDetailUseCase)
+}
+
 val settingsModule = module {
     singleOf(::RoomSettingsRepository) bind SettingsRepository::class
     factoryOf(::ObserveThemeModeUseCase)
@@ -168,4 +191,4 @@ val appModule = module {
 
 /** 플랫폼 모듈(`RoomDatabase.Builder<AppDatabase>` 등)을 받아 전체 모듈 목록을 만든다. */
 fun appModules(platformModule: Module): List<Module> =
-    listOf(platformModule, coreModule, databaseModule, assetModule, ledgerModule, recurringModule, settingsModule, appModule)
+    listOf(platformModule, coreModule, databaseModule, assetModule, ledgerModule, recurringModule, cardModule, settingsModule, appModule)

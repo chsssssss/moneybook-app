@@ -10,6 +10,15 @@ import kotlinx.coroutines.flow.Flow
 /** 카드 실적 정책·구간·월별 보정. 여러 행을 바꾸는 작업은 호출하는 쪽이 한 트랜잭션으로 묶는다. */
 @Dao
 interface CardPerformanceDao {
+    @Query("SELECT * FROM card_performance_policy ORDER BY card_id, effective_from")
+    fun observeAllPolicies(): Flow<List<CardPerformancePolicyEntity>>
+
+    @Query("SELECT * FROM card_performance_tier ORDER BY policy_id, amount")
+    fun observeAllTiers(): Flow<List<CardPerformanceTierEntity>>
+
+    @Query("SELECT * FROM card_performance_adjustment ORDER BY card_id, month, created_at")
+    fun observeAllAdjustments(): Flow<List<CardPerformanceAdjustmentEntity>>
+
     @Query("SELECT * FROM card_performance_policy WHERE card_id = :cardId ORDER BY effective_from")
     fun observePolicies(cardId: String): Flow<List<CardPerformancePolicyEntity>>
 
