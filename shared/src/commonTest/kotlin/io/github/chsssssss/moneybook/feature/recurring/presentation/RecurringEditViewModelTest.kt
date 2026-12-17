@@ -1,5 +1,7 @@
 package io.github.chsssssss.moneybook.feature.recurring.presentation
 
+import io.github.chsssssss.moneybook.core.model.PaymentMethod
+import io.github.chsssssss.moneybook.testing.FakePaymentCardSource
 import io.github.chsssssss.moneybook.core.model.AccountType
 import io.github.chsssssss.moneybook.core.model.CategoryType
 import io.github.chsssssss.moneybook.core.util.IdGenerator
@@ -60,6 +62,9 @@ class RecurringEditViewModelTest {
     )
     private val recurring = FakeRecurringRepository()
     private val runner = FakeTransactionRunner()
+    private val cards = FakePaymentCardSource(
+        listOf(FakePaymentCardSource.credit("credit"), FakePaymentCardSource.check("check", "bank"), FakePaymentCardSource.credit("old-card", isActive = false)),
+    )
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -70,8 +75,8 @@ class RecurringEditViewModelTest {
     private fun viewModel(ruleId: String?) = RecurringEditViewModel(
         args = RecurringEditArgs(ruleId),
         getRule = GetRecurringRuleUseCase(recurring),
-        observeReferenceData = ObserveLedgerReferenceDataUseCase(accounts, categories, FakeTransactionRepository()),
-        saveRule = SaveRecurringRuleUseCase(recurring, accounts, categories, runner, ids, clock, tz),
+        observeReferenceData = ObserveLedgerReferenceDataUseCase(accounts, categories, FakeTransactionRepository(), cards),
+        saveRule = SaveRecurringRuleUseCase(recurring, accounts, categories, runner, ids, clock, tz, cards),
         setRuleStatus = SetRuleStatusUseCase(recurring, runner, ids, clock, tz),
         getToday = GetTodayUseCase(clock, tz),
     )
@@ -107,6 +112,49 @@ class RecurringEditViewModelTest {
         assertEquals(13_900L, rule.amount)
         assertEquals(LocalDate(2026, 12, 31), rule.trialEndDate)
         assertEquals(13, recurring.byRule(rule.id).size)
+    }
+
+    @Test
+    fun expenseCanBePaidByCardAndIncomeHidesCards() = runTest {
+        val vm = viewModel(null)
+        assertEquals(listOf("credit", "check"), vm.uiState.value.cards.map { it.id })
+        subscription(vm)
+        vm.onEvent(RecurringEditUiEvent.CardSelected("credit"))
+        assertEquals(null, vm.uiState.value.accountId)
+        vm.onEvent(RecurringEditUiEvent.Save)
+
+        assertTrue(vm.uiState.value.isDone)
+        val rule = recurring.rules.value.values.single()
+        assertEquals(RecurringTarget.Expense(PaymentMethod.CreditCard("credit"), "ott"), rule.target)
+
+        val income = viewModel(null)
+        income.onEvent(RecurringEditUiEvent.TypeSelected(RecurringType.INCOME))
+        assertTrue(income.uiState.value.cards.isEmpty())
+    }
+
+    @Test
+    fun checkCardSavesLinkedAccountAndEditRestoresCard() = runTest {
+        val vm = viewModel(null)
+        subscription(vm)
+        vm.onEvent(RecurringEditUiEvent.CardSelected("check"))
+        vm.onEvent(RecurringEditUiEvent.Save)
+        val rule = recurring.rules.value.values.single()
+        assertEquals(RecurringTarget.Expense(PaymentMethod.CheckCard("check", "bank"), "ott"), rule.target)
+
+        val edit = viewModel(rule.id)
+        assertEquals("check", edit.uiState.value.cardId)
+        assertEquals(null, edit.uiState.value.accountId)
+        edit.onEvent(RecurringEditUiEvent.AccountSelected("bank"))
+        assertEquals(null, edit.uiState.value.cardId)
+    }
+
+    @Test
+    fun switchingFromCardExpenseToTransferPicksAnAccount() = runTest {
+        val vm = viewModel(null)
+        vm.onEvent(RecurringEditUiEvent.CardSelected("credit"))
+        vm.onEvent(RecurringEditUiEvent.TypeSelected(RecurringType.TRANSFER))
+        assertEquals("bank", vm.uiState.value.accountId)
+        assertEquals(null, vm.uiState.value.cardId)
     }
 
     @Test
