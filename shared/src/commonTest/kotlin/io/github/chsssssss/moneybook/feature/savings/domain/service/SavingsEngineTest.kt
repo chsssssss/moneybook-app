@@ -44,29 +44,18 @@ class SavingsEngineTest {
     }
 
     @Test
-    fun monthlyPaymentDayClampsToMonthEnd() {
+    fun paymentDay28FallsInEveryMonthIncludingFebruary() {
         val terms = installment.copy(
             initialAmount = 0,
             monthlyAmount = 100_000,
-            paymentDay = 31,
+            paymentDay = 28,
             startDate = LocalDate(2027, 1, 10),
-            maturityDate = LocalDate(2027, 5, 10),
+            maturityDate = LocalDate(2027, 4, 10),
         )
         assertEquals(
-            listOf(LocalDate(2027, 1, 31), LocalDate(2027, 2, 28), LocalDate(2027, 3, 31), LocalDate(2027, 4, 30)),
+            listOf(LocalDate(2027, 1, 28), LocalDate(2027, 2, 28), LocalDate(2027, 3, 28)),
             SavingsEngine.plannedDeposits(terms).map { it.date },
         )
-    }
-
-    @Test
-    fun leapYearPaymentOnFebruary29() {
-        val terms = installment.copy(
-            initialAmount = 0,
-            paymentDay = 30,
-            startDate = LocalDate(2028, 2, 1),
-            maturityDate = LocalDate(2028, 3, 1),
-        )
-        assertEquals(listOf(LocalDate(2028, 2, 29)), SavingsEngine.plannedDeposits(terms).map { it.date })
     }
 
     @Test
@@ -201,7 +190,8 @@ class SavingsEngineTest {
         assertEquals(SavingsTermsError.InitialAmountRequired, SavingsEngine.validate(deposit.copy(initialAmount = 0)))
         assertEquals(SavingsTermsError.MonthlyAmountRequired, SavingsEngine.validate(installment.copy(monthlyAmount = 0)))
         assertEquals(SavingsTermsError.MonthlyAmountNotAllowed, SavingsEngine.validate(deposit.copy(monthlyAmount = 1)))
-        assertEquals(SavingsTermsError.PaymentDayOutOfRange, SavingsEngine.validate(installment.copy(paymentDay = 32)))
+        assertEquals(SavingsTermsError.PaymentDayOutOfRange, SavingsEngine.validate(installment.copy(paymentDay = 29)))
+        assertEquals(SavingsTermsError.PaymentDayOutOfRange, SavingsEngine.validate(installment.copy(paymentDay = 0)))
         assertEquals(
             SavingsTermsError.MaturityNotAfterStart,
             SavingsEngine.validate(installment.copy(maturityDate = installment.startDate)),
