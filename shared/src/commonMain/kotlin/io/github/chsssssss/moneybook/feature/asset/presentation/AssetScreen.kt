@@ -20,6 +20,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -40,6 +41,7 @@ import moneybook.shared.generated.resources.asset_empty_body
 import moneybook.shared.generated.resources.asset_empty_title
 import moneybook.shared.generated.resources.asset_inactive_section
 import moneybook.shared.generated.resources.asset_net_worth
+import moneybook.shared.generated.resources.asset_open_savings
 import moneybook.shared.generated.resources.asset_total_assets
 import moneybook.shared.generated.resources.asset_total_liabilities
 import org.jetbrains.compose.resources.stringResource
@@ -50,11 +52,12 @@ import org.koin.compose.viewmodel.koinViewModel
 fun AssetScreen(
     onAccountClick: (accountId: String) -> Unit,
     onAddAccount: () -> Unit,
+    onOpenSavings: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AssetViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    AssetContent(state, onAccountClick, onAddAccount, modifier)
+    AssetContent(state, onAccountClick, onAddAccount, onOpenSavings, modifier)
 }
 
 @Composable
@@ -62,6 +65,7 @@ private fun AssetContent(
     state: AssetUiState,
     onAccountClick: (String) -> Unit,
     onAddAccount: () -> Unit,
+    onOpenSavings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val overview = state.overview
@@ -72,7 +76,7 @@ private fun AssetContent(
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
             overview.isEmpty -> AssetEmpty(onAddAccount, Modifier.align(Alignment.Center))
             else -> {
-                AccountList(overview, onAccountClick)
+                AccountList(overview, onAccountClick, onOpenSavings)
                 ExtendedFloatingActionButton(
                     onClick = onAddAccount,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(MoneybookTheme.spacing.lg),
@@ -102,7 +106,7 @@ private fun AssetEmpty(onAddAccount: () -> Unit, modifier: Modifier = Modifier) 
 }
 
 @Composable
-private fun AccountList(overview: AccountOverview, onAccountClick: (String) -> Unit) {
+private fun AccountList(overview: AccountOverview, onAccountClick: (String) -> Unit, onOpenSavings: () -> Unit) {
     val spacing = MoneybookTheme.spacing
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -110,6 +114,11 @@ private fun AccountList(overview: AccountOverview, onAccountClick: (String) -> U
         contentPadding = PaddingValues(top = spacing.sm, bottom = spacing.xxl + spacing.xxl + spacing.xl),
     ) {
         item { SummaryCard(overview) }
+        item(key = "savings") {
+            TextButton(onClick = onOpenSavings, modifier = Modifier.padding(horizontal = spacing.sm)) {
+                Text(stringResource(Res.string.asset_open_savings))
+            }
+        }
         overview.groups.forEach { group ->
             item(key = "header-${group.type}") {
                 SectionHeader(stringResource(group.type.label), group.total)

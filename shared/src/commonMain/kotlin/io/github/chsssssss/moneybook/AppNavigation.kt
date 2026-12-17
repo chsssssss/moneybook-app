@@ -66,6 +66,20 @@ import io.github.chsssssss.moneybook.feature.search.presentation.SearchScreen
 import io.github.chsssssss.moneybook.feature.settings.presentation.SettingsScreen
 import io.github.chsssssss.moneybook.feature.statistics.presentation.StatisticsScreen
 import moneybook.shared.generated.resources.Res
+import io.github.chsssssss.moneybook.core.navigation.SavingsCloseRoute
+import io.github.chsssssss.moneybook.core.navigation.SavingsDetailRoute
+import io.github.chsssssss.moneybook.core.navigation.SavingsEditRoute
+import io.github.chsssssss.moneybook.core.navigation.SavingsRoute
+import io.github.chsssssss.moneybook.feature.savings.domain.usecase.SavingsCloseKind
+import io.github.chsssssss.moneybook.feature.savings.presentation.close.SavingsCloseScreen
+import io.github.chsssssss.moneybook.feature.savings.presentation.detail.SavingsDetailScreen
+import io.github.chsssssss.moneybook.feature.savings.presentation.edit.SavingsEditScreen
+import io.github.chsssssss.moneybook.feature.savings.presentation.list.SavingsListScreen
+import moneybook.shared.generated.resources.title_savings
+import moneybook.shared.generated.resources.title_savings_add
+import moneybook.shared.generated.resources.title_savings_detail
+import moneybook.shared.generated.resources.title_savings_maturity
+import moneybook.shared.generated.resources.title_savings_termination
 import moneybook.shared.generated.resources.action_back
 import moneybook.shared.generated.resources.action_search
 import moneybook.shared.generated.resources.action_settings
@@ -196,6 +210,30 @@ private fun moneybookEntryProvider(
             AssetScreen(
                 onAccountClick = { navigator.navigate(AccountDetailRoute(it)) },
                 onAddAccount = { navigator.navigate(AccountEditRoute()) },
+                onOpenSavings = { navigator.navigate(SavingsRoute) },
+            )
+        }
+        entry<SavingsRoute>(clazzContentKey = key) {
+            SavingsListScreen(
+                onSavingsClick = { navigator.navigate(SavingsDetailRoute(it)) },
+                onAddSavings = { navigator.navigate(SavingsEditRoute) },
+            )
+        }
+        entry<SavingsEditRoute>(clazzContentKey = key) { SavingsEditScreen(onDone = { navigator.goBack() }) }
+        entry<SavingsDetailRoute>(clazzContentKey = key) { route ->
+            SavingsDetailScreen(
+                productId = route.productId,
+                onMature = { navigator.navigate(SavingsCloseRoute(route.productId, SavingsCloseKind.MATURITY.name)) },
+                onTerminate = {
+                    navigator.navigate(SavingsCloseRoute(route.productId, SavingsCloseKind.EARLY_TERMINATION.name))
+                },
+            )
+        }
+        entry<SavingsCloseRoute>(clazzContentKey = key) { route ->
+            SavingsCloseScreen(
+                productId = route.productId,
+                kind = SavingsCloseKind.valueOf(route.kind),
+                onDone = { navigator.goBack() },
             )
         }
         entry<CardRoute>(clazzContentKey = key) {
@@ -292,6 +330,13 @@ private fun titleOf(key: NavKey, tab: TopLevelDestination): StringResource = whe
     is CardEditRoute -> if (route.cardId == null) Res.string.title_card_add else Res.string.title_card_edit
     CatalogSearchRoute -> Res.string.title_catalog_search
     is RecurringEditRoute -> if (route.ruleId == null) Res.string.title_recurring_add else Res.string.title_recurring_edit
+    SavingsRoute -> Res.string.title_savings
+    SavingsEditRoute -> Res.string.title_savings_add
+    is SavingsDetailRoute -> Res.string.title_savings_detail
+    is SavingsCloseRoute -> when (route.kind) {
+        SavingsCloseKind.EARLY_TERMINATION.name -> Res.string.title_savings_termination
+        else -> Res.string.title_savings_maturity
+    }
     SettingsRoute -> Res.string.title_settings
     LedgerRoute, StatisticsRoute, AssetRoute, CardRoute, RecurringRoute -> tab.label
 }
