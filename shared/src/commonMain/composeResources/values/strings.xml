@@ -539,4 +539,26 @@
     <string name="statistics_year_total">연간 합계</string>
     <string name="statistics_subscription_title">연간 구독 비용</string>
     <string name="statistics_subscription_planned">남은 구독 예정 %1$s</string>
+    <!-- 검색 (Phase 8) -->
+    <string name="search_hint">내용이나 메모로 검색</string>
+    <string name="search_filters">필터</string>
+    <string name="search_clear_filters">필터 지우기</string>
+    <string name="search_period">기간</string>
+    <string name="search_period_all">전체</string>
+    <string name="search_period_this_month">이번 달</string>
+    <string name="search_period_last_3_months">최근 3개월</string>
+    <string name="search_period_this_year">올해</string>
+    <string name="search_type">유형</string>
+    <string name="search_category">카테고리</string>
+    <string name="search_account">계좌</string>
+    <string name="search_card">카드</string>
+    <string name="search_amount">금액</string>
+    <string name="search_min_amount">최소</string>
+    <string name="search_max_amount">최대</string>
+    <string name="search_any">전체</string>
+    <string name="search_idle">내용·메모를 입력하거나 필터를 골라 보세요</string>
+    <string name="search_empty">조건에 맞는 거래가 없어요</string>
+    <string name="search_error_date">시작일이 종료일보다 늦어요</string>
+    <string name="search_error_amount">최소 금액이 최대 금액보다 커요</string>
+    <string name="search_result_summary">%1$d건 · 수입 %2$s · 지출 %3$s</string>
 </resources>

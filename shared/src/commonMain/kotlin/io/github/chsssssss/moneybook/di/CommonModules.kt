@@ -112,6 +112,8 @@ import io.github.chsssssss.moneybook.feature.settings.domain.usecase.SetThemeMod
 import io.github.chsssssss.moneybook.feature.settings.presentation.SettingsViewModel
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
+import io.github.chsssssss.moneybook.feature.search.domain.usecase.SearchTransactionsUseCase
+import io.github.chsssssss.moneybook.feature.search.presentation.SearchViewModel
 import io.github.chsssssss.moneybook.feature.statistics.domain.usecase.ObserveExpenseOriginsUseCase
 import io.github.chsssssss.moneybook.feature.statistics.domain.usecase.ObserveMonthlyStatisticsUseCase
 import io.github.chsssssss.moneybook.feature.statistics.domain.usecase.ObserveYearlyStatisticsUseCase
@@ -279,6 +281,11 @@ val statisticsModule = module {
     viewModelOf(::StatisticsViewModel)
 }
 
+val searchModule = module {
+    factoryOf(::SearchTransactionsUseCase)
+    viewModelOf(::SearchViewModel)
+}
+
 val settingsModule = module {
     singleOf(::RoomSettingsRepository) bind SettingsRepository::class
     factoryOf(::ObserveThemeModeUseCase)
@@ -294,4 +301,4 @@ val appModule = module {
 
 /** 플랫폼 모듈(`RoomDatabase.Builder<AppDatabase>` 등)을 받아 전체 모듈 목록을 만든다. */
 fun appModules(platformModule: Module): List<Module> =
-    listOf(platformModule, coreModule, databaseModule, assetModule, ledgerModule, recurringModule, cardModule, catalogModule, savingsModule, statisticsModule, settingsModule, appModule)
+    listOf(platformModule, coreModule, databaseModule, assetModule, ledgerModule, recurringModule, cardModule, catalogModule, savingsModule, statisticsModule, searchModule, settingsModule, appModule)
