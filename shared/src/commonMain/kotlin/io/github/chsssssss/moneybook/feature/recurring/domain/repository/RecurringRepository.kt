@@ -22,6 +22,9 @@ interface RecurringRepository {
 
     suspend fun findScheduled(id: String): ScheduledTransaction?
 
+    /** 확정 거래와 연결된 회차 전부(통계의 정기·구독 구분용). */
+    fun observeLinkedScheduled(): Flow<List<ScheduledTransaction>>
+
     /** 규칙의 모든 회차(회차 번호 순). */
     suspend fun findScheduledByRule(ruleId: String): List<ScheduledTransaction>
 

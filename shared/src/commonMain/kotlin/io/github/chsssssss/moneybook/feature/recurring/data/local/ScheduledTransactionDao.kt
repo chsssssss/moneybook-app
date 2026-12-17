@@ -20,6 +20,9 @@ interface ScheduledTransactionDao {
     @Query("SELECT * FROM scheduled_transaction WHERE id = :id")
     suspend fun findById(id: String): ScheduledTransactionEntity?
 
+    @Query("SELECT * FROM scheduled_transaction WHERE transaction_id IS NOT NULL")
+    fun observeLinked(): Flow<List<ScheduledTransactionEntity>>
+
     @Query("SELECT * FROM scheduled_transaction WHERE transaction_id = :transactionId")
     suspend fun findByTransaction(transactionId: String): ScheduledTransactionEntity?
 

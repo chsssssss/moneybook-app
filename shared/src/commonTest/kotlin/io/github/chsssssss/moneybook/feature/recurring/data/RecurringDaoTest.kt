@@ -2,11 +2,16 @@ package io.github.chsssssss.moneybook.feature.recurring.data
 
 import io.github.chsssssss.moneybook.core.database.AppDatabase
 import io.github.chsssssss.moneybook.core.model.AccountType
+import io.github.chsssssss.moneybook.core.model.CategoryType
+import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.feature.asset.data.mapper.toEntity
+import io.github.chsssssss.moneybook.feature.ledger.data.mapper.toEntity
 import io.github.chsssssss.moneybook.feature.recurring.data.local.RecurringRuleEntity
 import io.github.chsssssss.moneybook.feature.recurring.data.local.ScheduledTransactionEntity
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.T0
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.account
+import io.github.chsssssss.moneybook.testing.LedgerFixtures.category
+import io.github.chsssssss.moneybook.testing.LedgerFixtures.expense
 import io.github.chsssssss.moneybook.testing.createTestDatabase
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -94,6 +99,17 @@ class RecurringDaoTest {
         dao.update(dao.findById("rent-1")!!.copy(status = "SKIPPED", updatedAt = T0))
         assertEquals("SKIPPED", dao.findById("rent-1")?.status)
         assertEquals(listOf("rent"), db.recurringRuleDao().findActive().map { it.id })
+    }
+
+    @Test
+    fun observeLinkedReturnsOnlyConfirmedOccurrences() = runTest {
+        val dao = db.scheduledTransactionDao()
+        db.categoryDao().insert(category("food", CategoryType.EXPENSE).toEntity())
+        db.ledgerTransactionDao().insert(expense(PaymentMethod.Account("bank"), 500_000, LocalDate(2027, 1, 31), id = "tx-0").toEntity())
+        dao.insertMissing((0..1).map { scheduled(it, LocalDate(2027, 1 + it, 28)) })
+        dao.update(dao.findById("rent-0")!!.copy(status = "CONFIRMED", transactionId = "tx-0", updatedAt = T0))
+
+        assertEquals(listOf("rent-0" to "tx-0"), dao.observeLinked().first().map { it.id to it.transactionId })
     }
 
     @Test

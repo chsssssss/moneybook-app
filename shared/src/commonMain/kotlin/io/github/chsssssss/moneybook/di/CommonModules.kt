@@ -112,6 +112,10 @@ import io.github.chsssssss.moneybook.feature.settings.domain.usecase.SetThemeMod
 import io.github.chsssssss.moneybook.feature.settings.presentation.SettingsViewModel
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
+import io.github.chsssssss.moneybook.feature.statistics.domain.usecase.ObserveExpenseOriginsUseCase
+import io.github.chsssssss.moneybook.feature.statistics.domain.usecase.ObserveMonthlyStatisticsUseCase
+import io.github.chsssssss.moneybook.feature.statistics.domain.usecase.ObserveYearlyStatisticsUseCase
+import io.github.chsssssss.moneybook.feature.statistics.presentation.StatisticsViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
@@ -268,6 +272,13 @@ val savingsModule = module {
     viewModel { (args: SavingsCloseArgs) -> SavingsCloseViewModel(args, get(), get(), get(), get()) }
 }
 
+val statisticsModule = module {
+    factoryOf(::ObserveExpenseOriginsUseCase)
+    factoryOf(::ObserveMonthlyStatisticsUseCase)
+    factoryOf(::ObserveYearlyStatisticsUseCase)
+    viewModelOf(::StatisticsViewModel)
+}
+
 val settingsModule = module {
     singleOf(::RoomSettingsRepository) bind SettingsRepository::class
     factoryOf(::ObserveThemeModeUseCase)
@@ -283,4 +294,4 @@ val appModule = module {
 
 /** 플랫폼 모듈(`RoomDatabase.Builder<AppDatabase>` 등)을 받아 전체 모듈 목록을 만든다. */
 fun appModules(platformModule: Module): List<Module> =
-    listOf(platformModule, coreModule, databaseModule, assetModule, ledgerModule, recurringModule, cardModule, catalogModule, savingsModule, settingsModule, appModule)
+    listOf(platformModule, coreModule, databaseModule, assetModule, ledgerModule, recurringModule, cardModule, catalogModule, savingsModule, statisticsModule, settingsModule, appModule)
