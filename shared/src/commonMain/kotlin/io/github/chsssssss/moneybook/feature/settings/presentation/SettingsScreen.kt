@@ -14,6 +14,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,8 +26,23 @@ import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.LedgerPeriod
+import io.github.chsssssss.moneybook.feature.catalog.domain.model.CatalogSource
+import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.CatalogUpdateResult
 import io.github.chsssssss.moneybook.feature.settings.domain.model.ThemeMode
 import moneybook.shared.generated.resources.Res
+import moneybook.shared.generated.resources.settings_section_catalog
+import moneybook.shared.generated.resources.settings_catalog
+import moneybook.shared.generated.resources.settings_catalog_bundled
+import moneybook.shared.generated.resources.settings_catalog_remote
+import moneybook.shared.generated.resources.settings_catalog_version
+import moneybook.shared.generated.resources.settings_catalog_none
+import moneybook.shared.generated.resources.settings_catalog_check
+import moneybook.shared.generated.resources.settings_catalog_checking
+import moneybook.shared.generated.resources.settings_catalog_not_configured
+import moneybook.shared.generated.resources.settings_catalog_up_to_date
+import moneybook.shared.generated.resources.settings_catalog_updated
+import moneybook.shared.generated.resources.settings_catalog_network_error
+import moneybook.shared.generated.resources.settings_catalog_rejected
 import moneybook.shared.generated.resources.settings_categories
 import moneybook.shared.generated.resources.settings_categories_help
 import moneybook.shared.generated.resources.settings_month_start
@@ -115,8 +131,55 @@ private fun SettingsContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        CatalogSection(state, onEvent)
     }
 }
+
+/** 카드 상품 데이터 버전과 수동 업데이트(명세 7.7). */
+@Composable
+private fun CatalogSection(state: SettingsUiState, onEvent: (SettingsUiEvent) -> Unit) {
+    val spacing = MoneybookTheme.spacing
+    Text(
+        text = stringResource(Res.string.settings_section_catalog),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = spacing.lg, end = spacing.lg, top = spacing.lg, bottom = spacing.sm),
+    )
+    Column(Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm)) {
+        Text(stringResource(Res.string.settings_catalog), style = MaterialTheme.typography.titleMedium)
+        val version = state.catalog?.let { catalog ->
+            val source = when (catalog.source) {
+                CatalogSource.BUNDLED -> Res.string.settings_catalog_bundled
+                CatalogSource.REMOTE -> Res.string.settings_catalog_remote
+            }
+            stringResource(Res.string.settings_catalog_version, catalog.catalogVersion, stringResource(source))
+        } ?: stringResource(Res.string.settings_catalog_none)
+        Text(version, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (state.catalogUpdateAvailable) {
+            TextButton(onClick = { onEvent(SettingsUiEvent.CheckCatalogUpdate) }, enabled = !state.isCheckingCatalog) {
+                Text(stringResource(if (state.isCheckingCatalog) Res.string.settings_catalog_checking else Res.string.settings_catalog_check))
+            }
+        } else {
+            Text(
+                stringResource(Res.string.settings_catalog_not_configured),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        state.catalogResult?.let { result ->
+            Text(stringResource(result.message), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+private val CatalogUpdateResult.message: StringResource
+    get() = when (this) {
+        CatalogUpdateResult.NotConfigured -> Res.string.settings_catalog_not_configured
+        CatalogUpdateResult.NotDue, CatalogUpdateResult.UpToDate -> Res.string.settings_catalog_up_to_date
+        is CatalogUpdateResult.Updated -> Res.string.settings_catalog_updated
+        CatalogUpdateResult.NetworkError -> Res.string.settings_catalog_network_error
+        is CatalogUpdateResult.Rejected -> Res.string.settings_catalog_rejected
+    }
 
 @Composable
 private fun MonthStartDaySection(state: SettingsUiState, onEvent: (SettingsUiEvent) -> Unit) {
