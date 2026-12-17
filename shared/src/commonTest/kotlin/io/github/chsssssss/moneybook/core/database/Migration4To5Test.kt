@@ -49,11 +49,13 @@ class Migration4To5Test {
             MIGRATION_4_5.migrate(connection)
             connection.execSQL("PRAGMA foreign_keys = ON")
             connection.execSQL("INSERT INTO card_product VALUES ('sample-1', 'sample', '샘플카드', '샘플 생활카드', '', 'CREDIT', 'ACTIVE', 1, '샘플생활카드', 1)")
-            val revision = "INSERT INTO card_product_revision VALUES ('%s', '%s', 1, 1, '2026-12-01', '2026-12-16', NULL, '', '[]', NULL, '[]', 1)"
-            connection.execSQL(revision.format("sample-1@1", "sample-1"))
+            // String.format은 JVM 전용이라 commonTest(iOS)에서 쓰지 않는다.
+            fun revision(id: String, productId: String) =
+                "INSERT INTO card_product_revision VALUES ('$id', '$productId', 1, 1, '2026-12-01', '2026-12-16', NULL, '', '[]', NULL, '[]', 1)"
+            connection.execSQL(revision("sample-1@1", "sample-1"))
 
-            assertFails { connection.execSQL(revision.format("ghost@1", "ghost")) }
-            assertFails { connection.execSQL(revision.format("dup", "sample-1")) }
+            assertFails { connection.execSQL(revision("ghost@1", "ghost")) }
+            assertFails { connection.execSQL(revision("dup", "sample-1")) }
             assertFails { connection.execSQL("DELETE FROM card_product WHERE id = 'sample-1'") }
         } finally {
             connection.close()
