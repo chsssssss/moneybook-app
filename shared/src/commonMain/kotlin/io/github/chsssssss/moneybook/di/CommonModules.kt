@@ -109,12 +109,18 @@ import io.github.chsssssss.moneybook.feature.settings.data.repository.RoomSettin
 import io.github.chsssssss.moneybook.feature.settings.domain.repository.BackupCodec
 import io.github.chsssssss.moneybook.feature.settings.domain.repository.BackupStore
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.CreateBackupUseCase
+import io.github.chsssssss.moneybook.feature.settings.domain.usecase.CsvLabelProvider
+import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ExportBackupFileUseCase
+import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ExportTransactionsCsvUseCase
+import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ImportBackupFileUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.RestoreBackupUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.repository.SettingsRepository
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ObserveMonthStartDayUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ObserveThemeModeUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.SetMonthStartDayUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.SetThemeModeUseCase
+import io.github.chsssssss.moneybook.feature.settings.presentation.DataViewModel
+import io.github.chsssssss.moneybook.feature.settings.presentation.ResourceCsvLabels
 import io.github.chsssssss.moneybook.feature.settings.presentation.SettingsViewModel
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
@@ -302,7 +308,12 @@ val settingsModule = module {
     single<BackupCodec> { JsonBackupCodec() }
     factory { CreateBackupUseCase(get(), get(), get(), CatalogConfig.APP_VERSION) }
     factoryOf(::RestoreBackupUseCase)
+    single<CsvLabelProvider> { ResourceCsvLabels() }
+    factoryOf(::ExportBackupFileUseCase)
+    factoryOf(::ImportBackupFileUseCase)
+    factoryOf(::ExportTransactionsCsvUseCase)
     viewModelOf(::SettingsViewModel)
+    viewModelOf(::DataViewModel)
 }
 
 val appModule = module {
