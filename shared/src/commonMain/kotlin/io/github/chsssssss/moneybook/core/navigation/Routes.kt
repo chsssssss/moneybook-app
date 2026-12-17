@@ -53,6 +53,10 @@ data object CategoryManageRoute : Route
 @Serializable
 data class AccountEditRoute(val accountId: String? = null) : Route
 
+/** 정기 거래 등록(ruleId = null)·수정. */
+@Serializable
+data class RecurringEditRoute(val ruleId: String? = null) : Route
+
 @Serializable
 data object SettingsRoute : Route
 
@@ -74,6 +78,7 @@ val navSavedStateConfiguration = SavedStateConfiguration {
             subclass(AccountDetailRoute::class, AccountDetailRoute.serializer())
             subclass(CategoryManageRoute::class, CategoryManageRoute.serializer())
             subclass(TransactionEditRoute::class, TransactionEditRoute.serializer())
+            subclass(RecurringEditRoute::class, RecurringEditRoute.serializer())
         }
     }
 }

@@ -65,6 +65,11 @@ import io.github.chsssssss.moneybook.feature.recurring.domain.repository.Recurri
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.CatchUpSchedulesUseCase
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.ConfirmScheduledUseCase
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.EditOccurrenceUseCase
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.GetRecurringRuleUseCase
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.ObserveRecurringOverviewUseCase
+import io.github.chsssssss.moneybook.feature.recurring.presentation.RecurringViewModel
+import io.github.chsssssss.moneybook.feature.recurring.presentation.edit.RecurringEditArgs
+import io.github.chsssssss.moneybook.feature.recurring.presentation.edit.RecurringEditViewModel
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.ObserveRecurringRulesUseCase
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.SaveRecurringRuleUseCase
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.SetRuleStatusUseCase
@@ -138,6 +143,10 @@ val recurringModule = module {
     factoryOf(::SkipScheduledUseCase)
     factoryOf(::EditOccurrenceUseCase)
     factoryOf(::CatchUpSchedulesUseCase)
+    factoryOf(::ObserveRecurringOverviewUseCase)
+    factoryOf(::GetRecurringRuleUseCase)
+    viewModelOf(::RecurringViewModel)
+    viewModel { (args: RecurringEditArgs) -> RecurringEditViewModel(args, get(), get(), get(), get(), get()) }
 }
 
 val settingsModule = module {
