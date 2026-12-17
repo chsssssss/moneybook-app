@@ -150,6 +150,7 @@ class CardPerformanceEngineTest {
         assertNull(below.achievedTier)
         assertEquals(300_000, below.nextTier?.amount)
         assertEquals(1, below.remainingAmount)
+        assertEquals(99, below.achievementPercent)
 
         val first = at(300_000)
         assertEquals(300_000, first.achievedTier?.amount)
@@ -162,6 +163,7 @@ class CardPerformanceEngineTest {
         assertEquals(600_000, top.targetAmount)
         assertTrue(top.isAchieved)
         assertEquals(0, top.remainingAmount)
+        assertEquals(100, top.achievementPercent)
     }
 
     @Test

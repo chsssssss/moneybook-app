@@ -25,6 +25,11 @@ import io.github.chsssssss.moneybook.feature.card.data.repository.RoomCardReposi
 import io.github.chsssssss.moneybook.feature.card.domain.repository.CardRepository
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.AddPerformanceAdjustmentUseCase
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.DeletePerformanceAdjustmentUseCase
+import io.github.chsssssss.moneybook.feature.card.domain.usecase.GetCardUseCase
+import io.github.chsssssss.moneybook.feature.card.domain.usecase.ObserveCardAccountsUseCase
+import io.github.chsssssss.moneybook.feature.card.presentation.CardViewModel
+import io.github.chsssssss.moneybook.feature.card.presentation.edit.CardEditArgs
+import io.github.chsssssss.moneybook.feature.card.presentation.edit.CardEditViewModel
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.ObserveCardDetailUseCase
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.ObserveCardOverviewUseCase
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.SaveCardPolicyUseCase
@@ -174,6 +179,10 @@ val cardModule = module {
     factoryOf(::DeletePerformanceAdjustmentUseCase)
     factoryOf(::ObserveCardOverviewUseCase)
     factoryOf(::ObserveCardDetailUseCase)
+    factoryOf(::GetCardUseCase)
+    factoryOf(::ObserveCardAccountsUseCase)
+    viewModelOf(::CardViewModel)
+    viewModel { (args: CardEditArgs) -> CardEditViewModel(args, get(), get(), get(), get()) }
 }
 
 val settingsModule = module {
