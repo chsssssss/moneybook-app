@@ -7,6 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 
 private val LightColors = lightColorScheme(
@@ -28,13 +29,15 @@ fun MoneybookTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
+    val fontFamily = pretendardFontFamily()
+    val typography = remember(fontFamily) { moneybookTypography(fontFamily) }
     CompositionLocalProvider(
         LocalMoneyColors provides if (darkTheme) DarkMoneyColors else LightMoneyColors,
         LocalSpacing provides Spacing(),
     ) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkColors else LightColors,
-            typography = MoneybookTypography,
+            typography = typography,
             content = content,
         )
     }
