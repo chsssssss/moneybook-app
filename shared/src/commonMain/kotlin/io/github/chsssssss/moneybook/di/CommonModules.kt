@@ -45,6 +45,16 @@ import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.RecurringS
 import io.github.chsssssss.moneybook.feature.savings.data.repository.RoomSavingsRepository
 import io.github.chsssssss.moneybook.feature.savings.domain.repository.SavingsPaymentRules
 import io.github.chsssssss.moneybook.feature.savings.domain.usecase.CloseSavingsUseCase
+import io.github.chsssssss.moneybook.feature.savings.domain.usecase.EstimateSavingsUseCase
+import io.github.chsssssss.moneybook.feature.savings.domain.usecase.ObserveSavingsAccountOptionsUseCase
+import io.github.chsssssss.moneybook.feature.savings.domain.usecase.ObserveSavingsSummariesUseCase
+import io.github.chsssssss.moneybook.feature.savings.domain.usecase.ObserveSavingsSummaryUseCase
+import io.github.chsssssss.moneybook.feature.savings.presentation.close.SavingsCloseArgs
+import io.github.chsssssss.moneybook.feature.savings.presentation.close.SavingsCloseViewModel
+import io.github.chsssssss.moneybook.feature.savings.presentation.detail.SavingsDetailArgs
+import io.github.chsssssss.moneybook.feature.savings.presentation.detail.SavingsDetailViewModel
+import io.github.chsssssss.moneybook.feature.savings.presentation.edit.SavingsEditViewModel
+import io.github.chsssssss.moneybook.feature.savings.presentation.list.SavingsListViewModel
 import io.github.chsssssss.moneybook.feature.savings.domain.usecase.GetSavingsProductUseCase
 import io.github.chsssssss.moneybook.feature.savings.domain.usecase.ObserveSavingsProductsUseCase
 import io.github.chsssssss.moneybook.feature.savings.domain.usecase.RegisterSavingsUseCase
@@ -248,6 +258,14 @@ val savingsModule = module {
     factoryOf(::GetSavingsProductUseCase)
     factoryOf(::RegisterSavingsUseCase)
     factoryOf(::CloseSavingsUseCase)
+    factoryOf(::ObserveSavingsSummariesUseCase)
+    factoryOf(::ObserveSavingsSummaryUseCase)
+    factoryOf(::EstimateSavingsUseCase)
+    factoryOf(::ObserveSavingsAccountOptionsUseCase)
+    viewModelOf(::SavingsListViewModel)
+    viewModelOf(::SavingsEditViewModel)
+    viewModel { (args: SavingsDetailArgs) -> SavingsDetailViewModel(args, get()) }
+    viewModel { (args: SavingsCloseArgs) -> SavingsCloseViewModel(args, get(), get(), get(), get()) }
 }
 
 val settingsModule = module {

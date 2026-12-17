@@ -73,6 +73,22 @@ data object CatalogSearchRoute : Route
 @Serializable
 data class RecurringEditRoute(val ruleId: String? = null) : Route
 
+/** 예적금 목록. */
+@Serializable
+data object SavingsRoute : Route
+
+/** 예적금 등록. */
+@Serializable
+data object SavingsEditRoute : Route
+
+/** 예적금 상세. */
+@Serializable
+data class SavingsDetailRoute(val productId: String) : Route
+
+/** 만기 수령(kind = MATURITY)·중도 해지(EARLY_TERMINATION). */
+@Serializable
+data class SavingsCloseRoute(val productId: String, val kind: String) : Route
+
 @Serializable
 data object SettingsRoute : Route
 
@@ -99,6 +115,10 @@ val navSavedStateConfiguration = SavedStateConfiguration {
             subclass(CardDetailRoute::class, CardDetailRoute.serializer())
             subclass(CardPolicyRoute::class, CardPolicyRoute.serializer())
             subclass(CatalogSearchRoute::class, CatalogSearchRoute.serializer())
+            subclass(SavingsRoute::class, SavingsRoute.serializer())
+            subclass(SavingsEditRoute::class, SavingsEditRoute.serializer())
+            subclass(SavingsDetailRoute::class, SavingsDetailRoute.serializer())
+            subclass(SavingsCloseRoute::class, SavingsCloseRoute.serializer())
         }
     }
 }
