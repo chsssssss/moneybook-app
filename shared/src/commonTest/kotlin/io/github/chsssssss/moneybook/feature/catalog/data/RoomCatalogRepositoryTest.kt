@@ -1,6 +1,7 @@
 package io.github.chsssssss.moneybook.feature.catalog.data
 
 import io.github.chsssssss.moneybook.core.database.AppDatabase
+import io.github.chsssssss.moneybook.core.database.RoomTransactionRunner
 import io.github.chsssssss.moneybook.core.model.CardKind
 import io.github.chsssssss.moneybook.feature.catalog.data.repository.RoomCatalogRepository
 import io.github.chsssssss.moneybook.feature.catalog.domain.model.AnnualFee
@@ -22,6 +23,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -124,5 +126,23 @@ class RoomCatalogRepositoryTest {
         repository.saveCatalog(CardCatalog(1, 1, listOf(life)), metadata(1))
         repository.markChecked(T0)
         assertEquals(metadata(1).copy(lastCheckedAt = T0), repository.metadata())
+    }
+
+    /** 저장 중 앱이 죽은 것과 같은 상황: 트랜잭션 안에서 예외가 나면 상품·메타데이터 모두 이전 상태다(명세 17.4). */
+    @Test
+    fun interruptedSaveRollsBackEverything() = runTest {
+        repository.saveCatalog(CardCatalog(1, 1, listOf(life)), metadata(1))
+        val runner = RoomTransactionRunner(db)
+
+        assertFails {
+            runner.inTransaction {
+                repository.saveCatalog(CardCatalog(1, 2, listOf(life.copy(revision = 2, name = "바뀐 이름"), check)), metadata(2))
+                error("저장 도중 중단")
+            }
+        }
+
+        assertEquals(life, repository.findCard(life.id))
+        assertNull(repository.findCard(check.id))
+        assertEquals(metadata(1), repository.metadata())
     }
 }

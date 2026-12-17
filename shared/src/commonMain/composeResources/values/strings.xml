@@ -190,6 +190,19 @@
     <string name="settings_categories_help">추가·이름 변경·순서 변경·사용 중지</string>
     <string name="settings_month_start">월 시작일</string>
     <string name="settings_month_start_value">매월 %1$d일</string>
+    <string name="settings_section_catalog">카드 상품</string>
+    <string name="settings_catalog">카드 상품 데이터</string>
+    <string name="settings_catalog_version">버전 %1$d · %2$s</string>
+    <string name="settings_catalog_bundled">앱 기본 데이터</string>
+    <string name="settings_catalog_remote">업데이트한 데이터</string>
+    <string name="settings_catalog_none">아직 불러오지 않았어요</string>
+    <string name="settings_catalog_check">업데이트 확인</string>
+    <string name="settings_catalog_checking">확인하는 중…</string>
+    <string name="settings_catalog_not_configured">아직 업데이트 서버가 없어 앱에 들어 있는 데이터만 써요</string>
+    <string name="settings_catalog_up_to_date">최신 데이터예요</string>
+    <string name="settings_catalog_updated">카드 상품 데이터를 업데이트했어요</string>
+    <string name="settings_catalog_network_error">인터넷에 연결할 수 없어요. 기존 데이터를 그대로 써요</string>
+    <string name="settings_catalog_rejected">받은 데이터에 문제가 있어 기존 데이터를 그대로 써요</string>
     <string name="settings_month_start_help">이 날부터 다음 달 전날까지를 한 달로 계산해요. 1~28일 중에서 고를 수 있어요.</string>
     <!-- 기본 카테고리 (처음 실행 시 한 번 저장, 이후 사용자가 이름을 바꿀 수 있음) -->
     <string name="category_default_expense_food">식비</string>

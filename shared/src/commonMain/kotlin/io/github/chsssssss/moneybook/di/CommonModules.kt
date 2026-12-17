@@ -22,7 +22,18 @@ import io.github.chsssssss.moneybook.feature.asset.presentation.detail.AccountDe
 import io.github.chsssssss.moneybook.feature.asset.presentation.edit.AccountEditArgs
 import io.github.chsssssss.moneybook.feature.asset.presentation.edit.AccountEditViewModel
 import io.github.chsssssss.moneybook.feature.card.data.repository.CardPaymentSource
+import io.github.chsssssss.moneybook.feature.catalog.data.local.ResourceBundledCatalogSource
+import io.github.chsssssss.moneybook.feature.catalog.data.remote.CatalogConfig
 import io.github.chsssssss.moneybook.feature.catalog.data.remote.JsonCatalogDecoder
+import io.github.chsssssss.moneybook.feature.catalog.data.remote.KtorCatalogRemoteSource
+import io.github.chsssssss.moneybook.feature.catalog.domain.repository.BundledCatalogSource
+import io.github.chsssssss.moneybook.feature.catalog.domain.repository.CatalogRemoteSource
+import io.github.chsssssss.moneybook.feature.catalog.domain.service.CatalogVerifier
+import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.CheckCatalogUpdateUseCase
+import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.LoadBundledCatalogUseCase
+import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.ObserveCatalogMetadataUseCase
+import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpTimeout
 import io.github.chsssssss.moneybook.feature.catalog.data.repository.RoomCatalogRepository
 import io.github.chsssssss.moneybook.feature.catalog.domain.repository.CatalogDecoder
 import io.github.chsssssss.moneybook.feature.catalog.domain.repository.CatalogRepository
@@ -187,6 +198,13 @@ val recurringModule = module {
 val catalogModule = module {
     singleOf(::RoomCatalogRepository) bind CatalogRepository::class
     single<CatalogDecoder> { JsonCatalogDecoder() }
+    single { HttpClient { install(HttpTimeout) { requestTimeoutMillis = 20_000 } } }
+    single<CatalogRemoteSource> { KtorCatalogRemoteSource(get()) }
+    single<BundledCatalogSource> { ResourceBundledCatalogSource() }
+    factory { CatalogVerifier(get(), CatalogConfig.APP_VERSION) }
+    factoryOf(::LoadBundledCatalogUseCase)
+    factoryOf(::CheckCatalogUpdateUseCase)
+    factoryOf(::ObserveCatalogMetadataUseCase)
 }
 
 val cardModule = module {

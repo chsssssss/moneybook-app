@@ -2,10 +2,13 @@ package io.github.chsssssss.moneybook
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.CheckCatalogUpdateUseCase
+import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.LoadBundledCatalogUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.EnsureDefaultCategoriesUseCase
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.CatchUpSchedulesUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.model.ThemeMode
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ObserveThemeModeUseCase
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -21,16 +24,29 @@ data class AppUiState(
 /**
  * 앱 전역 상태(테마 등)와 준비 작업. 시작 시 기본 카테고리 시드, 앱이 보일 때마다([onForeground])
  * 예정 거래 따라잡기(빠진 회차 생성·자동 확정, ADR-0005). 따라잡기는 멱등이고 한 번에 하나만 돈다.
+ * 카드 카탈로그: 시작 시 내장 파일 적재, 포그라운드마다 24시간 주기 업데이트 확인(ADR-0007).
+ * 카탈로그 확인은 실패해도 가계부 기능에 영향이 없다.
  */
 class AppViewModel(
     observeThemeMode: ObserveThemeModeUseCase,
     ensureDefaultCategories: EnsureDefaultCategoriesUseCase,
     private val catchUpSchedules: CatchUpSchedulesUseCase,
+    private val loadBundledCatalog: LoadBundledCatalogUseCase,
+    private val checkCatalogUpdate: CheckCatalogUpdateUseCase,
 ) : ViewModel() {
     private val catchUpLock = Mutex()
+    private val catalogLock = Mutex()
+    private val bundledCatalogLoaded = CompletableDeferred<Unit>()
 
     init {
         viewModelScope.launch { ensureDefaultCategories() }
+        viewModelScope.launch {
+            try {
+                loadBundledCatalog()
+            } finally {
+                bundledCatalogLoaded.complete(Unit)
+            }
+        }
     }
 
     /** 앱 시작·포그라운드 복귀(ON_START) 때 부른다. 이미 도는 중이면 건너뛴다. */
@@ -41,6 +57,15 @@ class AppViewModel(
                 catchUpSchedules()
             } finally {
                 catchUpLock.unlock()
+            }
+        }
+        viewModelScope.launch {
+            bundledCatalogLoaded.await()
+            if (!catalogLock.tryLock()) return@launch
+            try {
+                checkCatalogUpdate(force = false)
+            } finally {
+                catalogLock.unlock()
             }
         }
     }

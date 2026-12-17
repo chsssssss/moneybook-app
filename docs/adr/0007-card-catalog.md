@@ -1,6 +1,6 @@
 # ADR-0007: 카드 카탈로그 배포·검증 (C13)
 
-- 상태: 확정 (Phase 6 계획·DB v5 스키마 사용자 승인 2026-12-17). 업데이트 흐름은 다음 PR에서 이 문서에 덧붙인다.
+- 상태: 확정 (Phase 6 계획·DB v5 스키마 사용자 승인 2026-12-17). 
 - 관련: PLAN C13, Phase 6, 명세 7.3~7.8, 17.4
 
 ## 결정
@@ -41,3 +41,15 @@ catalog_metadata(id PK = 1, schema_version, catalog_version, published_at, sourc
 - 저장 규칙: 새 상품은 추가, 기존 상품은 이름·별칭·상태·검색 키를 갱신, revision은 없는 것만 추가(INSERT IGNORE)한다.
   `current_revision`은 낮아지지 않는다. 카탈로그에 빠진 상품은 지우지 않는다. 메타데이터는 같은 트랜잭션 끝에 저장한다.
 - 검색 키: 이름·별칭·카드사 이름을 소문자·공백 제거로 정규화해 줄바꿈으로 잇고, 정규화한 검색어로 `LIKE`(`%`·`_` 이스케이프) 검색한다.
+
+## 업데이트 흐름
+
+- **내장 파일**: `composeResources/files/catalog/cards.json`(지금은 `sample-` 가상 상품 2개, catalogVersion 1).
+  앱 시작 때 `LoadBundledCatalogUseCase`가 저장된 버전보다 새 것일 때만 적재한다(다운로드한 더 새 데이터가 있으면 건너뜀).
+- **자동 확인**: 앱이 보일 때마다(`AppViewModel.onForeground`, 내장 적재가 끝난 뒤) `CheckCatalogUpdateUseCase(force = false)`.
+  마지막 확인 후 24시간이 지났을 때만 manifest를 받는다. **수동 확인**: 설정 → 카드 상품 → 업데이트 확인(`force = true`).
+- manifest를 받으면 결과와 상관없이 확인 시각을 남긴다. 네트워크 오류는 남기지 않아 다음 실행에 다시 확인한다.
+- 검증을 통과한 카탈로그만 상품·메타데이터를 한 트랜잭션(`TransactionRunner`)으로 저장한다. 중간에 실패하면 모두 되돌린다.
+- 네트워크: Ktor Client(Android OkHttp, iOS Darwin), GET만, 요청 시간 제한 20초. 사용자 데이터를 보내지 않는다.
+- 배포 주소 `CatalogConfig.BASE_URL`이 비어 있으면 확인하지 않는다(설정 화면에 "업데이트 서버 없음" 표시).
+  `CatalogConfig.APP_VERSION`은 앱 버전 코드와 같이 올린다.

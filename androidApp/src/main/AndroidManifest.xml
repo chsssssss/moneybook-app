@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- 카드 카탈로그 GET 전용(ADR-0007). 사용자 데이터는 보내지 않는다. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:name=".MoneybookApplication"
         android:allowBackup="true"
