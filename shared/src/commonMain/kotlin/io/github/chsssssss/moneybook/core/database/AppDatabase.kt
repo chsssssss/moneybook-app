@@ -25,6 +25,8 @@ import io.github.chsssssss.moneybook.feature.recurring.data.local.RecurringRuleD
 import io.github.chsssssss.moneybook.feature.recurring.data.local.RecurringRuleEntity
 import io.github.chsssssss.moneybook.feature.recurring.data.local.ScheduledTransactionDao
 import io.github.chsssssss.moneybook.feature.recurring.data.local.ScheduledTransactionEntity
+import io.github.chsssssss.moneybook.feature.savings.data.local.SavingsProductDao
+import io.github.chsssssss.moneybook.feature.savings.data.local.SavingsProductEntity
 import io.github.chsssssss.moneybook.feature.settings.data.local.AppSettingEntity
 import io.github.chsssssss.moneybook.feature.settings.data.local.AppSettingsDao
 
@@ -39,6 +41,7 @@ import io.github.chsssssss.moneybook.feature.settings.data.local.AppSettingsDao
  * - v3: recurring_rule, scheduled_transaction (Phase 4.1)
  * - v4: user_card, card_performance_policy·tier·adjustment, 거래 실적 열, card_id FK (Phase 5.1)
  * - v5: card_product, card_product_revision, catalog_metadata (Phase 6, ADR-0007)
+ * - v6: savings_product (Phase 7, ADR-0010)
  */
 @Database(
     entities = [
@@ -55,8 +58,9 @@ import io.github.chsssssss.moneybook.feature.settings.data.local.AppSettingsDao
         CardProductEntity::class,
         CardProductRevisionEntity::class,
         CatalogMetadataEntity::class,
+        SavingsProductEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -79,6 +83,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun cardPerformanceDao(): CardPerformanceDao
 
     abstract fun catalogDao(): CatalogDao
+
+    abstract fun savingsProductDao(): SavingsProductDao
 
     companion object {
         const val FILE_NAME = "moneybook.db"

@@ -204,5 +204,36 @@ internal val MIGRATION_4_5_SQL: List<String> = listOf(
         "`last_checked_at` INTEGER, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`))",
 )
 
+/**
+ * 5 → 6: 예적금 상세 테이블(Phase 7, ADR-0010). 기존 테이블은 바꾸지 않는다.
+ * SQL은 Room이 만든 `shared/schemas/.../6.json`의 createSql과 같아야 한다(`RoomSchemaMatchTest`로 확인).
+ */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        MIGRATION_5_6_SQL.forEach { connection.execSQL(it) }
+    }
+}
+
+internal val MIGRATION_5_6_SQL: List<String> = listOf(
+    "CREATE TABLE IF NOT EXISTS `savings_product` (`id` TEXT NOT NULL, `account_id` TEXT NOT NULL, " +
+        "`institution` TEXT NOT NULL, `type` TEXT NOT NULL, `initial_amount` INTEGER NOT NULL, " +
+        "`monthly_amount` INTEGER NOT NULL, `payment_day` INTEGER, `start_date` TEXT NOT NULL, " +
+        "`maturity_date` TEXT NOT NULL, `annual_rate_bp` INTEGER NOT NULL, `interest_method` TEXT NOT NULL, " +
+        "`tax_type` TEXT NOT NULL, `withdrawal_account_id` TEXT, `maturity_account_id` TEXT, " +
+        "`recurring_rule_id` TEXT, `status` TEXT NOT NULL, `created_at` INTEGER NOT NULL, " +
+        "`updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`), " +
+        "FOREIGN KEY(`account_id`) REFERENCES `account`(`id`) $RESTRICT , " +
+        "FOREIGN KEY(`withdrawal_account_id`) REFERENCES `account`(`id`) $RESTRICT , " +
+        "FOREIGN KEY(`maturity_account_id`) REFERENCES `account`(`id`) $RESTRICT , " +
+        "FOREIGN KEY(`recurring_rule_id`) REFERENCES `recurring_rule`(`id`) $RESTRICT )",
+    "CREATE UNIQUE INDEX IF NOT EXISTS `index_savings_product_account_id` ON `savings_product` (`account_id`)",
+    "CREATE INDEX IF NOT EXISTS `index_savings_product_withdrawal_account_id` " +
+        "ON `savings_product` (`withdrawal_account_id`)",
+    "CREATE INDEX IF NOT EXISTS `index_savings_product_maturity_account_id` " +
+        "ON `savings_product` (`maturity_account_id`)",
+    "CREATE INDEX IF NOT EXISTS `index_savings_product_recurring_rule_id` ON `savings_product` (`recurring_rule_id`)",
+)
+
 /** 앱이 등록하는 모든 마이그레이션. 새 버전을 만들면 여기에 추가한다. */
-val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+val ALL_MIGRATIONS: Array<Migration> =
+    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
