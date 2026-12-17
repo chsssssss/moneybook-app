@@ -1,20 +1,28 @@
 package io.github.chsssssss.moneybook.feature.ledger.presentation.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.AdjustmentDirection
 import io.github.chsssssss.moneybook.core.model.Transaction
+import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.feature.ledger.presentation.LedgerItem
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.ledger_balance_adjustment
@@ -45,9 +53,21 @@ fun TransactionRow(item: LedgerItem, onClick: () -> Unit, modifier: Modifier = M
     Row(
         modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = spacing.lg, vertical = spacing.md),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
+        // 카테고리 첫 글자를 담은 원. 카테고리 아이콘이 생기기 전까지의 표시.
+        Box(
+            Modifier.size(LEADING_SIZE).background(MaterialTheme.colorScheme.surfaceContainer, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                title.take(1),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
             if (subtitle.isNotEmpty()) {
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -62,6 +82,9 @@ fun TransactionRow(item: LedgerItem, onClick: () -> Unit, modifier: Modifier = M
                     AmountKind.NEUTRAL
             is Transaction.Transfer, is Transaction.CardPayment -> transaction.amount to AmountKind.NEUTRAL
         }
-        AmountText(amount, kind)
+        val signStyle = if (kind == AmountKind.INCOME) MoneyFormatter.SignStyle.ALWAYS else MoneyFormatter.SignStyle.NEGATIVE_ONLY
+        AmountText(amount, kind, signStyle = signStyle)
     }
 }
+
+private val LEADING_SIZE = 40.dp

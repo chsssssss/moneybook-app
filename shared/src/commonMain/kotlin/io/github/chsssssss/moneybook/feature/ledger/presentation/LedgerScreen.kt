@@ -1,6 +1,8 @@
 package io.github.chsssssss.moneybook.feature.ledger.presentation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -15,9 +18,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -26,11 +28,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
@@ -42,15 +49,15 @@ import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.feature.ledger.domain.service.LedgerTotals
 import io.github.chsssssss.moneybook.feature.ledger.presentation.component.LedgerCalendar
+import io.github.chsssssss.moneybook.feature.ledger.presentation.component.MonthPickerSheet
 import io.github.chsssssss.moneybook.feature.ledger.presentation.component.TransactionRow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.action_cancel
 import moneybook.shared.generated.resources.ic_add
-import moneybook.shared.generated.resources.label_scheduled
-import moneybook.shared.generated.resources.ic_chevron_left
 import moneybook.shared.generated.resources.ic_chevron_right
+import moneybook.shared.generated.resources.label_scheduled
 import moneybook.shared.generated.resources.ledger_add
 import moneybook.shared.generated.resources.ledger_day_empty
 import moneybook.shared.generated.resources.ledger_empty_body
@@ -60,10 +67,9 @@ import moneybook.shared.generated.resources.ledger_income
 import moneybook.shared.generated.resources.ledger_load_more
 import moneybook.shared.generated.resources.ledger_mode_calendar
 import moneybook.shared.generated.resources.ledger_mode_list
-import moneybook.shared.generated.resources.ledger_next
 import moneybook.shared.generated.resources.ledger_period_range
 import moneybook.shared.generated.resources.ledger_period_title
-import moneybook.shared.generated.resources.ledger_previous
+import moneybook.shared.generated.resources.ledger_pick_month
 import moneybook.shared.generated.resources.ledger_saving
 import moneybook.shared.generated.resources.ledger_scheduled_confirm
 import moneybook.shared.generated.resources.ledger_scheduled_confirm_failed
@@ -124,12 +130,15 @@ private fun LedgerContent(
             }
         }
         state.scheduledAction?.let { ScheduledActionDialog(it, onEvent) }
-        ExtendedFloatingActionButton(
+        FloatingActionButton(
             onClick = { onAddTransaction(state.selectedDate.takeIf { state.mode == LedgerViewMode.CALENDAR }) },
-            icon = { Icon(painterResource(Res.drawable.ic_add), contentDescription = null) },
-            text = { Text(stringResource(Res.string.ledger_add)) },
+            shape = CircleShape,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.align(Alignment.BottomEnd).padding(spacing.lg),
-        )
+        ) {
+            Icon(painterResource(Res.drawable.ic_add), contentDescription = stringResource(Res.string.ledger_add))
+        }
     }
 }
 
@@ -207,35 +216,51 @@ private fun PeriodHeader(
 ) {
     val spacing = MoneybookTheme.spacing
     val colors = MoneybookTheme.moneyColors
-    Column(Modifier.fillMaxWidth().padding(horizontal = spacing.sm, vertical = spacing.xs)) {
+    var showMonthPicker by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = spacing.lg, vertical = spacing.xs)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onEvent(LedgerUiEvent.PreviousPeriod) }) {
-                Icon(painterResource(Res.drawable.ic_chevron_left), stringResource(Res.string.ledger_previous))
-            }
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(
+                Modifier
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable(onClickLabel = stringResource(Res.string.ledger_pick_month)) { showMonthPicker = true }
+                    .padding(vertical = spacing.sm, horizontal = spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
                 Text(
                     stringResource(Res.string.ledger_period_title, period.name.year, period.name.month.number),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                 )
-                // 월 시작일이 1이 아니면 두 달에 걸치므로 날짜 범위를 항상 보여 준다(ACCOUNTING_RULES Q1).
-                Text(
-                    stringResource(
-                        Res.string.ledger_period_range,
-                        period.start.month.number, period.start.day,
-                        period.endInclusive.month.number, period.endInclusive.day,
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Icon(
+                    painterResource(Res.drawable.ic_chevron_right),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.rotate(90f),
                 )
             }
-            IconButton(onClick = { onEvent(LedgerUiEvent.NextPeriod) }) {
-                Icon(painterResource(Res.drawable.ic_chevron_right), stringResource(Res.string.ledger_next))
-            }
+            Box(Modifier.weight(1f))
+            TextButton(onClick = { onEvent(LedgerUiEvent.GoToToday) }) { Text(stringResource(Res.string.ledger_today)) }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = spacing.sm), horizontalArrangement = Arrangement.SpaceEvenly) {
-            TotalCell(stringResource(Res.string.ledger_income), totals.income, colors.income)
-            TotalCell(stringResource(Res.string.ledger_expense), totals.expense, colors.expense)
-            TotalCell(stringResource(Res.string.ledger_saving), totals.saving, colors.saving)
+        if (period.startDay != 1) {
+            // 월 시작일이 1이 아니면 두 달에 걸치므로 날짜 범위를 보여 준다(ACCOUNTING_RULES Q1).
+            Text(
+                stringResource(
+                    Res.string.ledger_period_range,
+                    period.start.month.number, period.start.day,
+                    period.endInclusive.month.number, period.endInclusive.day,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = spacing.xs),
+            )
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = spacing.xs, vertical = spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            TotalCell(stringResource(Res.string.ledger_income), totals.income, colors.income, Modifier.weight(1f))
+            TotalCell(stringResource(Res.string.ledger_expense), totals.expense, colors.expense, Modifier.weight(1f))
+            TotalCell(stringResource(Res.string.ledger_saving), totals.saving, colors.saving, Modifier.weight(1f))
         }
         if (!scheduledTotals.isEmpty) {
             // 예정 거래는 확정 합계에 넣지 않고 따로 보여 준다.
@@ -247,12 +272,11 @@ private fun PeriodHeader(
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.neutralScheduled,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = spacing.xs),
+                modifier = Modifier.padding(horizontal = spacing.xs),
             )
         }
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = spacing.sm, vertical = spacing.xs),
+            Modifier.fillMaxWidth().padding(top = spacing.xs),
             horizontalArrangement = Arrangement.spacedBy(spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -260,23 +284,42 @@ private fun PeriodHeader(
                 selected = mode == LedgerViewMode.CALENDAR,
                 onClick = { onEvent(LedgerUiEvent.ModeSelected(LedgerViewMode.CALENDAR)) },
                 label = { Text(stringResource(Res.string.ledger_mode_calendar)) },
+                shape = MaterialTheme.shapes.small,
             )
             FilterChip(
                 selected = mode == LedgerViewMode.LIST,
                 onClick = { onEvent(LedgerUiEvent.ModeSelected(LedgerViewMode.LIST)) },
                 label = { Text(stringResource(Res.string.ledger_mode_list)) },
+                shape = MaterialTheme.shapes.small,
             )
-            Box(Modifier.weight(1f))
-            TextButton(onClick = { onEvent(LedgerUiEvent.GoToToday) }) { Text(stringResource(Res.string.ledger_today)) }
         }
+    }
+    if (showMonthPicker) {
+        MonthPickerSheet(
+            current = period.name,
+            onSelect = {
+                showMonthPicker = false
+                onEvent(LedgerUiEvent.PeriodSelected(it))
+            },
+            onThisMonth = {
+                showMonthPicker = false
+                onEvent(LedgerUiEvent.GoToToday)
+            },
+            onDismiss = { showMonthPicker = false },
+        )
     }
 }
 
 @Composable
-private fun TotalCell(label: String, amount: Long, color: Color) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun TotalCell(label: String, amount: Long, color: Color, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.xxs)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(MoneyFormatter.format(amount), style = MaterialTheme.typography.titleSmall, color = color)
+        Text(
+            MoneyFormatter.format(amount),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+            color = color,
+            maxLines = 1,
+        )
     }
 }
 
@@ -285,16 +328,16 @@ private fun DayHeader(date: LocalDate, totals: LedgerTotals) {
     val spacing = MoneybookTheme.spacing
     val colors = MoneybookTheme.moneyColors
     Column {
-        HorizontalDivider(Modifier.padding(top = spacing.sm))
+        // 달력·날짜 묶음 사이를 굵은 연회색 띠로 나눈다.
+        Box(Modifier.fillMaxWidth().padding(top = spacing.sm).height(spacing.sm).background(MaterialTheme.colorScheme.surfaceContainer))
         Row(
-            Modifier.fillMaxWidth().padding(start = spacing.lg, end = spacing.lg, top = spacing.sm, bottom = spacing.xs),
+            Modifier.fillMaxWidth().padding(start = spacing.lg, end = spacing.lg, top = spacing.md, bottom = spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing.sm),
         ) {
             Text(
                 fullDateLabel(date),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 modifier = Modifier.weight(1f),
             )
             if (totals.income != 0L) SmallAmount(totals.income, colors.income)

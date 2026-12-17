@@ -47,6 +47,12 @@
     <string name="ledger_previous">이전 기간</string>
     <string name="ledger_next">다음 기간</string>
     <string name="ledger_today">오늘</string>
+    <string name="ledger_pick_month">월 선택</string>
+    <string name="ledger_year">%1$d년</string>
+    <string name="ledger_month_short">%1$d월</string>
+    <string name="ledger_previous_year">이전 해</string>
+    <string name="ledger_next_year">다음 해</string>
+    <string name="ledger_this_month">이번 달로 이동</string>
     <string name="ledger_income">수입</string>
     <string name="ledger_expense">지출</string>
     <string name="ledger_saving">저축</string>
