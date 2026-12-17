@@ -19,6 +19,8 @@ data class MoneyColors(
     val savingScheduled: Color,
     val neutral: Color,
     val neutralScheduled: Color,
+    /** 카테고리·결제수단 비중 차트 색. 서로 밝기도 달라 구분되게 고른다. 순서대로 돌려 쓴다. */
+    val chart: List<Color>,
 )
 
 internal val LightMoneyColors = MoneyColors(
@@ -30,6 +32,10 @@ internal val LightMoneyColors = MoneyColors(
     savingScheduled = Color(0xFF8E9299),
     neutral = Color(0xFF191B1F),
     neutralScheduled = Color(0xFF8E9299),
+    chart = listOf(
+        Color(0xFF1F63E6), Color(0xFFF08C3A), Color(0xFF22A39A), Color(0xFFA065D8),
+        Color(0xFFE5B43A), Color(0xFF7FA3EA), Color(0xFFD9708A), Color(0xFF8E9299),
+    ),
 )
 
 internal val DarkMoneyColors = MoneyColors(
@@ -41,6 +47,10 @@ internal val DarkMoneyColors = MoneyColors(
     savingScheduled = Color(0xFF6B6E75),
     neutral = Color(0xFFF2F3F5),
     neutralScheduled = Color(0xFF6B6E75),
+    chart = listOf(
+        Color(0xFF6EA0FF), Color(0xFFF5A35C), Color(0xFF4CC9BF), Color(0xFFBC8CEB),
+        Color(0xFFF0CC66), Color(0xFF3F6FC4), Color(0xFFE891A6), Color(0xFF9A9CA3),
+    ),
 )
 
 val LocalMoneyColors = staticCompositionLocalOf { LightMoneyColors }

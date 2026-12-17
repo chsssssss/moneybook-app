@@ -543,6 +543,7 @@
     <!-- 통계 (Phase 8) -->
     <string name="statistics_mode_month">월간</string>
     <string name="statistics_mode_year">연간</string>
+    <string name="statistics_spent">%1$s 썼어요</string>
     <string name="statistics_this_month">이번 달</string>
     <string name="statistics_this_year">올해</string>
     <string name="statistics_previous_month">이전 달</string>
