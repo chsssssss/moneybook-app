@@ -59,7 +59,18 @@ import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.module.dsl.viewModel
+import io.github.chsssssss.moneybook.feature.ledger.domain.repository.LinkedScheduleReleaser
+import io.github.chsssssss.moneybook.feature.recurring.data.repository.RoomRecurringRepository
+import io.github.chsssssss.moneybook.feature.recurring.domain.repository.RecurringRepository
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.CatchUpSchedulesUseCase
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.ConfirmScheduledUseCase
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.EditOccurrenceUseCase
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.ObserveRecurringRulesUseCase
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.SaveRecurringRuleUseCase
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.SetRuleStatusUseCase
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.SkipScheduledUseCase
 import org.koin.dsl.bind
+import org.koin.dsl.binds
 import org.koin.dsl.module
 
 /** Clock.System·현재 시간대는 여기서만 만든다(테스트에서 고정 가능하게). */
@@ -76,6 +87,8 @@ val databaseModule = module {
     single { get<AppDatabase>().accountDao() }
     single { get<AppDatabase>().categoryDao() }
     single { get<AppDatabase>().ledgerTransactionDao() }
+    single { get<AppDatabase>().recurringRuleDao() }
+    single { get<AppDatabase>().scheduledTransactionDao() }
     singleOf(::RoomTransactionRunner) bind TransactionRunner::class
 }
 
@@ -116,6 +129,17 @@ val ledgerModule = module {
     viewModel { (args: TransactionEditArgs) -> TransactionEditViewModel(args, get(), get(), get(), get(), get(), get()) }
 }
 
+val recurringModule = module {
+    singleOf(::RoomRecurringRepository) binds arrayOf(RecurringRepository::class, LinkedScheduleReleaser::class)
+    factoryOf(::ObserveRecurringRulesUseCase)
+    factoryOf(::SaveRecurringRuleUseCase)
+    factoryOf(::SetRuleStatusUseCase)
+    factoryOf(::ConfirmScheduledUseCase)
+    factoryOf(::SkipScheduledUseCase)
+    factoryOf(::EditOccurrenceUseCase)
+    factoryOf(::CatchUpSchedulesUseCase)
+}
+
 val settingsModule = module {
     singleOf(::RoomSettingsRepository) bind SettingsRepository::class
     factoryOf(::ObserveThemeModeUseCase)
@@ -131,4 +155,4 @@ val appModule = module {
 
 /** 플랫폼 모듈(`RoomDatabase.Builder<AppDatabase>` 등)을 받아 전체 모듈 목록을 만든다. */
 fun appModules(platformModule: Module): List<Module> =
-    listOf(platformModule, coreModule, databaseModule, assetModule, ledgerModule, settingsModule, appModule)
+    listOf(platformModule, coreModule, databaseModule, assetModule, ledgerModule, recurringModule, settingsModule, appModule)
