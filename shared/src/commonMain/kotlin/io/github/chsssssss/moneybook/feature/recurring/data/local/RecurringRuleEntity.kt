@@ -6,6 +6,7 @@ import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
 import io.github.chsssssss.moneybook.feature.asset.data.local.AccountEntity
+import io.github.chsssssss.moneybook.feature.card.data.local.UserCardEntity
 import io.github.chsssssss.moneybook.feature.ledger.data.local.CategoryEntity
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
@@ -18,7 +19,7 @@ import kotlin.time.Instant
  * - frequency: DAILY·WEEKLY·MONTHLY·YEARLY, repeat_interval: 1~99
  * - status: ACTIVE·PAUSED·ENDED
  * - previous_rule_id: 일정을 바꿀 때 규칙을 나눈 경우 이전 규칙(C8)
- * - card_id의 FK는 카드 테이블이 생기는 Phase 5 마이그레이션에서 추가한다.
+ * - card_id → user_card FK는 v4(Phase 5)에서 추가했다.
  * - 계좌·카테고리·이전 규칙 FK는 RESTRICT: 규칙은 삭제하지 않고 종료한다.
  */
 @Entity(
@@ -46,6 +47,12 @@ import kotlin.time.Instant
             entity = RecurringRuleEntity::class,
             parentColumns = ["id"],
             childColumns = ["previous_rule_id"],
+            onDelete = ForeignKey.RESTRICT,
+        ),
+        ForeignKey(
+            entity = UserCardEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["card_id"],
             onDelete = ForeignKey.RESTRICT,
         ),
     ],

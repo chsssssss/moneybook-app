@@ -79,5 +79,102 @@ internal val MIGRATION_2_3_SQL: List<String> = listOf(
     "CREATE UNIQUE INDEX IF NOT EXISTS `index_scheduled_transaction_transaction_id` ON `scheduled_transaction` (`transaction_id`)",
 )
 
+/**
+ * 3 → 4: 사용자 카드·카드 실적 테이블 추가, 거래에 실적 열 추가, 거래·반복 규칙 card_id에 FK 추가(Phase 5.1).
+ *
+ * SQLite는 기존 테이블에 FK를 더할 수 없어서 `ledger_transaction`·`recurring_rule`은 새로 만들어 옮긴다
+ * (새 테이블 생성 → 복사 → 기존 삭제 → 이름 변경 → 인덱스 재생성). 기존 거래의 실적 열은 AUTO·빈 태그로 채운다.
+ * Room은 마이그레이션이 끝난 뒤 FK 검사를 켜므로, 마지막에 `PRAGMA foreign_key_check`로 위반이 없는지 확인한다.
+ * SQL은 Room이 만든 `shared/schemas/.../4.json`의 createSql과 같아야 한다(`RoomSchemaMatchTest`로 확인).
+ */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        MIGRATION_3_4_SQL.forEach { connection.execSQL(it) }
+        connection.prepare("PRAGMA foreign_key_check").use { statement ->
+            check(!statement.step()) { "v4 마이그레이션 후 FK 위반: ${statement.getText(0)}" }
+        }
+    }
+}
+
+private const val RESTRICT = "ON UPDATE NO ACTION ON DELETE RESTRICT"
+
+private val LEDGER_V3_COLUMNS = "`id`, `type`, `amount`, `date`, `payment_method`, `account_id`, " +
+    "`destination_account_id`, `card_id`, `category_id`, `original_transaction_id`, `direction`, `description`, " +
+    "`memo`, `created_at`, `updated_at`"
+
+private val RECURRING_COLUMNS = "`id`, `name`, `kind`, `transaction_type`, `amount`, `is_variable_amount`, " +
+    "`frequency`, `repeat_interval`, `start_date`, `end_date`, `payment_method`, `account_id`, " +
+    "`destination_account_id`, `card_id`, `category_id`, `auto_confirm`, `status`, `trial_end_date`, " +
+    "`previous_rule_id`, `memo`, `created_at`, `updated_at`"
+
+internal val MIGRATION_3_4_SQL: List<String> = listOf(
+    "CREATE TABLE IF NOT EXISTS `user_card` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `kind` TEXT NOT NULL, " +
+        "`linked_account_id` TEXT, `billing_start_day` INTEGER, `payment_day` INTEGER, `catalog_card_id` TEXT, " +
+        "`is_active` INTEGER NOT NULL, `sort_order` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, " +
+        "`updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`), " +
+        "FOREIGN KEY(`linked_account_id`) REFERENCES `account`(`id`) $RESTRICT )",
+    "CREATE INDEX IF NOT EXISTS `index_user_card_linked_account_id` ON `user_card` (`linked_account_id`)",
+    "CREATE TABLE IF NOT EXISTS `card_performance_policy` (`id` TEXT NOT NULL, `card_id` TEXT NOT NULL, " +
+        "`effective_from` TEXT NOT NULL, `basis` TEXT NOT NULL, `refund_month_rule` TEXT NOT NULL, " +
+        "`excluded_types` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, " +
+        "PRIMARY KEY(`id`), FOREIGN KEY(`card_id`) REFERENCES `user_card`(`id`) $RESTRICT )",
+    "CREATE UNIQUE INDEX IF NOT EXISTS `index_card_performance_policy_card_id_effective_from` " +
+        "ON `card_performance_policy` (`card_id`, `effective_from`)",
+    "CREATE TABLE IF NOT EXISTS `card_performance_tier` (`id` TEXT NOT NULL, `policy_id` TEXT NOT NULL, " +
+        "`amount` INTEGER NOT NULL, `name` TEXT NOT NULL, PRIMARY KEY(`id`), " +
+        "FOREIGN KEY(`policy_id`) REFERENCES `card_performance_policy`(`id`) $RESTRICT )",
+    "CREATE UNIQUE INDEX IF NOT EXISTS `index_card_performance_tier_policy_id_amount` " +
+        "ON `card_performance_tier` (`policy_id`, `amount`)",
+    "CREATE TABLE IF NOT EXISTS `card_performance_adjustment` (`id` TEXT NOT NULL, `card_id` TEXT NOT NULL, " +
+        "`month` TEXT NOT NULL, `amount` INTEGER NOT NULL, `memo` TEXT NOT NULL, `created_at` INTEGER NOT NULL, " +
+        "`updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`), " +
+        "FOREIGN KEY(`card_id`) REFERENCES `user_card`(`id`) $RESTRICT )",
+    "CREATE INDEX IF NOT EXISTS `index_card_performance_adjustment_card_id_month` " +
+        "ON `card_performance_adjustment` (`card_id`, `month`)",
+    // ledger_transaction 재생성
+    "CREATE TABLE IF NOT EXISTS `_new_ledger_transaction` (`id` TEXT NOT NULL, `type` TEXT NOT NULL, " +
+        "`amount` INTEGER NOT NULL, `date` TEXT NOT NULL, `payment_method` TEXT, `account_id` TEXT, " +
+        "`destination_account_id` TEXT, `card_id` TEXT, `category_id` TEXT, `original_transaction_id` TEXT, " +
+        "`direction` TEXT, `description` TEXT NOT NULL, `memo` TEXT NOT NULL, `created_at` INTEGER NOT NULL, " +
+        "`updated_at` INTEGER NOT NULL, `performance_override` TEXT NOT NULL, `exclusion_tags` TEXT NOT NULL, " +
+        "PRIMARY KEY(`id`), " +
+        "FOREIGN KEY(`account_id`) REFERENCES `account`(`id`) $RESTRICT , " +
+        "FOREIGN KEY(`destination_account_id`) REFERENCES `account`(`id`) $RESTRICT , " +
+        "FOREIGN KEY(`category_id`) REFERENCES `category`(`id`) $RESTRICT , " +
+        "FOREIGN KEY(`original_transaction_id`) REFERENCES `ledger_transaction`(`id`) $RESTRICT , " +
+        "FOREIGN KEY(`card_id`) REFERENCES `user_card`(`id`) $RESTRICT )",
+    "INSERT INTO `_new_ledger_transaction` ($LEDGER_V3_COLUMNS, `performance_override`, `exclusion_tags`) " +
+        "SELECT $LEDGER_V3_COLUMNS, 'AUTO', '' FROM `ledger_transaction`",
+    "DROP TABLE `ledger_transaction`",
+    "ALTER TABLE `_new_ledger_transaction` RENAME TO `ledger_transaction`",
+    "CREATE INDEX IF NOT EXISTS `index_ledger_transaction_date` ON `ledger_transaction` (`date`)",
+    "CREATE INDEX IF NOT EXISTS `index_ledger_transaction_account_id` ON `ledger_transaction` (`account_id`)",
+    "CREATE INDEX IF NOT EXISTS `index_ledger_transaction_destination_account_id` ON `ledger_transaction` (`destination_account_id`)",
+    "CREATE INDEX IF NOT EXISTS `index_ledger_transaction_card_id` ON `ledger_transaction` (`card_id`)",
+    "CREATE INDEX IF NOT EXISTS `index_ledger_transaction_category_id` ON `ledger_transaction` (`category_id`)",
+    "CREATE INDEX IF NOT EXISTS `index_ledger_transaction_original_transaction_id` ON `ledger_transaction` (`original_transaction_id`)",
+    // recurring_rule 재생성
+    "CREATE TABLE IF NOT EXISTS `_new_recurring_rule` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `kind` TEXT NOT NULL, " +
+        "`transaction_type` TEXT NOT NULL, `amount` INTEGER NOT NULL, `is_variable_amount` INTEGER NOT NULL, " +
+        "`frequency` TEXT NOT NULL, `repeat_interval` INTEGER NOT NULL, `start_date` TEXT NOT NULL, `end_date` TEXT, " +
+        "`payment_method` TEXT, `account_id` TEXT, `destination_account_id` TEXT, `card_id` TEXT, `category_id` TEXT, " +
+        "`auto_confirm` INTEGER NOT NULL, `status` TEXT NOT NULL, `trial_end_date` TEXT, `previous_rule_id` TEXT, " +
+        "`memo` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`), " +
+        "FOREIGN KEY(`account_id`) REFERENCES `account`(`id`) $RESTRICT , " +
+        "FOREIGN KEY(`destination_account_id`) REFERENCES `account`(`id`) $RESTRICT , " +
+        "FOREIGN KEY(`category_id`) REFERENCES `category`(`id`) $RESTRICT , " +
+        "FOREIGN KEY(`previous_rule_id`) REFERENCES `recurring_rule`(`id`) $RESTRICT , " +
+        "FOREIGN KEY(`card_id`) REFERENCES `user_card`(`id`) $RESTRICT )",
+    "INSERT INTO `_new_recurring_rule` ($RECURRING_COLUMNS) SELECT $RECURRING_COLUMNS FROM `recurring_rule`",
+    "DROP TABLE `recurring_rule`",
+    "ALTER TABLE `_new_recurring_rule` RENAME TO `recurring_rule`",
+    "CREATE INDEX IF NOT EXISTS `index_recurring_rule_status` ON `recurring_rule` (`status`)",
+    "CREATE INDEX IF NOT EXISTS `index_recurring_rule_account_id` ON `recurring_rule` (`account_id`)",
+    "CREATE INDEX IF NOT EXISTS `index_recurring_rule_destination_account_id` ON `recurring_rule` (`destination_account_id`)",
+    "CREATE INDEX IF NOT EXISTS `index_recurring_rule_card_id` ON `recurring_rule` (`card_id`)",
+    "CREATE INDEX IF NOT EXISTS `index_recurring_rule_category_id` ON `recurring_rule` (`category_id`)",
+    "CREATE INDEX IF NOT EXISTS `index_recurring_rule_previous_rule_id` ON `recurring_rule` (`previous_rule_id`)",
+)
+
 /** 앱이 등록하는 모든 마이그레이션. 새 버전을 만들면 여기에 추가한다. */
-val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)

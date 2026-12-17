@@ -95,6 +95,8 @@ val databaseModule = module {
     single { get<AppDatabase>().ledgerTransactionDao() }
     single { get<AppDatabase>().recurringRuleDao() }
     single { get<AppDatabase>().scheduledTransactionDao() }
+    single { get<AppDatabase>().userCardDao() }
+    single { get<AppDatabase>().cardPerformanceDao() }
     singleOf(::RoomTransactionRunner) bind TransactionRunner::class
 }
 

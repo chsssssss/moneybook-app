@@ -13,6 +13,12 @@ internal object PaymentMethodColumn {
     const val CREDIT_CARD = "CREDIT_CARD"
 }
 
+/** `ledger_transaction`의 카드 실적 열 기본값(v4). 거래 입력에서 태그를 쓰기 전까지 모든 거래가 이 값이다. */
+internal object PerformanceColumn {
+    const val DEFAULT_OVERRIDE = "AUTO"
+    const val NO_TAGS = ""
+}
+
 /** 저장된 행이 유형별 필수 필드를 갖추지 않았을 때. 앱이 쓴 데이터라면 생기지 않는다. */
 class CorruptTransactionException(id: String, reason: String) :
     IllegalStateException("ledger_transaction $id: $reason")
@@ -34,6 +40,8 @@ fun Transaction.toEntity(): LedgerTransactionEntity {
         memo = memo,
         createdAt = createdAt,
         updatedAt = updatedAt,
+        performanceOverride = PerformanceColumn.DEFAULT_OVERRIDE,
+        exclusionTags = PerformanceColumn.NO_TAGS,
     )
     return when (this) {
         is Transaction.Income -> base.copy(accountId = accountId, categoryId = categoryId)

@@ -7,6 +7,12 @@ import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
 import io.github.chsssssss.moneybook.feature.asset.data.local.AccountDao
 import io.github.chsssssss.moneybook.feature.asset.data.local.AccountEntity
+import io.github.chsssssss.moneybook.feature.card.data.local.CardPerformanceAdjustmentEntity
+import io.github.chsssssss.moneybook.feature.card.data.local.CardPerformanceDao
+import io.github.chsssssss.moneybook.feature.card.data.local.CardPerformancePolicyEntity
+import io.github.chsssssss.moneybook.feature.card.data.local.CardPerformanceTierEntity
+import io.github.chsssssss.moneybook.feature.card.data.local.UserCardDao
+import io.github.chsssssss.moneybook.feature.card.data.local.UserCardEntity
 import io.github.chsssssss.moneybook.feature.ledger.data.local.CategoryDao
 import io.github.chsssssss.moneybook.feature.ledger.data.local.CategoryEntity
 import io.github.chsssssss.moneybook.feature.ledger.data.local.LedgerTransactionDao
@@ -27,6 +33,7 @@ import io.github.chsssssss.moneybook.feature.settings.data.local.AppSettingsDao
  * - v1: app_settings
  * - v2: account, category, ledger_transaction (Phase 2.4)
  * - v3: recurring_rule, scheduled_transaction (Phase 4.1)
+ * - v4: user_card, card_performance_policy·tier·adjustment, 거래 실적 열, card_id FK (Phase 5.1)
  */
 @Database(
     entities = [
@@ -36,8 +43,12 @@ import io.github.chsssssss.moneybook.feature.settings.data.local.AppSettingsDao
         LedgerTransactionEntity::class,
         RecurringRuleEntity::class,
         ScheduledTransactionEntity::class,
+        UserCardEntity::class,
+        CardPerformancePolicyEntity::class,
+        CardPerformanceTierEntity::class,
+        CardPerformanceAdjustmentEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -54,6 +65,10 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun recurringRuleDao(): RecurringRuleDao
 
     abstract fun scheduledTransactionDao(): ScheduledTransactionDao
+
+    abstract fun userCardDao(): UserCardDao
+
+    abstract fun cardPerformanceDao(): CardPerformanceDao
 
     companion object {
         const val FILE_NAME = "moneybook.db"
