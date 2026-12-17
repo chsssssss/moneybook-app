@@ -6,6 +6,7 @@ import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.core.util.LongMath
 import io.github.chsssssss.moneybook.feature.ledger.domain.service.LedgerTotals
+import io.github.chsssssss.moneybook.feature.statistics.domain.model.AmountShare
 import io.github.chsssssss.moneybook.feature.statistics.domain.model.Change
 import io.github.chsssssss.moneybook.feature.statistics.domain.model.ExpenseOrigin
 import io.github.chsssssss.moneybook.feature.statistics.domain.model.ExpenseOriginTotals
@@ -91,7 +92,7 @@ object StatisticsEngine {
     }
 
     /** 카테고리별 지출(지출 − 환불), 금액 큰 순. 0원이 된 카테고리는 뺀다. */
-    fun expenseByCategory(transactions: Iterable<Transaction>): List<Pair<String, Long>> =
+    fun expenseByCategory(transactions: Iterable<Transaction>): List<AmountShare<String>> =
         sumBy(transactions) { transaction ->
             when (transaction) {
                 is Transaction.Expense -> transaction.categoryId to transaction.amount
@@ -101,7 +102,7 @@ object StatisticsEngine {
         }
 
     /** 결제수단별 지출(지출 − 환불), 금액 큰 순. 0원이 된 묶음은 뺀다. */
-    fun expenseByPayment(transactions: Iterable<Transaction>): List<Pair<PaymentKey, Long>> =
+    fun expenseByPayment(transactions: Iterable<Transaction>): List<AmountShare<PaymentKey>> =
         sumBy(transactions) { transaction ->
             when (transaction) {
                 is Transaction.Expense -> keyOf(transaction.payment) to transaction.amount
@@ -160,13 +161,15 @@ object StatisticsEngine {
     private inline fun <K> sumBy(
         transactions: Iterable<Transaction>,
         entry: (Transaction) -> Pair<K, Long>?,
-    ): List<Pair<K, Long>> {
+    ): List<AmountShare<K>> {
         val sums = LinkedHashMap<K, Long>()
         for (transaction in transactions) {
             val (key, amount) = entry(transaction) ?: continue
             sums[key] = (sums[key] ?: 0L) + amount
         }
-        return sums.entries.filter { it.value != 0L }.sortedByDescending { it.value }.map { it.key to it.value }
+        val sorted = sums.entries.filter { it.value != 0L }.sortedByDescending { it.value }
+        val positiveTotal = sorted.sumOf { maxOf(it.value, 0L) }
+        return sorted.map { AmountShare(it.key, it.value, if (it.value > 0) ratioBp(it.value, positiveTotal) else null) }
     }
 
     private const val BP = 10_000L

@@ -5,6 +5,7 @@ import io.github.chsssssss.moneybook.core.model.AdjustmentDirection
 import io.github.chsssssss.moneybook.core.model.LedgerPeriod
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.feature.ledger.domain.service.LedgerTotals
+import io.github.chsssssss.moneybook.feature.statistics.domain.model.AmountShare
 import io.github.chsssssss.moneybook.feature.statistics.domain.model.Change
 import io.github.chsssssss.moneybook.feature.statistics.domain.model.ExpenseOrigin
 import io.github.chsssssss.moneybook.feature.statistics.domain.model.ExpenseOriginTotals
@@ -67,7 +68,7 @@ class StatisticsEngineTest {
             accounts,
         )
         assertEquals(LedgerTotals(expense = 45_000), stats.actual)
-        assertEquals(listOf(PaymentKey.Card("card") to 45_000L), stats.expenseByPayment)
+        assertEquals(listOf(AmountShare<PaymentKey>(PaymentKey.Card("card"), 45_000L, 10_000)), stats.expenseByPayment)
     }
 
     @Test
@@ -100,8 +101,8 @@ class StatisticsEngineTest {
             accounts,
         )
         assertEquals(-10_000, stats.actual.expense)
-        assertEquals(listOf("transport" to 10_000L, "food" to -20_000L), stats.expenseByCategory)
-        assertEquals(listOf(PaymentKey.Account("bank") to 10_000L, PaymentKey.Card("card") to -20_000L), stats.expenseByPayment)
+        assertEquals(listOf(AmountShare("transport", 10_000L, 10_000), AmountShare("food", -20_000L, null)), stats.expenseByCategory)
+        assertEquals(listOf<AmountShare<PaymentKey>>(AmountShare(PaymentKey.Account("bank"), 10_000L, 10_000), AmountShare(PaymentKey.Card("card"), -20_000L, null)), stats.expenseByPayment)
         assertEquals(50_000, stats.previous.expense)
     }
 
@@ -115,7 +116,7 @@ class StatisticsEngineTest {
             ),
             accounts,
         )
-        assertEquals(listOf(PaymentKey.Card("check") to 3_000L, PaymentKey.Account("bank") to 1_000L), stats.expenseByPayment)
+        assertEquals(listOf<AmountShare<PaymentKey>>(AmountShare(PaymentKey.Card("check"), 3_000L, 7_500), AmountShare(PaymentKey.Account("bank"), 1_000L, 2_500)), stats.expenseByPayment)
     }
 
     @Test
@@ -213,7 +214,7 @@ class StatisticsEngineTest {
             origins = mapOf("n1" to ExpenseOrigin.SUBSCRIPTION, "n2" to ExpenseOrigin.SUBSCRIPTION, "p1" to ExpenseOrigin.SUBSCRIPTION),
             planned = listOf(expense(PaymentMethod.CreditCard("card"), 13_500, d(12, 20), id = "p1")),
         )
-        assertEquals(listOf("food" to 30_000L, "sub" to 27_000L), stats.expenseByCategory)
+        assertEquals(listOf(AmountShare("food", 30_000L, 5_263), AmountShare("sub", 27_000L, 4_736)), stats.expenseByCategory)
         assertEquals(27_000, stats.subscription)
         assertEquals(13_500, stats.plannedSubscription)
         assertEquals(57_000, stats.total.expense)

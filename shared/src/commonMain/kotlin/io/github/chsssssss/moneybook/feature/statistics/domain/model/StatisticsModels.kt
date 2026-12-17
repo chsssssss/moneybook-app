@@ -19,6 +19,13 @@ sealed interface PaymentKey {
 }
 
 /**
+ * 묶음 하나의 지출과 비중.
+ *
+ * @property shareBp [amount] ÷ 양수 묶음 합계, basis point, 버림. [amount]가 0 이하면 null(차트에서 뺀다).
+ */
+data class AmountShare<K>(val key: K, val amount: Long, val shareBp: Int?)
+
+/**
  * 전월 대비 변화.
  *
  * @property difference 이번 달 − 전월(원).
@@ -44,7 +51,7 @@ data class ExpenseOriginTotals(
  * @property planned 그 달의 대기 중 예정 거래 합계(실제 통계와 섞지 않는다).
  * @property expenseRateBp 지출 ÷ 수입. 수입이 0 이하면 null.
  * @property savingRateBp 저축 ÷ 수입. 수입이 0 이하면 null.
- * @property expenseByCategory 카테고리 ID → 지출. 금액 큰 순. 음수(전월 결제 환불)도 그대로 둔다.
+ * @property expenseByCategory 카테고리 ID → 지출. 금액 큰 순. 음수(전월 결제 환불)도 그대로 둔다. 0원은 뺀다.
  * @property expenseByPayment 결제수단 → 지출. 금액 큰 순.
  */
 data class MonthlyStatistics(
@@ -53,8 +60,8 @@ data class MonthlyStatistics(
     val planned: LedgerTotals,
     val expenseRateBp: Int?,
     val savingRateBp: Int?,
-    val expenseByCategory: List<Pair<String, Long>>,
-    val expenseByPayment: List<Pair<PaymentKey, Long>>,
+    val expenseByCategory: List<AmountShare<String>>,
+    val expenseByPayment: List<AmountShare<PaymentKey>>,
     val origins: ExpenseOriginTotals,
     val previous: LedgerTotals,
     val incomeChange: Change,
@@ -74,7 +81,7 @@ data class YearlyStatistics(
     val year: Int,
     val months: List<MonthTotals>,
     val total: LedgerTotals,
-    val expenseByCategory: List<Pair<String, Long>>,
+    val expenseByCategory: List<AmountShare<String>>,
     val subscription: Long,
     val plannedSubscription: Long,
 )
