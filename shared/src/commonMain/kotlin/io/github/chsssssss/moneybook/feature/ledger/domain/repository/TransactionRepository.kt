@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.ledger.domain.repository
 
+import io.github.chsssssss.moneybook.core.model.PerformanceTag
 import io.github.chsssssss.moneybook.core.model.Transaction
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
@@ -21,7 +22,16 @@ interface TransactionRepository {
 
     suspend fun insert(transaction: Transaction)
 
+    /** 거래 내용을 바꾼다. 카드 실적 태그는 그대로 둔다(태그는 [setPerformanceTag]로만 바꾼다). */
     suspend fun update(transaction: Transaction)
+
+    /** 거래의 카드 실적 태그. 거래가 없거나 태그가 없으면 [PerformanceTag.None]. */
+    suspend fun findPerformanceTag(id: String): PerformanceTag
+
+    suspend fun setPerformanceTag(id: String, tag: PerformanceTag)
+
+    /** 태그가 있는 거래만(ID → 태그). */
+    fun observePerformanceTags(): Flow<Map<String, PerformanceTag>>
 
     suspend fun delete(id: String)
 }

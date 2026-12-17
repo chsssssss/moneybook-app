@@ -2,13 +2,13 @@ package io.github.chsssssss.moneybook.feature.card.domain
 
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.feature.card.domain.model.CardPerformancePolicy
-import io.github.chsssssss.moneybook.feature.card.domain.model.ExclusionType
+import io.github.chsssssss.moneybook.core.model.ExclusionType
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformanceAdjustment
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformanceBasis
-import io.github.chsssssss.moneybook.feature.card.domain.model.PerformanceOverride
+import io.github.chsssssss.moneybook.core.model.PerformanceOverride
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformancePeriod
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformancePolicyError
-import io.github.chsssssss.moneybook.feature.card.domain.model.PerformanceTag
+import io.github.chsssssss.moneybook.core.model.PerformanceTag
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformanceTier
 import io.github.chsssssss.moneybook.feature.card.domain.model.RefundMonthRule
 import io.github.chsssssss.moneybook.feature.card.domain.service.CardPerformanceEngine

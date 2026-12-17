@@ -1,13 +1,17 @@
 package io.github.chsssssss.moneybook.feature.ledger.domain.usecase
 
 import io.github.chsssssss.moneybook.core.model.CategoryType
+import io.github.chsssssss.moneybook.core.model.ExclusionType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
+import io.github.chsssssss.moneybook.core.model.PerformanceOverride
+import io.github.chsssssss.moneybook.core.model.PerformanceTag
 import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.core.model.TransactionValidationError
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionForm
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionFormField
 import io.github.chsssssss.moneybook.testing.FakeAccountRepository
 import io.github.chsssssss.moneybook.testing.FakeCategoryRepository
+import io.github.chsssssss.moneybook.testing.FakePaymentCardSource
 import io.github.chsssssss.moneybook.testing.FakeTransactionRepository
 import io.github.chsssssss.moneybook.testing.FakeTransactionRunner
 import io.github.chsssssss.moneybook.testing.FixedClock
@@ -30,13 +34,18 @@ class SubmitTransactionUseCaseTest {
     private val categories = FakeCategoryRepository(
         listOf(category("salary", CategoryType.INCOME), category("food", CategoryType.EXPENSE)),
     )
+    private val cards = FakePaymentCardSource(
+        listOf(FakePaymentCardSource.credit("visa"), FakePaymentCardSource.check("debit", linkedAccountId = "bank")),
+    )
     private var seq = 0
     private val submit = SubmitTransactionUseCase(
         transactions = transactions,
-        save = SaveTransactionUseCase(transactions, accounts, categories, FakeTransactionRunner()),
+        save = SaveTransactionUseCase(transactions, accounts, categories, FakeTransactionRunner()) { cards.refs() },
         idGenerator = { "tx-${++seq}" },
         clock = clock,
+        cards = cards,
     )
+    private val tag = PerformanceTag(PerformanceOverride.AUTO, setOf(ExclusionType.TAX))
 
     @Test
     fun newExpenseIsSavedWithAccountPaymentTrimmedTextAndTimestamps() = runTest {
@@ -134,5 +143,51 @@ class SubmitTransactionUseCaseTest {
             submit(null, TransactionForm.Expense(500, DAY, "old", "food")),
         )
         assertEquals(SubmitTransactionResult.Saved("ex-old"), submit("ex-old", TransactionForm.Expense(700, DAY, "old", "food")))
+    }
+
+    @Test
+    fun creditCardExpenseSavesCardPaymentAndTag() = runTest {
+        val result = submit(null, TransactionForm.Expense(30_000, DAY, accountId = null, categoryId = "food", cardId = "visa", tag = tag))
+
+        assertEquals(SubmitTransactionResult.Saved("tx-1"), result)
+        assertEquals(PaymentMethod.CreditCard("visa"), (transactions.findById("tx-1") as Transaction.Expense).payment)
+        assertEquals(tag, transactions.findPerformanceTag("tx-1"))
+    }
+
+    @Test
+    fun checkCardExpenseCopiesLinkedAccountAndKeepsItOnEdit() = runTest {
+        submit(null, TransactionForm.Expense(5_000, DAY, accountId = "cash", categoryId = "food", cardId = "debit"))
+        assertEquals(PaymentMethod.CheckCard("debit", "bank"), (transactions.findById("tx-1") as Transaction.Expense).payment)
+
+        // 연결 계좌를 바꿔도 이미 저장한 거래의 계좌는 그대로(C6).
+        cards.state.value = listOf(FakePaymentCardSource.check("debit", linkedAccountId = "cash"))
+        submit("tx-1", TransactionForm.Expense(6_000, DAY, accountId = null, categoryId = "food", cardId = "debit"))
+        assertEquals(PaymentMethod.CheckCard("debit", "bank"), (transactions.findById("tx-1") as Transaction.Expense).payment)
+    }
+
+    @Test
+    fun switchingCardExpenseToAccountClearsTag() = runTest {
+        submit(null, TransactionForm.Expense(5_000, DAY, accountId = null, categoryId = "food", cardId = "visa", tag = tag))
+        submit("tx-1", TransactionForm.Expense(5_000, DAY, accountId = "cash", categoryId = "food"))
+
+        assertEquals(PaymentMethod.Account("cash"), (transactions.findById("tx-1") as Transaction.Expense).payment)
+        assertEquals(PerformanceTag.None, transactions.findPerformanceTag("tx-1"))
+    }
+
+    @Test
+    fun unknownCardIsRejected() = runTest {
+        assertEquals(
+            SubmitTransactionResult.Invalid(listOf(TransactionValidationError.CardNotFound("nope"))),
+            submit(null, TransactionForm.Expense(1_000, DAY, accountId = null, categoryId = "food", cardId = "nope")),
+        )
+        assertEquals(0, transactions.state.value.size)
+    }
+
+    @Test
+    fun cardIdSatisfiesPaymentField() = runTest {
+        assertEquals(
+            SubmitTransactionResult.Missing(setOf(TransactionFormField.CATEGORY)),
+            submit(null, TransactionForm.Expense(1_000, DAY, accountId = null, categoryId = null, cardId = "visa")),
+        )
     }
 }

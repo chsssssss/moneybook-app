@@ -5,9 +5,9 @@ import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.feature.card.domain.model.CardPerformance
 import io.github.chsssssss.moneybook.feature.card.domain.model.CardPerformancePolicy
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformanceAdjustment
-import io.github.chsssssss.moneybook.feature.card.domain.model.PerformanceOverride
+import io.github.chsssssss.moneybook.core.model.PerformanceOverride
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformancePeriod
-import io.github.chsssssss.moneybook.feature.card.domain.model.PerformanceTag
+import io.github.chsssssss.moneybook.core.model.PerformanceTag
 import io.github.chsssssss.moneybook.feature.card.domain.model.RefundMonthRule
 import kotlinx.datetime.LocalDate
 

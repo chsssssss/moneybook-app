@@ -1,12 +1,13 @@
 package io.github.chsssssss.moneybook.feature.ledger.domain.model
 
+import io.github.chsssssss.moneybook.core.model.PerformanceTag
 import kotlinx.datetime.LocalDate
 
 /**
  * 거래 입력 화면에서 넘어오는 값. 아직 고르지 않은 항목은 null이고, 금액 0은 "입력 안 함"이다.
  * 계좌·카테고리 존재 여부와 활성 여부 같은 규칙은 저장할 때 `TransactionValidator`가 검사한다.
  *
- * Phase 3에서는 현금·계좌 결제만 입력한다(카드 결제수단은 Phase 5).
+ * 지출은 [Expense.cardId]가 있으면 카드 결제, 없으면 [Expense.accountId]의 현금·계좌 결제다.
  */
 sealed interface TransactionForm {
     val amount: Long
@@ -14,6 +15,7 @@ sealed interface TransactionForm {
     val description: String
     val memo: String
 
+    /** [tag]는 카드 결제일 때만 저장한다(명세 9.4). */
     data class Expense(
         override val amount: Long,
         override val date: LocalDate,
@@ -21,6 +23,8 @@ sealed interface TransactionForm {
         val categoryId: String?,
         override val description: String = "",
         override val memo: String = "",
+        val cardId: String? = null,
+        val tag: PerformanceTag = PerformanceTag.None,
     ) : TransactionForm
 
     data class Income(

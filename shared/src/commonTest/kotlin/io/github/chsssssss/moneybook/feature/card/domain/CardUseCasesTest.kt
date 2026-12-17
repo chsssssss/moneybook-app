@@ -1,7 +1,10 @@
 package io.github.chsssssss.moneybook.feature.card.domain
 
 import io.github.chsssssss.moneybook.core.model.CardKind
+import io.github.chsssssss.moneybook.core.model.ExclusionType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
+import io.github.chsssssss.moneybook.core.model.PerformanceOverride
+import io.github.chsssssss.moneybook.core.model.PerformanceTag
 import io.github.chsssssss.moneybook.feature.card.domain.model.CardPerformancePolicy
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformanceBasis
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformancePolicyError
@@ -231,5 +234,31 @@ class CardUseCasesTest {
         assertEquals(LocalDate(2026, 12, 20), detail.transactions.first().date)
         assertEquals(listOf("sub-0"), detail.planned.map { it.schedule.id })
         assertNull(ObserveCardDetailUseCase(cards, transactions, scheduled, clock, tz)("ghost", YearMonth(2026, 12)).first())
+    }
+
+    @Test
+    fun overviewAppliesTransactionPerformanceTags() = runTest {
+        val id = savedId(credit(start = 1, payment = 14))
+        SaveCardPolicyUseCase(cards, runner)(
+            id,
+            CardPerformancePolicy(
+                YearMonth(2026, 1),
+                PerformanceBasis.APPROVAL_DATE_CALENDAR_MONTH,
+                listOf(PerformanceTier(300_000, "구간1")),
+                setOf(ExclusionType.TAX),
+            ),
+        )
+        val credit = PaymentMethod.CreditCard(id)
+        val kept = expense(credit, 100_000, LocalDate(2026, 12, 3))
+        val excluded = expense(credit, 40_000, LocalDate(2026, 12, 4))
+        val tax = expense(credit, 30_000, LocalDate(2026, 12, 5))
+        listOf(kept, excluded, tax).forEach { transactions.insert(it) }
+        transactions.setPerformanceTag(excluded.id, PerformanceTag(PerformanceOverride.EXCLUDE))
+        transactions.setPerformanceTag(tax.id, PerformanceTag(exclusions = setOf(ExclusionType.TAX)))
+        val scheduled = ObserveScheduledPeriodUseCase(recurring, accounts)
+
+        val status = ObserveCardOverviewUseCase(cards, transactions, scheduled, clock, tz)().first().single()
+
+        assertEquals(100_000, status.performance.current.eligibleAmount)
     }
 }

@@ -38,9 +38,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.datetime.UtcDateMillis
 import io.github.chsssssss.moneybook.core.designsystem.component.NumberKeypad
 import io.github.chsssssss.moneybook.core.designsystem.component.fullDateLabel
+import io.github.chsssssss.moneybook.core.designsystem.component.label
 import io.github.chsssssss.moneybook.core.designsystem.theme.AmountTextStyles
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.AdjustmentDirection
+import io.github.chsssssss.moneybook.core.model.ExclusionType
+import io.github.chsssssss.moneybook.core.model.PerformanceOverride
 import io.github.chsssssss.moneybook.core.model.TransactionValidationError
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionFormField
@@ -87,7 +90,14 @@ import moneybook.shared.generated.resources.tx_missing_category
 import moneybook.shared.generated.resources.tx_missing_to_account
 import moneybook.shared.generated.resources.tx_no_accounts
 import moneybook.shared.generated.resources.tx_not_found
-import moneybook.shared.generated.resources.tx_paid_by_card
+import moneybook.shared.generated.resources.tx_card_chip
+import moneybook.shared.generated.resources.tx_payment_cards
+import moneybook.shared.generated.resources.tx_performance
+import moneybook.shared.generated.resources.tx_performance_auto
+import moneybook.shared.generated.resources.tx_performance_exclude
+import moneybook.shared.generated.resources.tx_performance_exclusions
+import moneybook.shared.generated.resources.tx_performance_exclusions_hint
+import moneybook.shared.generated.resources.tx_performance_include
 import moneybook.shared.generated.resources.tx_recent
 import moneybook.shared.generated.resources.tx_refund_action
 import moneybook.shared.generated.resources.tx_refund_original
@@ -180,12 +190,15 @@ private fun TransactionEditContent(
                 AccountChooser(
                     label = stringResource(accountLabel(state.type)),
                     state = state,
-                    selectedId = state.accountId,
-                    enabled = !state.paidByCard && !state.isReadOnly,
+                    selectedId = state.accountId.takeUnless { state.paidByCard },
+                    enabled = !state.isReadOnly,
                     error = (TransactionFormField.ACCOUNT in state.missing).thenRes(Res.string.tx_missing_account),
                     onSelect = { onEvent(TransactionEditUiEvent.AccountSelected(it)) },
                 )
-                if (state.paidByCard) Hint(stringResource(Res.string.tx_paid_by_card))
+                if (state.type == EntryType.EXPENSE && state.cards.isNotEmpty()) {
+                    CardChooser(state, onEvent)
+                }
+                if (state.paidByCard) PerformanceSection(state, onEvent)
             }
             if (state.type == EntryType.TRANSFER) {
                 AccountChooser(
@@ -365,6 +378,62 @@ private fun AccountChooser(
         error?.let { ErrorText(stringResource(it)) }
     }
 }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CardChooser(state: TransactionEditUiState, onEvent: (TransactionEditUiEvent) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.xs)) {
+        Hint(stringResource(Res.string.tx_payment_cards))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.sm)) {
+            state.cards.forEach { card ->
+                FilterChip(
+                    selected = card.id == state.cardId,
+                    onClick = { onEvent(TransactionEditUiEvent.CardSelected(card.id)) },
+                    label = { Text(stringResource(Res.string.tx_card_chip, card.name, stringResource(card.kind.label))) },
+                )
+            }
+        }
+    }
+}
+
+/** 카드 지출의 실적 인정 설정(명세 9.4). 제외 항목은 카드 정책이 그 항목을 제외할 때만 효과가 있다. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PerformanceSection(state: TransactionEditUiState, onEvent: (TransactionEditUiEvent) -> Unit) {
+    val spacing = MoneybookTheme.spacing
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+        SectionLabel(stringResource(Res.string.tx_performance))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+            PerformanceOverride.entries.forEach { override ->
+                FilterChip(
+                    selected = override == state.performanceOverride,
+                    onClick = { onEvent(TransactionEditUiEvent.OverrideSelected(override)) },
+                    label = { Text(stringResource(override.label)) },
+                )
+            }
+        }
+        if (state.performanceOverride == PerformanceOverride.AUTO) {
+            Hint(stringResource(Res.string.tx_performance_exclusions))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                ExclusionType.entries.forEach { type ->
+                    FilterChip(
+                        selected = type in state.exclusions,
+                        onClick = { onEvent(TransactionEditUiEvent.ExclusionToggled(type)) },
+                        label = { Text(stringResource(type.label)) },
+                    )
+                }
+            }
+            Hint(stringResource(Res.string.tx_performance_exclusions_hint))
+        }
+    }
+}
+
+private val PerformanceOverride.label: StringResource
+    get() = when (this) {
+        PerformanceOverride.AUTO -> Res.string.tx_performance_auto
+        PerformanceOverride.INCLUDE -> Res.string.tx_performance_include
+        PerformanceOverride.EXCLUDE -> Res.string.tx_performance_exclude
+    }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

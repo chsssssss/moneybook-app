@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.chsssssss.moneybook.core.util.AmountInput
 import io.github.chsssssss.moneybook.feature.card.domain.model.CardPerformancePolicy
-import io.github.chsssssss.moneybook.feature.card.domain.model.ExclusionType
+import io.github.chsssssss.moneybook.core.model.ExclusionType
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformanceBasis
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformancePeriod
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformancePolicyError

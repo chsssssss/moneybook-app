@@ -28,10 +28,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
-import io.github.chsssssss.moneybook.feature.card.domain.model.ExclusionType
+import io.github.chsssssss.moneybook.core.model.ExclusionType
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformanceBasis
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformancePolicyError
 import io.github.chsssssss.moneybook.feature.card.domain.model.RefundMonthRule
+import io.github.chsssssss.moneybook.core.designsystem.component.label
 import io.github.chsssssss.moneybook.feature.card.presentation.component.label
 import kotlinx.datetime.number
 import moneybook.shared.generated.resources.Res

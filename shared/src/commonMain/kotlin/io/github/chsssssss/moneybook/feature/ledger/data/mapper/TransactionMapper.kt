@@ -1,6 +1,9 @@
 package io.github.chsssssss.moneybook.feature.ledger.data.mapper
 
 import io.github.chsssssss.moneybook.core.model.AdjustmentDirection
+import io.github.chsssssss.moneybook.core.model.ExclusionType
+import io.github.chsssssss.moneybook.core.model.PerformanceOverride
+import io.github.chsssssss.moneybook.core.model.PerformanceTag
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.core.model.TransactionType
@@ -18,6 +21,16 @@ internal object PerformanceColumn {
     const val DEFAULT_OVERRIDE = "AUTO"
     const val NO_TAGS = ""
 }
+
+/** 실적 태그를 열 값으로. 제외 태그는 ExclusionType 이름을 쉼표로 잇는다. */
+fun PerformanceTag.toColumns(): Pair<String, String> =
+    override.name to exclusions.sortedBy { it.ordinal }.joinToString(",") { it.name }
+
+/** 열 값을 실적 태그로. 모르는 이름은 건너뛴다(이후 버전에서 추가된 값). */
+fun performanceTagOf(override: String, tags: String): PerformanceTag = PerformanceTag(
+    override = PerformanceOverride.entries.firstOrNull { it.name == override } ?: PerformanceOverride.AUTO,
+    exclusions = tags.split(",").mapNotNull { name -> ExclusionType.entries.firstOrNull { it.name == name } }.toSet(),
+)
 
 /** 저장된 행이 유형별 필수 필드를 갖추지 않았을 때. 앱이 쓴 데이터라면 생기지 않는다. */
 class CorruptTransactionException(id: String, reason: String) :

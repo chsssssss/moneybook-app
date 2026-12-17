@@ -2,6 +2,7 @@ package io.github.chsssssss.moneybook.feature.card.domain.usecase
 
 import io.github.chsssssss.moneybook.core.model.AssetEffect
 import io.github.chsssssss.moneybook.core.model.CardKind
+import io.github.chsssssss.moneybook.core.model.PerformanceTag
 import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.core.model.assetEffectsOf
 import io.github.chsssssss.moneybook.feature.card.domain.model.BillingStatement
@@ -67,10 +68,17 @@ internal object CardStatusAssembler {
     fun plannedFor(cardId: String, entries: List<PendingSchedule>): List<PendingSchedule> =
         entries.filter { (it.preview as? Transaction.Expense)?.payment?.cardIdOrNull() == cardId }
 
-    fun input(card: UserCard, settings: CardPerformanceSettings, cardTransactions: List<Transaction>, planned: List<PendingSchedule>) =
+    fun input(
+        card: UserCard,
+        settings: CardPerformanceSettings,
+        cardTransactions: List<Transaction>,
+        planned: List<PendingSchedule>,
+        tags: Map<String, PerformanceTag>,
+    ) =
         CardPerformanceInput(
             cardId = card.id,
             transactions = cardTransactions,
+            tags = tags,
             planned = planned.map { PlannedCardSpend(it.schedule.id, it.schedule.date, it.schedule.amount) },
             policies = settings.policies,
             adjustments = settings.adjustments.map { it.toEngine() },
@@ -81,9 +89,10 @@ internal object CardStatusAssembler {
         settings: CardPerformanceSettings,
         cardTransactions: List<Transaction>,
         planned: List<PendingSchedule>,
+        tags: Map<String, PerformanceTag>,
         today: LocalDate,
     ): CardStatus {
-        val input = input(card, settings, cardTransactions, planned)
+        val input = input(card, settings, cardTransactions, planned, tags)
         val isCredit = card.kind == CardKind.CREDIT
         val unpaid = if (isCredit) {
             cardTransactions.filter { it.date <= today }.sumOf { transaction ->
@@ -132,13 +141,15 @@ class ObserveCardOverviewUseCase(
             cards.observePerformanceSettings(),
             transactions.observeAll(),
             scheduled(window.start, window.endInclusive),
-        ) { cardList, settings, all, period ->
+            transactions.observePerformanceTags(),
+        ) { cardList, settings, all, period, tags ->
             cardList.map { card ->
                 CardStatusAssembler.status(
                     card = card,
                     settings = settings[card.id] ?: CardPerformanceSettings(),
                     cardTransactions = CardStatusAssembler.cardTransactions(card.id, all),
                     planned = CardStatusAssembler.plannedFor(card.id, period.entries),
+                    tags = tags,
                     today = today,
                 )
             }
@@ -164,13 +175,14 @@ class ObserveCardDetailUseCase(
             cards.observePerformanceSettings(),
             transactions.observeAll(),
             scheduled(window.start, end),
-        ) { cardList, settings, all, period ->
+            transactions.observePerformanceTags(),
+        ) { cardList, settings, all, period, tags ->
             val card = cardList.firstOrNull { it.id == cardId } ?: return@combine null
             val cardSettings = settings[card.id] ?: CardPerformanceSettings()
             val cardTransactions = CardStatusAssembler.cardTransactions(card.id, all)
             val planned = CardStatusAssembler.plannedFor(card.id, period.entries)
-            val status = CardStatusAssembler.status(card, cardSettings, cardTransactions, planned, today)
-            val input = CardStatusAssembler.input(card, cardSettings, cardTransactions, planned)
+            val status = CardStatusAssembler.status(card, cardSettings, cardTransactions, planned, tags, today)
+            val input = CardStatusAssembler.input(card, cardSettings, cardTransactions, planned, tags)
             CardDetail(
                 status = status,
                 selected = CardPerformanceEngine.calculate(input, PerformancePeriod(month)),

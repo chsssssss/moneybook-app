@@ -87,7 +87,14 @@
     <string name="tx_description">내용</string>
     <string name="tx_memo">메모</string>
     <string name="tx_no_accounts">먼저 자산 탭에서 계좌를 추가해 주세요</string>
-    <string name="tx_paid_by_card">카드로 결제한 거래라 결제수단은 바꿀 수 없어요</string>
+    <string name="tx_payment_cards">카드</string>
+    <string name="tx_card_chip">%1$s · %2$s</string>
+    <string name="tx_performance">카드 실적</string>
+    <string name="tx_performance_auto">카드 정책대로</string>
+    <string name="tx_performance_include">실적에 포함</string>
+    <string name="tx_performance_exclude">실적에서 제외</string>
+    <string name="tx_performance_exclusions">이 거래에 해당하는 항목</string>
+    <string name="tx_performance_exclusions_hint">카드 실적 정책이 제외하는 항목이면 실적에서 빠져요</string>
     <string name="tx_refund_original">원거래 %1$s · %2$s</string>
     <string name="tx_refundable">환불할 수 있는 금액 %1$s</string>
     <string name="tx_refund_action">환불 등록</string>

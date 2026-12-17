@@ -1,46 +1,12 @@
 package io.github.chsssssss.moneybook.feature.card.domain.model
 
+import io.github.chsssssss.moneybook.core.model.ExclusionType
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minus
 import kotlinx.datetime.number
 import kotlinx.datetime.plus
-
-/** 실적 제외 항목(명세 9.3). 어떤 항목을 제외할지는 카드 실적 정책이 정한다. */
-enum class ExclusionType {
-    GIFT_CARD,
-    PREPAID_CARD,
-    TAX,
-    UTILITY_BILL,
-    APARTMENT_FEE,
-    ANNUAL_FEE,
-    INTEREST_FREE_INSTALLMENT,
-    DISCOUNTED_TRANSACTION,
-    PUBLIC_TRANSPORT,
-}
-
-/** 거래별 실적 인정 설정(명세 9.4). */
-enum class PerformanceOverride {
-    /** 카드 실적 정책으로 판단한다. */
-    AUTO,
-
-    /** 사용자가 실적 포함으로 지정. 카드 지출에만 허용한다. */
-    INCLUDE,
-
-    /** 사용자가 실적 제외로 지정. */
-    EXCLUDE,
-}
-
-/** 거래(또는 예정 거래)에 붙은 실적 정보. 태그가 없으면 일반 지출로 본다. */
-data class PerformanceTag(
-    val override: PerformanceOverride = PerformanceOverride.AUTO,
-    val exclusions: Set<ExclusionType> = emptySet(),
-) {
-    companion object {
-        val None = PerformanceTag()
-    }
-}
 
 /** 실적을 어느 날짜로 어느 기간에 묶는지(ACCOUNTING_RULES 5.2). */
 enum class PerformanceBasis {

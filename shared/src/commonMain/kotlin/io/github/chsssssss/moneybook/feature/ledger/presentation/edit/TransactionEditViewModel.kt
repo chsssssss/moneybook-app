@@ -6,14 +6,19 @@ import io.github.chsssssss.moneybook.core.model.Account
 import io.github.chsssssss.moneybook.core.model.AdjustmentDirection
 import io.github.chsssssss.moneybook.core.model.Category
 import io.github.chsssssss.moneybook.core.model.CategoryType
+import io.github.chsssssss.moneybook.core.model.ExclusionType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
+import io.github.chsssssss.moneybook.core.model.PerformanceOverride
+import io.github.chsssssss.moneybook.core.model.PerformanceTag
 import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.core.model.TransactionValidationError
 import io.github.chsssssss.moneybook.core.util.AmountInput
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionForm
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionFormField
+import io.github.chsssssss.moneybook.feature.ledger.domain.repository.PaymentCard
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.DeleteTransactionResult
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.DeleteTransactionUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetPerformanceTagUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetRefundableAmountUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTransactionUseCase
@@ -73,8 +78,13 @@ data class TransactionEditUiState(
     /** 환불: 원거래 정보와 아직 환불할 수 있는 금액. */
     val refundOriginal: Transaction.Expense? = null,
     val refundableAmount: Long? = null,
-    /** 카드로 결제한 지출(Phase 5 전에는 생기지 않음). 결제수단을 바꿀 수 없다. */
-    val paidByCard: Boolean = false,
+    /** 지출의 결제 카드. null이면 [accountId]의 현금·계좌 결제. */
+    val cardId: String? = null,
+    /** 고를 수 있는 카드: 활성 카드 + 이 거래에 이미 연결된 비활성 카드(카드 정렬 순서). */
+    val cards: List<PaymentCard> = emptyList(),
+    /** 카드 지출의 실적 인정 설정(명세 9.4). 카드를 고른 경우에만 저장한다. */
+    val performanceOverride: PerformanceOverride = PerformanceOverride.AUTO,
+    val exclusions: Set<ExclusionType> = emptySet(),
     /** 잔액 보정 거래의 방향(보기 전용). */
     val adjustmentDirection: AdjustmentDirection? = null,
     val missing: Set<TransactionFormField> = emptySet(),
@@ -87,6 +97,8 @@ data class TransactionEditUiState(
     val amount: Long get() = AmountInput.parse(amountText) ?: 0L
     val canChangeType: Boolean get() = type in TAB_TYPES && !isEdit
     val isReadOnly: Boolean get() = type == EntryType.ADJUSTMENT
+    val paidByCard: Boolean get() = type == EntryType.EXPENSE && cardId != null
+    val performanceTag: PerformanceTag get() = PerformanceTag(performanceOverride, exclusions)
 
     companion object {
         /** 유형 탭에 보이는 유형. */
@@ -101,7 +113,11 @@ sealed interface TransactionEditUiEvent {
     data object AmountClicked : TransactionEditUiEvent
     data object KeypadDone : TransactionEditUiEvent
     data class DateSelected(val date: LocalDate) : TransactionEditUiEvent
+    /** 지출에서 계좌를 고르면 카드 결제가 풀린다. */
     data class AccountSelected(val accountId: String) : TransactionEditUiEvent
+    data class CardSelected(val cardId: String) : TransactionEditUiEvent
+    data class OverrideSelected(val override: PerformanceOverride) : TransactionEditUiEvent
+    data class ExclusionToggled(val type: ExclusionType) : TransactionEditUiEvent
     data class ToAccountSelected(val accountId: String) : TransactionEditUiEvent
     data class CategorySelected(val categoryId: String) : TransactionEditUiEvent
     data class DescriptionChanged(val value: String) : TransactionEditUiEvent
@@ -116,6 +132,7 @@ class TransactionEditViewModel(
     private val getToday: GetTodayUseCase,
     private val getTransaction: GetTransactionUseCase,
     private val getRefundableAmount: GetRefundableAmountUseCase,
+    private val getPerformanceTag: GetPerformanceTagUseCase,
     private val observeReferenceData: ObserveLedgerReferenceDataUseCase,
     private val submitTransaction: SubmitTransactionUseCase,
     private val deleteTransaction: DeleteTransactionUseCase,
@@ -129,6 +146,7 @@ class TransactionEditViewModel(
     /** 수정·복사 대상에 원래 연결된 계좌·카테고리(비활성이어도 목록에 남긴다). */
     private var linkedAccountIds: Set<String> = emptySet()
     private var linkedCategoryId: String? = null
+    private var linkedCardId: String? = null
 
     init {
         viewModelScope.launch {
@@ -152,6 +170,10 @@ class TransactionEditViewModel(
                 }
                 val isCopy = args.transactionId == null
                 var state = fill(_uiState.value, source)
+                if (state.cardId != null) {
+                    val tag = getPerformanceTag(source.id)
+                    state = state.copy(performanceOverride = tag.override, exclusions = tag.exclusions)
+                }
                 if (isCopy) state = state.copy(date = args.date ?: today)
                 if (source is Transaction.Refund) {
                     state = state.copy(
@@ -203,18 +225,21 @@ class TransactionEditViewModel(
         )
         return when (source) {
             is Transaction.Expense -> {
-                val accountId = when (val payment = source.payment) {
-                    is PaymentMethod.Account -> payment.accountId
-                    is PaymentMethod.CheckCard -> payment.accountId
-                    is PaymentMethod.CreditCard -> null
+                val payment = source.payment
+                val accountId = (payment as? PaymentMethod.Account)?.accountId
+                val cardId = when (payment) {
+                    is PaymentMethod.Account -> null
+                    is PaymentMethod.CheckCard -> payment.cardId
+                    is PaymentMethod.CreditCard -> payment.cardId
                 }
                 linkedAccountIds = setOfNotNull(accountId)
                 linkedCategoryId = source.categoryId
+                linkedCardId = cardId
                 base.copy(
                     type = EntryType.EXPENSE,
                     accountId = accountId,
+                    cardId = cardId,
                     categoryId = source.categoryId,
-                    paidByCard = source.payment !is PaymentMethod.Account,
                 )
             }
             is Transaction.Income -> {
@@ -255,8 +280,10 @@ class TransactionEditViewModel(
         } else {
             null
         }
+        val cards = data.cards.filter { it.isActive || it.id == linkedCardId }
         return state.copy(
             accounts = accounts,
+            cards = cards,
             categories = categories,
             recentCategoryIds = recentCategories.filter { id -> categories.any { it.id == id } },
             accountId = accountId,
@@ -274,7 +301,21 @@ class TransactionEditViewModel(
             TransactionEditUiEvent.KeypadDone -> _uiState.update { it.copy(keypadVisible = false) }
             is TransactionEditUiEvent.DateSelected -> _uiState.update { it.copy(date = event.date, errors = emptyList()) }
             is TransactionEditUiEvent.AccountSelected -> _uiState.update {
-                it.copy(accountId = event.accountId, missing = it.missing - TransactionFormField.ACCOUNT, errors = emptyList())
+                it.copy(
+                    accountId = event.accountId,
+                    cardId = null,
+                    missing = it.missing - TransactionFormField.ACCOUNT,
+                    errors = emptyList(),
+                )
+            }
+            is TransactionEditUiEvent.CardSelected -> _uiState.update {
+                if (it.type != EntryType.EXPENSE) it
+                else it.copy(cardId = event.cardId, missing = it.missing - TransactionFormField.ACCOUNT, errors = emptyList())
+            }
+            is TransactionEditUiEvent.OverrideSelected -> _uiState.update { it.copy(performanceOverride = event.override) }
+            is TransactionEditUiEvent.ExclusionToggled -> _uiState.update {
+                val exclusions = if (event.type in it.exclusions) it.exclusions - event.type else it.exclusions + event.type
+                it.copy(exclusions = exclusions)
             }
             is TransactionEditUiEvent.ToAccountSelected -> _uiState.update {
                 it.copy(toAccountId = event.accountId, missing = it.missing - TransactionFormField.TO_ACCOUNT, errors = emptyList())
@@ -298,7 +339,16 @@ class TransactionEditViewModel(
     private fun changeType(type: EntryType) {
         val state = _uiState.value
         if (!state.canChangeType || type !in TransactionEditUiState.TAB_TYPES || type == state.type) return
-        val next = state.copy(type = type, categoryId = null, toAccountId = null, missing = emptySet(), errors = emptyList())
+        val next = state.copy(
+            type = type,
+            categoryId = null,
+            toAccountId = null,
+            cardId = null,
+            performanceOverride = PerformanceOverride.AUTO,
+            exclusions = emptySet(),
+            missing = emptySet(),
+            errors = emptyList(),
+        )
         _uiState.value = reference?.let { applyReference(next, it) } ?: next
     }
 
@@ -307,7 +357,16 @@ class TransactionEditViewModel(
         if (state.isSaving || state.isLoading || state.isReadOnly) return
         val date = state.date ?: return
         val form = when (state.type) {
-            EntryType.EXPENSE -> TransactionForm.Expense(state.amount, date, state.accountId, state.categoryId, state.description, state.memo)
+            EntryType.EXPENSE -> TransactionForm.Expense(
+                amount = state.amount,
+                date = date,
+                accountId = state.accountId,
+                categoryId = state.categoryId,
+                description = state.description,
+                memo = state.memo,
+                cardId = state.cardId,
+                tag = if (state.cardId != null) state.performanceTag else PerformanceTag.None,
+            )
             EntryType.INCOME -> TransactionForm.Income(state.amount, date, state.accountId, state.categoryId, state.description, state.memo)
             EntryType.TRANSFER -> TransactionForm.Transfer(state.amount, date, state.accountId, state.toAccountId, state.description, state.memo)
             EntryType.REFUND -> {
