@@ -31,6 +31,8 @@ class FakeRecurringRepository : RecurringRepository, LinkedScheduleReleaser {
     override fun observeScheduledBetween(start: LocalDate, endInclusive: LocalDate): Flow<List<ScheduledTransaction>> =
         schedules.map { map -> map.values.filter { it.date in start..endInclusive }.sortedBy { it.date } }
     override suspend fun findScheduled(id: String): ScheduledTransaction? = schedules.value[id]
+    override fun observeLinkedScheduled(): Flow<List<ScheduledTransaction>> =
+        schedules.map { map -> map.values.filter { it.transactionId != null } }
     override suspend fun findScheduledByRule(ruleId: String): List<ScheduledTransaction> =
         schedules.value.values.filter { it.ruleId == ruleId }.sortedBy { it.occurrenceIndex }
     override suspend fun findScheduledByTransaction(transactionId: String): ScheduledTransaction? =

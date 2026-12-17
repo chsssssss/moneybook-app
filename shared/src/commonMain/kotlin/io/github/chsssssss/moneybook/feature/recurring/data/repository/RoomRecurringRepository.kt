@@ -34,6 +34,9 @@ class RoomRecurringRepository(
 
     override suspend fun findScheduled(id: String): ScheduledTransaction? = schedules.findById(id)?.toDomain()
 
+    override fun observeLinkedScheduled(): Flow<List<ScheduledTransaction>> =
+        schedules.observeLinked().map { list -> list.map { it.toDomain() } }
+
     override suspend fun findScheduledByRule(ruleId: String): List<ScheduledTransaction> =
         schedules.findByRule(ruleId).map { it.toDomain() }
 
