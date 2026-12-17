@@ -41,7 +41,13 @@ import io.github.chsssssss.moneybook.feature.catalog.data.repository.RoomCatalog
 import io.github.chsssssss.moneybook.feature.catalog.domain.repository.CatalogDecoder
 import io.github.chsssssss.moneybook.feature.catalog.domain.repository.CatalogRepository
 import io.github.chsssssss.moneybook.feature.card.data.repository.RoomCardRepository
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.RecurringSavingsPaymentRules
 import io.github.chsssssss.moneybook.feature.savings.data.repository.RoomSavingsRepository
+import io.github.chsssssss.moneybook.feature.savings.domain.repository.SavingsPaymentRules
+import io.github.chsssssss.moneybook.feature.savings.domain.usecase.CloseSavingsUseCase
+import io.github.chsssssss.moneybook.feature.savings.domain.usecase.GetSavingsProductUseCase
+import io.github.chsssssss.moneybook.feature.savings.domain.usecase.ObserveSavingsProductsUseCase
+import io.github.chsssssss.moneybook.feature.savings.domain.usecase.RegisterSavingsUseCase
 import io.github.chsssssss.moneybook.feature.savings.domain.repository.SavingsRepository
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.PaymentCardSource
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetPerformanceTagUseCase
@@ -237,6 +243,11 @@ val cardModule = module {
 
 val savingsModule = module {
     singleOf(::RoomSavingsRepository) bind SavingsRepository::class
+    factory<SavingsPaymentRules> { RecurringSavingsPaymentRules(get(), get(), get(), get()) }
+    factoryOf(::ObserveSavingsProductsUseCase)
+    factoryOf(::GetSavingsProductUseCase)
+    factoryOf(::RegisterSavingsUseCase)
+    factoryOf(::CloseSavingsUseCase)
 }
 
 val settingsModule = module {
