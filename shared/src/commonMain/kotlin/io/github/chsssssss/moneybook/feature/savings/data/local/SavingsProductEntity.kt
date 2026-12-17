@@ -15,7 +15,7 @@ import kotlin.time.Instant
  * 상품명은 계좌 이름을 쓴다. 잔액은 계좌의 확정 거래로 계산한다.
  *
  * - type: FIXED_DEPOSIT·INSTALLMENT_SAVINGS·FLEXIBLE_SAVINGS
- * - payment_day: 1~31, 월 납입이 없으면(월 납입액 0) null
+ * - payment_day: 1~28, 월 납입이 없으면(월 납입액 0) null
  * - interest_method: SIMPLE·MONTHLY_COMPOUND, tax_type: GENERAL·TAX_FREE, annual_rate_bp: 연이율(100bp = 1%)
  * - withdrawal_account_id: 납입 출금 계좌, maturity_account_id: 만기 입금 계좌
  * - recurring_rule_id: 납입 반복 이체 규칙(정기적금 등). 규칙은 삭제하지 않고 종료한다.
