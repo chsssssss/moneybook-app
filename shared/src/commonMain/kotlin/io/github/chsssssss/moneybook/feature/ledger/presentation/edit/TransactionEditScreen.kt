@@ -1,16 +1,22 @@
 package io.github.chsssssss.moneybook.feature.ledger.presentation.edit
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -18,7 +24,6 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -33,7 +38,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.datetime.UtcDateMillis
 import io.github.chsssssss.moneybook.core.designsystem.component.NumberKeypad
@@ -64,6 +76,7 @@ import moneybook.shared.generated.resources.tx_account_from
 import moneybook.shared.generated.resources.tx_account_income
 import moneybook.shared.generated.resources.tx_account_to
 import moneybook.shared.generated.resources.tx_amount
+import moneybook.shared.generated.resources.tx_card_chip
 import moneybook.shared.generated.resources.tx_category
 import moneybook.shared.generated.resources.tx_date
 import moneybook.shared.generated.resources.tx_delete_blocked_body
@@ -90,7 +103,6 @@ import moneybook.shared.generated.resources.tx_missing_category
 import moneybook.shared.generated.resources.tx_missing_to_account
 import moneybook.shared.generated.resources.tx_no_accounts
 import moneybook.shared.generated.resources.tx_not_found
-import moneybook.shared.generated.resources.tx_card_chip
 import moneybook.shared.generated.resources.tx_payment_cards
 import moneybook.shared.generated.resources.tx_performance
 import moneybook.shared.generated.resources.tx_performance_auto
@@ -220,6 +232,7 @@ private fun TransactionEditContent(
                 label = { Text(stringResource(Res.string.tx_description)) },
                 singleLine = true,
                 readOnly = state.isReadOnly,
+                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth().hideKeypadOnFocus(onEvent),
             )
             OutlinedTextField(
@@ -227,6 +240,7 @@ private fun TransactionEditContent(
                 onValueChange = { onEvent(TransactionEditUiEvent.MemoChanged(it)) },
                 label = { Text(stringResource(Res.string.tx_memo)) },
                 readOnly = state.isReadOnly,
+                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth().hideKeypadOnFocus(onEvent),
             )
 
@@ -236,8 +250,9 @@ private fun TransactionEditContent(
                 Button(
                     onClick = { onEvent(TransactionEditUiEvent.Save) },
                     enabled = !state.isSaving,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(Res.string.action_save)) }
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth().height(PRIMARY_BUTTON_HEIGHT),
+                ) { Text(stringResource(Res.string.action_save), style = MaterialTheme.typography.titleMedium) }
             }
 
             if (state.isEdit) {
@@ -302,18 +317,43 @@ private fun TransactionEditContent(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** 지출·수입·이체 탭. 연회색 바탕 위에 고른 탭만 흰 칸으로 띄운다. */
 @Composable
 private fun TypeTabs(state: TransactionEditUiState, onEvent: (TransactionEditUiEvent) -> Unit) {
+    val spacing = MoneybookTheme.spacing
     val types = if (state.type in TransactionEditUiState.TAB_TYPES) TransactionEditUiState.TAB_TYPES else listOf(state.type)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.sm)) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)
+            .padding(spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(spacing.xxs),
+    ) {
         types.forEach { type ->
-            FilterChip(
-                selected = state.type == type,
-                onClick = { onEvent(TransactionEditUiEvent.TypeSelected(type)) },
-                enabled = state.canChangeType || state.type == type,
-                label = { Text(stringResource(type.label)) },
-            )
+            val selected = state.type == type
+            val enabled = state.canChangeType || selected
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(TAB_HEIGHT)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(if (selected) MaterialTheme.colorScheme.surface else Color.Transparent)
+                    .selectable(selected = selected, enabled = enabled, role = Role.Tab) {
+                        onEvent(TransactionEditUiEvent.TypeSelected(type))
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(type.label),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold),
+                    color = when {
+                        !selected -> MaterialTheme.colorScheme.onSurfaceVariant
+                        type == EntryType.EXPENSE -> MoneybookTheme.moneyColors.expense
+                        type == EntryType.INCOME -> MoneybookTheme.moneyColors.income
+                        else -> MaterialTheme.colorScheme.onSurface
+                    },
+                )
+            }
         }
     }
 }
@@ -339,11 +379,12 @@ private fun AmountField(state: TransactionEditUiState, onEvent: (TransactionEdit
                 shown,
                 if (state.adjustmentDirection != null) MoneyFormatter.SignStyle.ALWAYS else MoneyFormatter.SignStyle.NEGATIVE_ONLY,
             ),
-            style = AmountTextStyles.large,
-            color = if (state.keypadVisible) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-        )
-        HorizontalDivider(
-            color = if (missing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant,
+            style = AmountTextStyles.large.copy(fontSize = AMOUNT_FONT_SIZE),
+            color = when {
+                missing -> MaterialTheme.colorScheme.error
+                state.keypadVisible -> MaterialTheme.colorScheme.primary
+                else -> MaterialTheme.colorScheme.onSurface
+            },
         )
         if (missing) ErrorText(stringResource(Res.string.tx_missing_amount))
     }
@@ -440,7 +481,7 @@ private val PerformanceOverride.label: StringResource
 private fun CategoryChooser(state: TransactionEditUiState, onEvent: (TransactionEditUiEvent) -> Unit) {
     val spacing = MoneybookTheme.spacing
     val recent = state.recentCategoryIds.mapNotNull { id -> state.categories.firstOrNull { it.id == id } }
-    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
         SectionLabel(stringResource(Res.string.tx_category))
         if (recent.isNotEmpty()) {
             Hint(stringResource(Res.string.tx_recent))
@@ -453,18 +494,61 @@ private fun CategoryChooser(state: TransactionEditUiState, onEvent: (Transaction
                     )
                 }
             }
-            HorizontalDivider(Modifier.padding(vertical = spacing.xs))
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.md),
+            maxItemsInEachRow = CATEGORY_COLUMNS,
+        ) {
             state.categories.forEach { category ->
-                FilterChip(
+                CategoryTile(
+                    name = category.name,
                     selected = category.id == state.categoryId,
                     onClick = { onEvent(TransactionEditUiEvent.CategorySelected(category.id)) },
-                    label = { Text(category.name) },
+                    modifier = Modifier.fillMaxWidth(1f / CATEGORY_COLUMNS),
                 )
             }
         }
         if (TransactionFormField.CATEGORY in state.missing) ErrorText(stringResource(Res.string.tx_missing_category))
+    }
+}
+
+/** 카테고리 한 칸: 첫 글자를 담은 둥근 네모 + 이름. 고르면 연한 포인트 색과 테두리. */
+@Composable
+private fun CategoryTile(name: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val spacing = MoneybookTheme.spacing
+    val shape = MaterialTheme.shapes.medium
+    Column(
+        modifier
+            .clip(shape)
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
+            .padding(vertical = spacing.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+        Box(
+            Modifier
+                .size(CATEGORY_ICON_SIZE)
+                .background(
+                    if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                    shape,
+                )
+                .then(if (selected) Modifier.border(SELECTED_BORDER, MaterialTheme.colorScheme.primary, shape) else Modifier),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                name.take(1),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Text(
+            name,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
+            color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -499,7 +583,7 @@ private fun LabeledRow(label: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = modifier)
+    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
 }
 
 @Composable
@@ -559,3 +643,10 @@ private fun TransactionValidationError.message(): String = when (this) {
         stringResource(Res.string.tx_error_below_refunds, MoneyFormatter.format(refundedAmount))
     TransactionValidationError.ChangeBlockedByRefunds -> stringResource(Res.string.tx_error_blocked_by_refunds)
 }
+
+private val TAB_HEIGHT = 40.dp
+private val AMOUNT_FONT_SIZE = 32.sp
+private val CATEGORY_ICON_SIZE = 48.dp
+private val SELECTED_BORDER = 2.dp
+private val PRIMARY_BUTTON_HEIGHT = 56.dp
+private const val CATEGORY_COLUMNS = 4
