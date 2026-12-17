@@ -1,5 +1,8 @@
 package io.github.chsssssss.moneybook.feature.recurring.domain.usecase
 
+import io.github.chsssssss.moneybook.core.model.CardRef
+import io.github.chsssssss.moneybook.feature.ledger.domain.repository.PaymentCardSource
+import kotlinx.coroutines.flow.first
 import io.github.chsssssss.moneybook.core.model.TransactionValidationContext
 import io.github.chsssssss.moneybook.core.model.TransactionValidationError
 import io.github.chsssssss.moneybook.core.model.TransactionValidationResult
@@ -38,6 +41,10 @@ sealed interface ScheduleChangeResult {
 /** 따라잡기 결과. [autoConfirmFailed]는 검증 실패(비활성 계좌 등)로 PENDING에 남은 자동 확정 대상 수. */
 data class CatchUpResult(val created: Int, val autoConfirmed: Int, val autoConfirmFailed: Int)
 
+/** 결제 카드 목록을 검증용 참조로 바꾼다(비활성 카드 포함). */
+internal suspend fun PaymentCardSource.cardRefs(): Map<String, CardRef> =
+    observeCards().first().associate { it.id to CardRef(it.id, it.kind, it.isActive) }
+
 /**
  * 회차 1건을 확정한다: 거래 생성 + 회차 CONFIRMED + 거래 ID 연결.
  * 호출하는 쪽이 하나의 DB 트랜잭션 안에서 부른다(원자성).
@@ -49,6 +56,7 @@ internal class ScheduleConfirmer(
     private val categories: CategoryRepository,
     private val ids: IdGenerator,
     private val clock: Clock,
+    private val cards: PaymentCardSource,
 ) {
     suspend fun confirm(
         schedule: ScheduledTransaction,
@@ -62,6 +70,7 @@ internal class ScheduleConfirmer(
         val context = TransactionValidationContext(
             accounts = accounts.getAccounts().associateBy { it.id },
             categories = categories.getCategories().associateBy { it.id },
+            cards = cards.cardRefs(),
         )
         return when (val result = TransactionValidator.validate(transaction, context)) {
             is TransactionValidationResult.Invalid -> ConfirmScheduledResult.Invalid(result.errors)
@@ -88,8 +97,9 @@ class ConfirmScheduledUseCase(
     private val runner: TransactionRunner,
     ids: IdGenerator,
     clock: Clock,
+    cards: PaymentCardSource = PaymentCardSource.None,
 ) {
-    private val confirmer = ScheduleConfirmer(recurring, transactions, accounts, categories, ids, clock)
+    private val confirmer = ScheduleConfirmer(recurring, transactions, accounts, categories, ids, clock, cards)
 
     suspend operator fun invoke(scheduleId: String, amount: Long? = null, date: LocalDate? = null): ConfirmScheduledResult =
         runner.inTransaction {
@@ -144,8 +154,9 @@ class CatchUpSchedulesUseCase(
     private val ids: IdGenerator,
     private val clock: Clock,
     private val timeZone: TimeZone,
+    cards: PaymentCardSource = PaymentCardSource.None,
 ) {
-    private val confirmer = ScheduleConfirmer(recurring, transactions, accounts, categories, ids, clock)
+    private val confirmer = ScheduleConfirmer(recurring, transactions, accounts, categories, ids, clock, cards)
 
     suspend operator fun invoke(): CatchUpResult {
         val today = clock.todayIn(timeZone)

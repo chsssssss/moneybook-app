@@ -49,6 +49,7 @@ import io.github.chsssssss.moneybook.feature.recurring.domain.model.RuleStatus
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.RecurringRuleError
 import io.github.chsssssss.moneybook.feature.recurring.presentation.component.label
 import kotlinx.datetime.LocalDate
+import io.github.chsssssss.moneybook.core.designsystem.component.label
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.action_cancel
 import moneybook.shared.generated.resources.action_ok
@@ -103,7 +104,9 @@ import moneybook.shared.generated.resources.tx_missing_account
 import moneybook.shared.generated.resources.tx_missing_amount
 import moneybook.shared.generated.resources.tx_missing_category
 import moneybook.shared.generated.resources.tx_missing_to_account
+import moneybook.shared.generated.resources.tx_card_chip
 import moneybook.shared.generated.resources.tx_no_accounts
+import moneybook.shared.generated.resources.tx_payment_cards
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -206,6 +209,16 @@ private fun RecurringEditContent(
             enabled = enabled,
             error = (RecurringField.ACCOUNT in state.missing).then(Res.string.tx_missing_account),
         ) { onEvent(RecurringEditUiEvent.AccountSelected(it)) }
+        if (state.cards.isNotEmpty()) {
+            // 지출은 카드로도 결제할 수 있다. 카드를 고르면 계좌 선택은 풀린다.
+            Hint(stringResource(Res.string.tx_payment_cards))
+            ChipRow(
+                state.cards,
+                state.cards.firstOrNull { it.id == state.cardId },
+                { stringResource(Res.string.tx_card_chip, it.name, stringResource(it.kind.label)) },
+                enabled,
+            ) { onEvent(RecurringEditUiEvent.CardSelected(it.id)) }
+        }
         if (state.type == RecurringType.TRANSFER) {
             AccountChooser(
                 label = stringResource(Res.string.tx_account_to),
@@ -465,7 +478,7 @@ private fun RecurringRuleError.message(): String = when (this) {
         is TransactionValidationError.CategoryInactive,
         is TransactionValidationError.CategoryTypeMismatch,
         -> stringResource(Res.string.tx_error_category)
-        // 정기 거래 대상에는 생기지 않는 오류(환불·카드). 카드는 Phase 5에서 다룬다.
+        // 카드 오류(없음·비활성·종류 불일치). 환불 관련 오류는 정기 거래에 생기지 않는다.
         else -> stringResource(Res.string.tx_error_card)
     }
 }

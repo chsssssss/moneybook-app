@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.recurring.domain.usecase
 
+import io.github.chsssssss.moneybook.feature.ledger.domain.repository.PaymentCardSource
 import io.github.chsssssss.moneybook.core.model.TransactionValidationContext
 import io.github.chsssssss.moneybook.core.model.TransactionValidationError
 import io.github.chsssssss.moneybook.core.model.TransactionValidationResult
@@ -83,6 +84,7 @@ class SaveRecurringRuleUseCase(
     private val ids: IdGenerator,
     private val clock: Clock,
     private val timeZone: TimeZone,
+    private val cards: PaymentCardSource = PaymentCardSource.None,
 ) {
     suspend operator fun invoke(ruleId: String?, input: RecurringRuleInput): SaveRecurringRuleResult = runner.inTransaction {
         val existing = ruleId?.let { recurring.findRule(it) ?: return@inTransaction SaveRecurringRuleResult.NotFound }
@@ -179,6 +181,7 @@ class SaveRecurringRuleUseCase(
         val context = TransactionValidationContext(
             accounts = accounts.getAccounts().associateBy { it.id },
             categories = categories.getCategories().associateBy { it.id },
+            cards = cards.cardRefs(),
         )
         val result = TransactionValidator.validate(sample, context)
         if (result is TransactionValidationResult.Invalid) errors += result.errors.map { RecurringRuleError.Target(it) }

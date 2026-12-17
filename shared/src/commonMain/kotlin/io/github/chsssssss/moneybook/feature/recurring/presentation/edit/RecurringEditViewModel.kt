@@ -3,10 +3,12 @@ package io.github.chsssssss.moneybook.feature.recurring.presentation.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.chsssssss.moneybook.core.model.Account
+import io.github.chsssssss.moneybook.core.model.CardKind
 import io.github.chsssssss.moneybook.core.model.Category
 import io.github.chsssssss.moneybook.core.model.CategoryType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.core.util.AmountInput
+import io.github.chsssssss.moneybook.feature.ledger.domain.repository.PaymentCard
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurrenceFrequency
@@ -33,7 +35,7 @@ import kotlinx.datetime.LocalDate
 /** 등록(ruleId = null)·수정 화면 인자. */
 data class RecurringEditArgs(val ruleId: String?)
 
-/** 확정 시 만드는 거래 유형. 카드 결제수단은 Phase 5까지 숨긴다. */
+/** 확정 시 만드는 거래 유형. 지출은 계좌 또는 카드(체크·신용)로 결제한다. */
 enum class RecurringType { EXPENSE, INCOME, TRANSFER }
 
 enum class RecurringField { AMOUNT, ACCOUNT, TO_ACCOUNT, CATEGORY }
@@ -48,6 +50,8 @@ data class RecurringEditUiState(
     val amountText: String = "",
     val isVariableAmount: Boolean = false,
     val accountId: String? = null,
+    /** 지출을 카드로 결제하면 그 카드 ID. 이때 [accountId]는 비운다. */
+    val cardId: String? = null,
     val toAccountId: String? = null,
     val categoryId: String? = null,
     val frequency: RecurrenceFrequency = RecurrenceFrequency.MONTHLY,
@@ -61,6 +65,7 @@ data class RecurringEditUiState(
     val status: RuleStatus? = null,
     val allAccounts: List<Account> = emptyList(),
     val allCategories: List<Category> = emptyList(),
+    val allCards: List<PaymentCard> = emptyList(),
     /** 수정 전 일정(주기·간격·시작일). 바뀌면 저장 시 규칙이 나뉜다(C8). */
     val originalSchedule: Triple<RecurrenceFrequency, Int, LocalDate>? = null,
     val missing: Set<RecurringField> = emptySet(),
@@ -76,6 +81,10 @@ data class RecurringEditUiState(
     /** 선택할 수 있는 계좌: 활성 계좌 + 이미 고른 비활성 계좌. */
     val accounts: List<Account>
         get() = allAccounts.filter { it.isActive || it.id == accountId || it.id == toAccountId }
+
+    /** 선택할 수 있는 카드: 지출일 때만, 활성 카드 + 이미 고른 비활성 카드. */
+    val cards: List<PaymentCard>
+        get() = if (type == RecurringType.EXPENSE) allCards.filter { it.isActive || it.id == cardId } else emptyList()
 
     val categories: List<Category>
         get() {
@@ -112,6 +121,7 @@ sealed interface RecurringEditUiEvent {
     data class AmountChanged(val value: String) : RecurringEditUiEvent
     data class VariableAmountChanged(val value: Boolean) : RecurringEditUiEvent
     data class AccountSelected(val id: String) : RecurringEditUiEvent
+    data class CardSelected(val id: String) : RecurringEditUiEvent
     data class ToAccountSelected(val id: String) : RecurringEditUiEvent
     data class CategorySelected(val id: String) : RecurringEditUiEvent
     data class FrequencySelected(val frequency: RecurrenceFrequency) : RecurringEditUiEvent
@@ -147,7 +157,12 @@ class RecurringEditViewModel(
             val reference = observeReferenceData().first()
             val rule = args.ruleId?.let { getRule(it) }
             _uiState.update { state ->
-                val withData = state.copy(isLoading = false, allAccounts = reference.accounts, allCategories = reference.categories)
+                val withData = state.copy(
+                    isLoading = false,
+                    allAccounts = reference.accounts,
+                    allCategories = reference.categories,
+                    allCards = reference.cards,
+                )
                 when {
                     args.ruleId != null && rule == null -> withData.copy(notFound = true)
                     rule != null -> withData.fill(rule)
@@ -169,6 +184,8 @@ class RecurringEditViewModel(
                     kind = RecurringEditUiState.kindsOf(event.type).first(),
                     categoryId = null,
                     toAccountId = null,
+                    cardId = null,
+                    accountId = it.accountId ?: it.accounts.firstOrNull { account -> account.isActive }?.id,
                     missing = emptySet(),
                     errors = emptyList(),
                 )
@@ -182,7 +199,10 @@ class RecurringEditViewModel(
                 it.copy(isVariableAmount = event.value, autoConfirm = it.autoConfirm && !event.value)
             }
             is RecurringEditUiEvent.AccountSelected -> _uiState.update {
-                it.copy(accountId = event.id, missing = it.missing - RecurringField.ACCOUNT, errors = emptyList())
+                it.copy(accountId = event.id, cardId = null, missing = it.missing - RecurringField.ACCOUNT, errors = emptyList())
+            }
+            is RecurringEditUiEvent.CardSelected -> _uiState.update {
+                it.copy(cardId = event.id, accountId = null, missing = it.missing - RecurringField.ACCOUNT, errors = emptyList())
             }
             is RecurringEditUiEvent.ToAccountSelected -> _uiState.update {
                 it.copy(toAccountId = event.id, missing = it.missing - RecurringField.TO_ACCOUNT, errors = emptyList())
@@ -217,7 +237,8 @@ class RecurringEditViewModel(
         val amount = AmountInput.parse(state.amountText)?.takeIf { it > 0 }
         val missing = buildSet {
             if (amount == null) add(RecurringField.AMOUNT)
-            if (state.accountId == null) add(RecurringField.ACCOUNT)
+            val card = state.cardId?.takeIf { state.type == RecurringType.EXPENSE }
+            if (state.accountId == null && card == null) add(RecurringField.ACCOUNT)
             if (state.type == RecurringType.TRANSFER && state.toAccountId == null) add(RecurringField.TO_ACCOUNT)
             if (state.needsCategory && state.categoryId == null) add(RecurringField.CATEGORY)
         }
@@ -226,11 +247,10 @@ class RecurringEditViewModel(
             _uiState.update { it.copy(missing = missing) }
             return
         }
-        val accountId = requireNotNull(state.accountId)
         val target = when (state.type) {
-            RecurringType.EXPENSE -> RecurringTarget.Expense(PaymentMethod.Account(accountId), requireNotNull(state.categoryId))
-            RecurringType.INCOME -> RecurringTarget.Income(accountId, requireNotNull(state.categoryId))
-            RecurringType.TRANSFER -> RecurringTarget.Transfer(accountId, requireNotNull(state.toAccountId))
+            RecurringType.EXPENSE -> RecurringTarget.Expense(state.payment(), requireNotNull(state.categoryId))
+            RecurringType.INCOME -> RecurringTarget.Income(requireNotNull(state.accountId), requireNotNull(state.categoryId))
+            RecurringType.TRANSFER -> RecurringTarget.Transfer(requireNotNull(state.accountId), requireNotNull(state.toAccountId))
         }
         val input = RecurringRuleInput(
             name = state.name,
@@ -254,6 +274,19 @@ class RecurringEditViewModel(
                 is SaveRecurringRuleResult.Invalid -> _uiState.update { it.copy(isSaving = false, errors = result.errors) }
                 SaveRecurringRuleResult.NotFound -> _uiState.update { it.copy(isSaving = false, notFound = true) }
             }
+        }
+    }
+
+    /**
+     * 지출 결제수단. 체크카드는 지금 연결된 계좌를 규칙에 함께 저장한다(C6 스냅샷). 연결 계좌가 없는 카드는
+     * 빈 계좌 ID로 보내 저장 검증에서 계좌 오류로 알린다.
+     */
+    private fun RecurringEditUiState.payment(): PaymentMethod {
+        val card = cardId?.let { id -> allCards.firstOrNull { it.id == id } }
+        return when {
+            card == null -> PaymentMethod.Account(requireNotNull(accountId))
+            card.kind == CardKind.CREDIT -> PaymentMethod.CreditCard(card.id)
+            else -> PaymentMethod.CheckCard(card.id, card.linkedAccountId.orEmpty())
         }
     }
 
@@ -288,6 +321,11 @@ class RecurringEditViewModel(
             is RecurringTarget.Expense -> base.copy(
                 type = RecurringType.EXPENSE,
                 accountId = (target.payment as? PaymentMethod.Account)?.accountId,
+                cardId = when (val payment = target.payment) {
+                    is PaymentMethod.Account -> null
+                    is PaymentMethod.CheckCard -> payment.cardId
+                    is PaymentMethod.CreditCard -> payment.cardId
+                },
                 categoryId = target.categoryId,
             )
             is RecurringTarget.Income -> base.copy(type = RecurringType.INCOME, accountId = target.accountId, categoryId = target.categoryId)
