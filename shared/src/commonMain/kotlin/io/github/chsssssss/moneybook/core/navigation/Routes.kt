@@ -53,6 +53,14 @@ data object CategoryManageRoute : Route
 @Serializable
 data class AccountEditRoute(val accountId: String? = null) : Route
 
+/** 카드 상세. */
+@Serializable
+data class CardDetailRoute(val cardId: String) : Route
+
+/** 카드 실적 정책 입력. */
+@Serializable
+data class CardPolicyRoute(val cardId: String) : Route
+
 /** 카드 등록(cardId = null)·수정. */
 @Serializable
 data class CardEditRoute(val cardId: String? = null) : Route
@@ -84,6 +92,8 @@ val navSavedStateConfiguration = SavedStateConfiguration {
             subclass(TransactionEditRoute::class, TransactionEditRoute.serializer())
             subclass(RecurringEditRoute::class, RecurringEditRoute.serializer())
             subclass(CardEditRoute::class, CardEditRoute.serializer())
+            subclass(CardDetailRoute::class, CardDetailRoute.serializer())
+            subclass(CardPolicyRoute::class, CardPolicyRoute.serializer())
         }
     }
 }

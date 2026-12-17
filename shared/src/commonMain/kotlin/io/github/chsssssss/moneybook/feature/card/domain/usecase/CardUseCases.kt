@@ -12,6 +12,7 @@ import io.github.chsssssss.moneybook.feature.card.domain.model.PerformancePolicy
 import io.github.chsssssss.moneybook.feature.card.domain.model.UserCard
 import io.github.chsssssss.moneybook.feature.card.domain.repository.CardRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.YearMonth
 import kotlin.time.Clock
@@ -133,6 +134,12 @@ class SaveCardUseCase(
 
 class GetCardUseCase(private val cards: CardRepository) {
     suspend operator fun invoke(id: String): UserCard? = cards.findById(id)
+}
+
+/** 카드의 실적 정책 버전(적용 시작 달 오름차순). 없으면 빈 목록. */
+class GetCardPoliciesUseCase(private val cards: CardRepository) {
+    suspend operator fun invoke(cardId: String): List<CardPerformancePolicy> =
+        cards.observePerformanceSettings().first()[cardId]?.policies.orEmpty()
 }
 
 /** 카드 등록 화면의 계좌 목록(비활성 포함, 정렬 순서). 비활성 계좌를 보여 줄지는 화면이 정한다. */
