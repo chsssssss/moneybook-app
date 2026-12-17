@@ -2,6 +2,7 @@ package io.github.chsssssss.moneybook.feature.card.data
 
 import io.github.chsssssss.moneybook.core.database.AppDatabase
 import io.github.chsssssss.moneybook.core.model.AccountType
+import io.github.chsssssss.moneybook.core.model.CategoryType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.feature.asset.data.mapper.toEntity
 import io.github.chsssssss.moneybook.feature.card.data.local.CardPerformanceAdjustmentEntity
@@ -11,6 +12,7 @@ import io.github.chsssssss.moneybook.feature.card.data.local.UserCardEntity
 import io.github.chsssssss.moneybook.feature.ledger.data.mapper.toEntity
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.T0
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.account
+import io.github.chsssssss.moneybook.testing.LedgerFixtures.category
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.expense
 import io.github.chsssssss.moneybook.testing.createTestDatabase
 import kotlin.test.AfterTest
@@ -54,6 +56,7 @@ class CardDaoTest {
     fun setUp() = runTest {
         db = createTestDatabase()
         db.accountDao().insert(account("bank", AccountType.BANK).toEntity())
+        db.categoryDao().insert(category("food", CategoryType.EXPENSE).toEntity())
         db.userCardDao().insert(card("sample-card", sortOrder = 0))
     }
 
