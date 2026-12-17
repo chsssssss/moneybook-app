@@ -50,7 +50,7 @@ sealed interface SavingsTermsError {
  * 사용자가 입력한 예적금 조건(명세 5.4). 금리·세금은 사용자가 넣은 값만 쓴다.
  *
  * - [initialAmount]: 가입일([startDate])에 넣는 금액. 정기예금은 1원 이상.
- * - [monthlyAmount]: 매달 [paymentDay]일(없는 달은 말일)에 넣는 금액. 정기적금은 1원 이상, 정기예금은 0.
+ * - [monthlyAmount]: 매달 [paymentDay]일(1~28)에 넣는 금액. 정기적금은 1원 이상, 정기예금은 0.
  * - 월 납입은 가입일 다음 날부터 만기일 전날 사이에만 생긴다(가입일 입금은 [initialAmount]).
  * - [annualRateBp]: 연이율, basis point(100bp = 1%).
  */

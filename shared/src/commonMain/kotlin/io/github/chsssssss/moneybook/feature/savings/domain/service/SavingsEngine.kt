@@ -32,8 +32,12 @@ object SavingsEngine {
     /** 기간 상한 50년. */
     const val MAX_TERM_MONTHS = 600
 
+    /**
+     * 납입일 1~28. 월 납입은 반복 이체 규칙(시작일의 일자를 매달 따름)으로 만들기 때문에, 모든 달에 있는 날만 받는다.
+     * 29~31일을 받으면 첫 납입 달이 짧을 때 규칙의 기준일이 말일로 바뀌어 이후 납입일이 어긋난다. 카드 이용기간 시작일과 같은 제한.
+     */
     const val MIN_PAYMENT_DAY = 1
-    const val MAX_PAYMENT_DAY = 31
+    const val MAX_PAYMENT_DAY = 28
 
     /** 입력 검증. 문제가 없으면 null. 오류가 여럿이면 [SavingsTermsError]에 적힌 순서로 첫 번째만 돌려준다. */
     fun validate(terms: SavingsTerms): SavingsTermsError? = with(terms) {
@@ -57,7 +61,7 @@ object SavingsEngine {
      *
      * - 가입일 입금: [SavingsTerms.initialAmount] > 0이면 가입일에 index 0으로 들어간다.
      * - 월 납입: [SavingsTerms.monthlyAmount] > 0이면 가입일 다음 날 ~ 만기일 전날 사이의
-     *   매달 납입일(없는 달은 말일)마다 들어간다.
+     *   매달 납입일(1~28)마다 들어간다.
      *
      * 예: 1/5 가입, 가입 금액 = 월 50만 원, 납입일 5일, 다음 해 1/5 만기 → 1/5(가입) + 2/5…12/5 = 12회.
      *
@@ -70,7 +74,7 @@ object SavingsEngine {
         if (terms.monthlyAmount > 0) {
             var key = monthKey(terms.startDate)
             while (true) {
-                val date = clampedDate(key, terms.paymentDay)
+                val date = clampedDate(key, terms.paymentDay) // 1~28이라 보정되지 않는다.
                 if (date >= terms.maturityDate) break
                 if (date > terms.startDate) result += SavingsDeposit(result.size, date, terms.monthlyAmount)
                 key++
