@@ -28,6 +28,11 @@ import io.github.chsssssss.moneybook.feature.card.domain.usecase.DeletePerforman
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.GetCardUseCase
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.ObserveCardAccountsUseCase
 import io.github.chsssssss.moneybook.feature.card.presentation.CardViewModel
+import io.github.chsssssss.moneybook.feature.card.presentation.detail.CardDetailArgs
+import io.github.chsssssss.moneybook.feature.card.presentation.detail.CardDetailViewModel
+import io.github.chsssssss.moneybook.feature.card.presentation.policy.CardPolicyArgs
+import io.github.chsssssss.moneybook.feature.card.presentation.policy.CardPolicyViewModel
+import io.github.chsssssss.moneybook.feature.card.domain.usecase.GetCardPoliciesUseCase
 import io.github.chsssssss.moneybook.feature.card.presentation.edit.CardEditArgs
 import io.github.chsssssss.moneybook.feature.card.presentation.edit.CardEditViewModel
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.ObserveCardDetailUseCase
@@ -183,6 +188,9 @@ val cardModule = module {
     factoryOf(::ObserveCardAccountsUseCase)
     viewModelOf(::CardViewModel)
     viewModel { (args: CardEditArgs) -> CardEditViewModel(args, get(), get(), get(), get()) }
+    factoryOf(::GetCardPoliciesUseCase)
+    viewModel { (args: CardDetailArgs) -> CardDetailViewModel(args, get(), get(), get(), get()) }
+    viewModel { (args: CardPolicyArgs) -> CardPolicyViewModel(args, get(), get(), get()) }
 }
 
 val settingsModule = module {
