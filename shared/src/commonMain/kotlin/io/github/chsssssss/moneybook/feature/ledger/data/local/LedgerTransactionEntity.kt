@@ -6,6 +6,7 @@ import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
 import io.github.chsssssss.moneybook.feature.asset.data.local.AccountEntity
+import io.github.chsssssss.moneybook.feature.card.data.local.UserCardEntity
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
 
@@ -21,7 +22,8 @@ import kotlin.time.Instant
  * | CARD_PAYMENT | 출금 | | 신용카드 | | | | |
  * | BALANCE_ADJUSTMENT | 대상 | | | | | | O |
  *
- * - card_id의 FK는 카드 테이블이 생기는 Phase 5 마이그레이션에서 추가한다.
+ * - card_id → user_card FK는 v4(Phase 5)에서 추가했다.
+ * - performance_override(AUTO/INCLUDE/EXCLUDE)·exclusion_tags(ExclusionType 이름 쉼표 목록)는 카드 실적용(v4).
  * - 계좌·카테고리·원거래 FK는 RESTRICT: 참조되는 행은 삭제할 수 없다.
  */
 @Entity(
@@ -49,6 +51,12 @@ import kotlin.time.Instant
             entity = LedgerTransactionEntity::class,
             parentColumns = ["id"],
             childColumns = ["original_transaction_id"],
+            onDelete = ForeignKey.RESTRICT,
+        ),
+        ForeignKey(
+            entity = UserCardEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["card_id"],
             onDelete = ForeignKey.RESTRICT,
         ),
     ],
@@ -93,4 +101,8 @@ data class LedgerTransactionEntity(
     val createdAt: Instant,
     @ColumnInfo(name = "updated_at")
     val updatedAt: Instant,
+    @ColumnInfo(name = "performance_override")
+    val performanceOverride: String,
+    @ColumnInfo(name = "exclusion_tags")
+    val exclusionTags: String,
 )

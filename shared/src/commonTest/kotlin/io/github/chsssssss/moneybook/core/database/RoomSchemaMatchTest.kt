@@ -12,6 +12,9 @@ import kotlinx.coroutines.test.runTest
 /**
  * v1에서 모든 마이그레이션을 거친 스키마가 Room이 새로 만든 스키마(엔티티 = `shared/schemas/` 최신 JSON)와
  * 같은지 확인한다. 테이블·인덱스의 SQL을 이름별로 비교한다(Android 호스트·iOS 공통).
+ *
+ * 테이블을 새로 만들어 이름을 바꾸면(v4) SQLite가 저장된 SQL의 테이블 이름을 큰따옴표로 바꿔 적는다.
+ * 의미는 같으므로 `CREATE TABLE "x"`는 `CREATE TABLE `x``로 맞춰 비교한다.
  */
 class RoomSchemaMatchTest {
     private val schemaQuery =
@@ -20,8 +23,12 @@ class RoomSchemaMatchTest {
 
     private fun schemaOf(connection: SQLiteConnection): Map<String, String> =
         connection.prepare(schemaQuery).use { statement ->
-            buildMap { while (statement.step()) put(statement.getText(0), statement.getText(1)) }
+            buildMap { while (statement.step()) put(statement.getText(0), normalized(statement.getText(1))) }
         }
+
+    private fun normalized(sql: String): String = renamedTable.replace(sql) { "CREATE TABLE `${it.groupValues[1]}`" }
+
+    private val renamedTable = Regex("^CREATE TABLE \"([^\"]+)\"")
 
     @Test
     fun migratedSchemaMatchesFreshRoomSchema() = runTest {
