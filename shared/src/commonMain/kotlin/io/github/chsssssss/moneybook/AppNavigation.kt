@@ -35,6 +35,7 @@ import io.github.chsssssss.moneybook.core.navigation.CardDetailRoute
 import io.github.chsssssss.moneybook.core.navigation.CardEditRoute
 import io.github.chsssssss.moneybook.core.navigation.CardPolicyRoute
 import io.github.chsssssss.moneybook.core.navigation.CardRoute
+import io.github.chsssssss.moneybook.core.navigation.CatalogSearchRoute
 import io.github.chsssssss.moneybook.core.navigation.CategoryManageRoute
 import io.github.chsssssss.moneybook.core.navigation.LedgerRoute
 import io.github.chsssssss.moneybook.core.navigation.RecurringRoute
@@ -53,6 +54,7 @@ import io.github.chsssssss.moneybook.feature.card.presentation.CardScreen
 import io.github.chsssssss.moneybook.feature.card.presentation.detail.CardDetailScreen
 import io.github.chsssssss.moneybook.feature.card.presentation.edit.CardEditScreen
 import io.github.chsssssss.moneybook.feature.card.presentation.policy.CardPolicyScreen
+import io.github.chsssssss.moneybook.feature.catalog.presentation.CatalogSearchScreen
 import io.github.chsssssss.moneybook.feature.ledger.presentation.LedgerScreen
 import io.github.chsssssss.moneybook.feature.ledger.presentation.category.CategoryManageScreen
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.EntryType
@@ -198,7 +200,7 @@ private fun moneybookEntryProvider(
         entry<CardRoute>(clazzContentKey = key) {
             CardScreen(
                 onCardClick = { navigator.navigate(CardDetailRoute(it)) },
-                onAddCard = { navigator.navigate(CardEditRoute()) },
+                onAddCard = { navigator.navigate(CatalogSearchRoute) },
             )
         }
         entry<CardDetailRoute>(clazzContentKey = key) { route ->
@@ -213,7 +215,13 @@ private fun moneybookEntryProvider(
             CardPolicyScreen(cardId = route.cardId, onDone = { navigator.goBack() })
         }
         entry<CardEditRoute>(clazzContentKey = key) { route ->
-            CardEditScreen(cardId = route.cardId, onDone = { navigator.goBack() })
+            CardEditScreen(cardId = route.cardId, catalogProductId = route.catalogProductId, onDone = { navigator.goBack() })
+        }
+        entry<CatalogSearchRoute>(clazzContentKey = key) {
+            CatalogSearchScreen(
+                onSelect = { navigator.replace(CardEditRoute(catalogProductId = it)) },
+                onDirect = { navigator.replace(CardEditRoute()) },
+            )
         }
         entry<RecurringRoute>(clazzContentKey = key) {
             RecurringScreen(
@@ -281,6 +289,7 @@ private fun titleOf(key: NavKey, tab: TopLevelDestination): StringResource = whe
     is CardDetailRoute -> Res.string.title_card_detail
     is CardPolicyRoute -> Res.string.title_card_policy
     is CardEditRoute -> if (route.cardId == null) Res.string.title_card_add else Res.string.title_card_edit
+    CatalogSearchRoute -> Res.string.title_catalog_search
     is RecurringEditRoute -> if (route.ruleId == null) Res.string.title_recurring_add else Res.string.title_recurring_edit
     SettingsRoute -> Res.string.title_settings
     LedgerRoute, StatisticsRoute, AssetRoute, CardRoute, RecurringRoute -> tab.label

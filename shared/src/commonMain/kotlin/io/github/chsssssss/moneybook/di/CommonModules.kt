@@ -30,6 +30,9 @@ import io.github.chsssssss.moneybook.feature.catalog.domain.repository.BundledCa
 import io.github.chsssssss.moneybook.feature.catalog.domain.repository.CatalogRemoteSource
 import io.github.chsssssss.moneybook.feature.catalog.domain.service.CatalogVerifier
 import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.CheckCatalogUpdateUseCase
+import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.GetCatalogCardUseCase
+import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.SearchCatalogUseCase
+import io.github.chsssssss.moneybook.feature.catalog.presentation.CatalogSearchViewModel
 import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.LoadBundledCatalogUseCase
 import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.ObserveCatalogMetadataUseCase
 import io.ktor.client.HttpClient
@@ -205,6 +208,9 @@ val catalogModule = module {
     factoryOf(::LoadBundledCatalogUseCase)
     factoryOf(::CheckCatalogUpdateUseCase)
     factoryOf(::ObserveCatalogMetadataUseCase)
+    factoryOf(::SearchCatalogUseCase)
+    factoryOf(::GetCatalogCardUseCase)
+    viewModelOf(::CatalogSearchViewModel)
 }
 
 val cardModule = module {
@@ -220,7 +226,7 @@ val cardModule = module {
     factoryOf(::GetCardUseCase)
     factoryOf(::ObserveCardAccountsUseCase)
     viewModelOf(::CardViewModel)
-    viewModel { (args: CardEditArgs) -> CardEditViewModel(args, get(), get(), get(), get()) }
+    viewModel { (args: CardEditArgs) -> CardEditViewModel(args, get(), get(), get(), get(), get()) }
     factoryOf(::GetCardPoliciesUseCase)
     viewModel { (args: CardDetailArgs) -> CardDetailViewModel(args, get(), get(), get(), get()) }
     viewModel { (args: CardPolicyArgs) -> CardPolicyViewModel(args, get(), get(), get()) }

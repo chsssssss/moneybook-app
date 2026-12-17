@@ -44,6 +44,16 @@ class TopLevelBackStacks<Tab : Any, Key : Any>(
         if (stack.last() != key) stack.add(key)
     }
 
+    /**
+     * 현재 화면을 [key]로 바꾼다(예: 상품 검색 → 카드 등록, 등록 후 뒤로 가면 검색이 아니라 카드 목록).
+     * 탭 루트에서는 바꾸지 않고 위에 쌓는다.
+     */
+    fun replace(key: Key) {
+        val stack = stacks.getValue(currentTab)
+        if (stack.size > 1) stack.removeAt(stack.lastIndex)
+        navigate(key)
+    }
+
     /** @return 뒤로 가기를 처리했으면 true, 시작 탭 루트라서 처리할 것이 없으면 false */
     fun goBack(): Boolean {
         val stack = stacks.getValue(currentTab)

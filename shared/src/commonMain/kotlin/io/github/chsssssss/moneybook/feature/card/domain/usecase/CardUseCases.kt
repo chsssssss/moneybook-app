@@ -18,8 +18,11 @@ import kotlinx.datetime.YearMonth
 import kotlin.time.Clock
 
 /**
- * 카드 직접 등록·수정 입력(명세 8.1). [id]가 null이면 새 카드.
+ * 카드 등록·수정 입력(명세 8.1). [id]가 null이면 새 카드.
  * 이용기간 시작일과 결제일은 신용카드에서 둘 다 넣거나 둘 다 비운다.
+ *
+ * 상품 검색 등록(PLAN 6.4): [catalogProductId]는 고른 카드 상품, [initialPolicy]는 상품의 실적 조건으로 만든 첫 정책 버전.
+ * 둘 다 새 카드에만 쓰고 수정 때는 무시한다(등록 후 사용자 설정을 덮어쓰지 않는다).
  */
 data class CardInput(
     val id: String?,
@@ -28,6 +31,8 @@ data class CardInput(
     val linkedAccountId: String?,
     val billingStartDay: Int? = null,
     val paymentDay: Int? = null,
+    val catalogProductId: String? = null,
+    val initialPolicy: CardPerformancePolicy? = null,
 )
 
 sealed interface CardInputError {
@@ -59,7 +64,8 @@ sealed interface SaveCardResult {
 /**
  * 카드를 검증하고 저장한다.
  *
- * - 새 카드: 새 ID, 활성, 정렬 순서는 기존 최댓값 + 1.
+ * - 새 카드: 새 ID, 활성, 정렬 순서는 기존 최댓값 + 1. 상품 검색 등록이면 상품 ID와 첫 실적 정책을 같은 트랜잭션에 저장한다
+ *   (규칙에 맞지 않는 정책은 저장하지 않는다).
  * - 수정: 이름·연결 계좌·이용기간만 바꾼다. 종류·활성 여부·정렬 순서·createdAt은 유지한다.
  *   지금 연결된 계좌는 비활성이어도 그대로 둘 수 있다. 연결 계좌를 바꿔도 과거 체크카드 거래는 저장된 계좌를 쓴다.
  */
@@ -85,13 +91,14 @@ class SaveCardUseCase(
                 kind = input.kind,
                 linkedAccountId = input.linkedAccountId,
                 billingCycle = cycle,
-                catalogCardId = null,
+                catalogCardId = input.catalogProductId,
                 isActive = true,
                 sortOrder = cards.nextSortOrder(),
                 createdAt = now,
                 updatedAt = now,
             )
             cards.insert(card)
+            input.initialPolicy?.takeIf { it.validate() == null }?.let { cards.savePolicy(card.id, it) }
             SaveCardResult.Saved(card.id)
         } else {
             cards.update(previous.copy(name = name, linkedAccountId = input.linkedAccountId, billingCycle = cycle, updatedAt = now))
