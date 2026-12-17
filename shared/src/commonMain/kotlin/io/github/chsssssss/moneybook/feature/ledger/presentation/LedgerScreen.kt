@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.ledger.presentation
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
@@ -18,6 +21,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,11 +29,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
+import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
 import io.github.chsssssss.moneybook.core.designsystem.component.fullDateLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.LedgerPeriod
+import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.feature.ledger.domain.service.LedgerTotals
 import io.github.chsssssss.moneybook.feature.ledger.presentation.component.LedgerCalendar
@@ -37,7 +46,9 @@ import io.github.chsssssss.moneybook.feature.ledger.presentation.component.Trans
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 import moneybook.shared.generated.resources.Res
+import moneybook.shared.generated.resources.action_cancel
 import moneybook.shared.generated.resources.ic_add
+import moneybook.shared.generated.resources.label_scheduled
 import moneybook.shared.generated.resources.ic_chevron_left
 import moneybook.shared.generated.resources.ic_chevron_right
 import moneybook.shared.generated.resources.ledger_add
@@ -54,7 +65,16 @@ import moneybook.shared.generated.resources.ledger_period_range
 import moneybook.shared.generated.resources.ledger_period_title
 import moneybook.shared.generated.resources.ledger_previous
 import moneybook.shared.generated.resources.ledger_saving
+import moneybook.shared.generated.resources.ledger_scheduled_confirm
+import moneybook.shared.generated.resources.ledger_scheduled_confirm_failed
+import moneybook.shared.generated.resources.ledger_scheduled_overdue
+import moneybook.shared.generated.resources.ledger_scheduled_skip
+import moneybook.shared.generated.resources.ledger_scheduled_totals
+import moneybook.shared.generated.resources.ledger_scheduled_variable_help
 import moneybook.shared.generated.resources.ledger_today
+import moneybook.shared.generated.resources.recurring_amount
+import moneybook.shared.generated.resources.recurring_variable
+import moneybook.shared.generated.resources.tx_missing_amount
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -97,12 +117,13 @@ private fun LedgerContent(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = spacing.xxl + spacing.xxl + spacing.xl),
         ) {
-            item(key = "header") { PeriodHeader(period, state.totals, state.mode, onEvent) }
+            item(key = "header") { PeriodHeader(period, state.totals, state.scheduledTotals, state.mode, onEvent) }
             when (state.mode) {
                 LedgerViewMode.CALENDAR -> calendarSection(state, period, onEvent, onTransactionClick)
                 LedgerViewMode.LIST -> historySection(state, onEvent, onTransactionClick)
             }
         }
+        state.scheduledAction?.let { ScheduledActionDialog(it, onEvent) }
         ExtendedFloatingActionButton(
             onClick = { onAddTransaction(state.selectedDate.takeIf { state.mode == LedgerViewMode.CALENDAR }) },
             icon = { Icon(painterResource(Res.drawable.ic_add), contentDescription = null) },
@@ -125,11 +146,15 @@ private fun LazyListScope.calendarSection(
             selectedDate = state.selectedDate,
             dailyTotals = state.dailyTotals,
             onDateClick = { onEvent(LedgerUiEvent.DateSelected(it)) },
+            scheduledTotals = state.scheduledDailyTotals,
         )
     }
     val day = state.selectedDay ?: return
     item(key = "selected-${day.date}") { DayHeader(day.date, day.totals) }
-    if (day.items.isEmpty()) {
+    items(day.scheduled, key = { "scheduled-${it.scheduleId}" }) { scheduled ->
+        ScheduledRow(scheduled, onClick = { onEvent(LedgerUiEvent.ScheduledClicked(scheduled.scheduleId)) })
+    }
+    if (day.items.isEmpty() && day.scheduled.isEmpty()) {
         item(key = "selected-empty") { EmptyText(stringResource(Res.string.ledger_day_empty)) }
     } else {
         items(day.items, key = { "selected-${it.transaction.id}" }) { item ->
@@ -176,6 +201,7 @@ private fun LazyListScope.historySection(
 private fun PeriodHeader(
     period: LedgerPeriod,
     totals: LedgerTotals,
+    scheduledTotals: LedgerTotals,
     mode: LedgerViewMode,
     onEvent: (LedgerUiEvent) -> Unit,
 ) {
@@ -210,6 +236,20 @@ private fun PeriodHeader(
             TotalCell(stringResource(Res.string.ledger_income), totals.income, colors.income)
             TotalCell(stringResource(Res.string.ledger_expense), totals.expense, colors.expense)
             TotalCell(stringResource(Res.string.ledger_saving), totals.saving, colors.saving)
+        }
+        if (!scheduledTotals.isEmpty) {
+            // 예정 거래는 확정 합계에 넣지 않고 따로 보여 준다.
+            Text(
+                stringResource(
+                    Res.string.ledger_scheduled_totals,
+                    MoneyFormatter.format(scheduledTotals.income),
+                    MoneyFormatter.format(scheduledTotals.expense),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.neutralScheduled,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = spacing.xs),
+            )
         }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = spacing.sm, vertical = spacing.xs),
@@ -276,5 +316,94 @@ private fun EmptyText(text: String) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = MoneybookTheme.spacing.lg, vertical = MoneybookTheme.spacing.md),
+    )
+}
+
+@Composable
+private fun ScheduledRow(scheduled: ScheduledLedgerItem, onClick: () -> Unit) {
+    val spacing = MoneybookTheme.spacing
+    val transaction = scheduled.item.transaction
+    val subtitle = listOfNotNull(
+        stringResource(Res.string.label_scheduled),
+        stringResource(Res.string.ledger_scheduled_overdue).takeIf { scheduled.isOverdue },
+        stringResource(Res.string.recurring_variable).takeIf { scheduled.isVariableAmount },
+        scheduled.item.categoryName,
+    ).joinToString(" · ")
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = spacing.lg, vertical = spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(scheduled.ruleName, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (scheduled.isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        val (amount, kind) = when (transaction) {
+            is Transaction.Income -> transaction.amount to AmountKind.INCOME
+            is Transaction.Expense -> -transaction.amount to AmountKind.EXPENSE
+            else -> transaction.amount to AmountKind.NEUTRAL
+        }
+        AmountText(amount, kind, scheduled = true)
+    }
+}
+
+@Composable
+private fun ScheduledActionDialog(action: ScheduledAction, onEvent: (LedgerUiEvent) -> Unit) {
+    val spacing = MoneybookTheme.spacing
+    AlertDialog(
+        onDismissRequest = { onEvent(LedgerUiEvent.ScheduledDismissed) },
+        title = { Text(action.ruleName) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                Text(fullDateLabel(action.date), style = MaterialTheme.typography.bodyMedium)
+                if (action.isVariableAmount) {
+                    Text(
+                        stringResource(Res.string.ledger_scheduled_variable_help),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                OutlinedTextField(
+                    value = action.amountText,
+                    onValueChange = { onEvent(LedgerUiEvent.ScheduledAmountChanged(it)) },
+                    label = { Text(stringResource(Res.string.recurring_amount)) },
+                    singleLine = true,
+                    isError = action.amountInvalid,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                if (action.amountInvalid) {
+                    Text(
+                        stringResource(Res.string.tx_missing_amount),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                if (action.errors.isNotEmpty()) {
+                    Text(
+                        stringResource(Res.string.ledger_scheduled_confirm_failed),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onEvent(LedgerUiEvent.ConfirmScheduled) }, enabled = !action.isWorking) {
+                Text(stringResource(Res.string.ledger_scheduled_confirm))
+            }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = { onEvent(LedgerUiEvent.SkipScheduled) }, enabled = !action.isWorking) {
+                    Text(stringResource(Res.string.ledger_scheduled_skip))
+                }
+                TextButton(onClick = { onEvent(LedgerUiEvent.ScheduledDismissed) }) {
+                    Text(stringResource(Res.string.action_cancel))
+                }
+            }
+        },
     )
 }

@@ -9,7 +9,19 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedger
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveTransactionHistoryUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ObserveMonthStartDayUseCase
+import io.github.chsssssss.moneybook.core.util.IdGenerator
+import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurrenceFrequency
+import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringKind
+import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringTarget
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.ConfirmScheduledUseCase
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.ObserveScheduledPeriodUseCase
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.RecurringRuleInput
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.SaveRecurringRuleResult
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.SaveRecurringRuleUseCase
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.SkipScheduledUseCase
 import io.github.chsssssss.moneybook.testing.FakeAccountRepository
+import io.github.chsssssss.moneybook.testing.FakeRecurringRepository
+import io.github.chsssssss.moneybook.testing.FakeTransactionRunner
 import io.github.chsssssss.moneybook.testing.FakeCategoryRepository
 import io.github.chsssssss.moneybook.testing.FakeSettingsRepository
 import io.github.chsssssss.moneybook.testing.FakeTransactionRepository
@@ -47,6 +59,10 @@ class LedgerViewModelTest {
     private val accounts = FakeAccountRepository(listOf(account("bank"), account("saving", AccountType.INSTALLMENT_SAVINGS)))
     private val categories = FakeCategoryRepository(listOf(category("food", CategoryType.EXPENSE), category("salary", CategoryType.INCOME)))
     private val settings = FakeSettingsRepository()
+    private val recurring = FakeRecurringRepository()
+    private val runner = FakeTransactionRunner()
+    private var seq = 0
+    private val ids = IdGenerator { "id-${++seq}" }
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -60,7 +76,87 @@ class LedgerViewModelTest {
         observeLedgerMonth = ObserveLedgerMonthUseCase(transactions, accounts),
         observeHistory = ObserveTransactionHistoryUseCase(transactions, accounts),
         observeReferenceData = ObserveLedgerReferenceDataUseCase(accounts, categories, transactions),
+        observeScheduledPeriod = ObserveScheduledPeriodUseCase(recurring, accounts),
+        confirmScheduled = ConfirmScheduledUseCase(recurring, transactions, accounts, categories, runner, ids, clock),
+        skipScheduled = SkipScheduledUseCase(recurring, runner, clock),
     )
+
+    /** 매월 [day]일 지출 규칙(12월부터 회차 생성). */
+    private suspend fun monthlyExpense(name: String, amount: Long, day: Int, variable: Boolean = false): String {
+        val save = SaveRecurringRuleUseCase(recurring, accounts, categories, runner, ids, clock, TimeZone.UTC)
+        val input = RecurringRuleInput(
+            name = name,
+            kind = RecurringKind.FIXED_EXPENSE,
+            target = RecurringTarget.Expense(PaymentMethod.Account("bank"), "food"),
+            amount = amount,
+            isVariableAmount = variable,
+            frequency = RecurrenceFrequency.MONTHLY,
+            interval = 1,
+            startDate = LocalDate(2026, 12, day),
+            endDate = null,
+            autoConfirm = false,
+        )
+        return (save(null, input) as SaveRecurringRuleResult.Saved).ruleId
+    }
+
+    @Test
+    fun scheduledShownSeparatelyFromConfirmedTotals() = runTest {
+        transactions.insert(expense(PaymentMethod.Account("bank"), 5_000, date = LocalDate(2026, 12, 20), categoryId = "food", id = "real"))
+        monthlyExpense("월세", 500_000, day = 20)
+        val vm = viewModel()
+        vm.collectIn(this)
+
+        val state = vm.uiState.value
+        assertEquals(5_000L, state.totals.expense)
+        assertEquals(500_000L, state.scheduledTotals.expense)
+        assertEquals(500_000L, state.scheduledDailyTotals[LocalDate(2026, 12, 20)]?.expense)
+        vm.onEvent(LedgerUiEvent.DateSelected(LocalDate(2026, 12, 20)))
+        val day = vm.uiState.value.selectedDay!!
+        assertEquals(listOf("real"), day.items.map { it.transaction.id })
+        assertEquals(listOf("월세"), day.scheduled.map { it.ruleName })
+        assertEquals("food", day.scheduled.single().item.categoryName)
+        assertFalse(day.scheduled.single().isOverdue)
+    }
+
+    @Test
+    fun confirmingScheduledWithActualAmountMovesItToConfirmed() = runTest {
+        monthlyExpense("관리비", 100_000, day = 10, variable = true)
+        val vm = viewModel()
+        vm.collectIn(this)
+        vm.onEvent(LedgerUiEvent.DateSelected(LocalDate(2026, 12, 10)))
+        val scheduled = vm.uiState.value.selectedDay!!.scheduled.single()
+        assertTrue(scheduled.isOverdue)
+
+        vm.onEvent(LedgerUiEvent.ScheduledClicked(scheduled.scheduleId))
+        assertEquals("100000", vm.uiState.value.scheduledAction?.amountText)
+        vm.onEvent(LedgerUiEvent.ScheduledAmountChanged(""))
+        vm.onEvent(LedgerUiEvent.ConfirmScheduled)
+        assertTrue(vm.uiState.value.scheduledAction!!.amountInvalid)
+        vm.onEvent(LedgerUiEvent.ScheduledAmountChanged("123,450"))
+        vm.onEvent(LedgerUiEvent.ConfirmScheduled)
+
+        val state = vm.uiState.value
+        assertEquals(null, state.scheduledAction)
+        assertEquals(123_450L, state.totals.expense)
+        assertEquals(LedgerTotals(), state.scheduledDailyTotals[LocalDate(2026, 12, 10)] ?: LedgerTotals())
+        assertEquals(listOf("관리비"), state.selectedDay!!.items.map { it.transaction.description })
+        assertTrue(state.selectedDay!!.scheduled.isEmpty())
+    }
+
+    @Test
+    fun skippingScheduledRemovesItWithoutTransaction() = runTest {
+        monthlyExpense("월세", 500_000, day = 20)
+        val vm = viewModel()
+        vm.collectIn(this)
+        vm.onEvent(LedgerUiEvent.DateSelected(LocalDate(2026, 12, 20)))
+        vm.onEvent(LedgerUiEvent.ScheduledClicked(vm.uiState.value.selectedDay!!.scheduled.single().scheduleId))
+        vm.onEvent(LedgerUiEvent.SkipScheduled)
+
+        assertEquals(null, vm.uiState.value.scheduledAction)
+        assertTrue(vm.uiState.value.selectedDay!!.scheduled.isEmpty())
+        assertTrue(transactions.state.value.isEmpty())
+        assertEquals(0L, vm.uiState.value.scheduledTotals.expense)
+    }
 
     @Test
     fun startsAtTodaysPeriodWithTotalsAndTodaySelected() = runTest {

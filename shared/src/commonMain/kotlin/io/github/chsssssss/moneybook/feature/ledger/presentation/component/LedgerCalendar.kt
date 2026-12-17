@@ -37,7 +37,7 @@ private val WEEK = listOf(
 
 /**
  * 가계부 월 달력. 기간 첫날부터 마지막 날까지를 주 단위로 그린다(월 시작일이 1이 아니면 두 달에 걸친다).
- * 날짜 칸에는 수입(파랑)·지출(빨강)·저축(초록) 합계를 표시한다.
+ * 날짜 칸에는 수입(파랑)·지출(빨강)·저축(초록) 합계를 표시한다. 예정 거래 합계는 연한 색으로 따로 표시한다.
  */
 @Composable
 fun LedgerCalendar(
@@ -47,6 +47,7 @@ fun LedgerCalendar(
     dailyTotals: Map<LocalDate, LedgerTotals>,
     onDateClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+    scheduledTotals: Map<LocalDate, LedgerTotals> = emptyMap(),
 ) {
     val dates = period.dates()
     val leadingBlanks = dates.first().dayOfWeek.isoDayNumber % 7 // 일요일 = 0
@@ -72,6 +73,7 @@ fun LedgerCalendar(
                             DayCell(
                                 date = date,
                                 totals = dailyTotals[date],
+                                scheduled = scheduledTotals[date],
                                 isToday = date == today,
                                 isSelected = date == selectedDate,
                                 onClick = { onDateClick(date) },
@@ -88,6 +90,7 @@ fun LedgerCalendar(
 private fun DayCell(
     date: LocalDate,
     totals: LedgerTotals?,
+    scheduled: LedgerTotals?,
     isToday: Boolean,
     isSelected: Boolean,
     onClick: () -> Unit,
@@ -122,6 +125,11 @@ private fun DayCell(
             if (totals.income != 0L) Amount(totals.income, colors.income)
             if (totals.expense != 0L) Amount(totals.expense, colors.expense)
             if (totals.saving != 0L) Amount(totals.saving, colors.saving)
+        }
+        if (scheduled != null) {
+            if (scheduled.income != 0L) Amount(scheduled.income, colors.incomeScheduled)
+            if (scheduled.expense != 0L) Amount(scheduled.expense, colors.expenseScheduled)
+            if (scheduled.saving != 0L) Amount(scheduled.saving, colors.savingScheduled)
         }
     }
 }
