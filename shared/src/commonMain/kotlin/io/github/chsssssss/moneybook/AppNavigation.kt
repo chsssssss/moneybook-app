@@ -31,6 +31,7 @@ import androidx.navigation3.ui.NavDisplay
 import io.github.chsssssss.moneybook.core.navigation.AccountDetailRoute
 import io.github.chsssssss.moneybook.core.navigation.AccountEditRoute
 import io.github.chsssssss.moneybook.core.navigation.AssetRoute
+import io.github.chsssssss.moneybook.core.navigation.CardEditRoute
 import io.github.chsssssss.moneybook.core.navigation.CardRoute
 import io.github.chsssssss.moneybook.core.navigation.CategoryManageRoute
 import io.github.chsssssss.moneybook.core.navigation.LedgerRoute
@@ -47,6 +48,7 @@ import io.github.chsssssss.moneybook.feature.asset.presentation.AssetScreen
 import io.github.chsssssss.moneybook.feature.asset.presentation.detail.AccountDetailScreen
 import io.github.chsssssss.moneybook.feature.asset.presentation.edit.AccountEditScreen
 import io.github.chsssssss.moneybook.feature.card.presentation.CardScreen
+import io.github.chsssssss.moneybook.feature.card.presentation.edit.CardEditScreen
 import io.github.chsssssss.moneybook.feature.ledger.presentation.LedgerScreen
 import io.github.chsssssss.moneybook.feature.ledger.presentation.category.CategoryManageScreen
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.EntryType
@@ -66,6 +68,8 @@ import moneybook.shared.generated.resources.ic_search
 import moneybook.shared.generated.resources.ic_settings
 import moneybook.shared.generated.resources.title_account_add
 import moneybook.shared.generated.resources.title_account_detail
+import moneybook.shared.generated.resources.title_card_add
+import moneybook.shared.generated.resources.title_card_edit
 import moneybook.shared.generated.resources.title_account_edit
 import moneybook.shared.generated.resources.title_categories
 import moneybook.shared.generated.resources.title_recurring_add
@@ -185,7 +189,15 @@ private fun moneybookEntryProvider(
                 onAddAccount = { navigator.navigate(AccountEditRoute()) },
             )
         }
-        entry<CardRoute>(clazzContentKey = key) { CardScreen() }
+        entry<CardRoute>(clazzContentKey = key) {
+            CardScreen(
+                onCardClick = { navigator.navigate(CardEditRoute(it)) },
+                onAddCard = { navigator.navigate(CardEditRoute()) },
+            )
+        }
+        entry<CardEditRoute>(clazzContentKey = key) { route ->
+            CardEditScreen(cardId = route.cardId, onDone = { navigator.goBack() })
+        }
         entry<RecurringRoute>(clazzContentKey = key) {
             RecurringScreen(
                 onRuleClick = { navigator.navigate(RecurringEditRoute(it)) },
@@ -249,6 +261,7 @@ private fun titleOf(key: NavKey, tab: TopLevelDestination): StringResource = whe
         else -> Res.string.title_transaction_add
     }
     is AccountEditRoute -> if (route.accountId == null) Res.string.title_account_add else Res.string.title_account_edit
+    is CardEditRoute -> if (route.cardId == null) Res.string.title_card_add else Res.string.title_card_edit
     is RecurringEditRoute -> if (route.ruleId == null) Res.string.title_recurring_add else Res.string.title_recurring_edit
     SettingsRoute -> Res.string.title_settings
     LedgerRoute, StatisticsRoute, AssetRoute, CardRoute, RecurringRoute -> tab.label

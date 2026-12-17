@@ -153,4 +153,12 @@ data class CardPerformance(
     val expectedAmount: Long get() = currentAmount + scheduledEligibleAmount
     val expectedRemainingAmount: Long get() = (targetAmount - expectedAmount).coerceAtLeast(0L)
     val isAchieved: Boolean get() = targetAmount > 0 && currentAmount >= targetAmount
+
+    /** 목표 대비 현재 실적 비율(%, 내림, 0~100). 목표가 없으면 0. */
+    val achievementPercent: Int
+        get() = if (targetAmount <= 0) 0 else (currentAmount.coerceIn(0, targetAmount) * PERCENT / targetAmount).toInt()
+
+    private companion object {
+        const val PERCENT = 100L
+    }
 }

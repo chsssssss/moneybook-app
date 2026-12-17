@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.card.domain.usecase
 
+import io.github.chsssssss.moneybook.core.model.Account
 import io.github.chsssssss.moneybook.core.model.CardKind
 import io.github.chsssssss.moneybook.core.util.IdGenerator
 import io.github.chsssssss.moneybook.core.util.TransactionRunner
@@ -10,6 +11,8 @@ import io.github.chsssssss.moneybook.feature.card.domain.model.CardPerformancePo
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformancePolicyError
 import io.github.chsssssss.moneybook.feature.card.domain.model.UserCard
 import io.github.chsssssss.moneybook.feature.card.domain.repository.CardRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.datetime.YearMonth
 import kotlin.time.Clock
 
@@ -126,6 +129,16 @@ class SaveCardUseCase(
     companion object {
         const val MAX_NAME_LENGTH = 30
     }
+}
+
+class GetCardUseCase(private val cards: CardRepository) {
+    suspend operator fun invoke(id: String): UserCard? = cards.findById(id)
+}
+
+/** 카드 등록 화면의 계좌 목록(비활성 포함, 정렬 순서). 비활성 계좌를 보여 줄지는 화면이 정한다. */
+class ObserveCardAccountsUseCase(private val accounts: AccountRepository) {
+    operator fun invoke(): Flow<List<Account>> =
+        accounts.observeAccounts().map { list -> list.sortedWith(compareBy<Account> { it.sortOrder }.thenBy { it.createdAt }) }
 }
 
 /** 카드를 비활성화하거나 다시 활성화한다. 카드는 삭제하지 않는다. 카드가 없으면 false. */
