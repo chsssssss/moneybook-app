@@ -80,3 +80,25 @@ data class CatalogBenefit(
     val monthlyLimit: Long?,
     val monthlyCountLimit: Int?,
 )
+
+enum class CatalogSource { BUNDLED, REMOTE }
+
+/** 지금 저장된 카탈로그 버전과 마지막 manifest 확인 시각. */
+data class CatalogMetadata(
+    val schemaVersion: Int,
+    val catalogVersion: Int,
+    val publishedAt: Instant?,
+    val source: CatalogSource,
+    val lastCheckedAt: Instant?,
+)
+
+/** 검색 목록에 보이는 상품 요약(최신 revision 기준). */
+data class CatalogProduct(
+    val id: String,
+    val issuerName: String,
+    val name: String,
+    val aliases: List<String>,
+    val kind: CardKind,
+    val status: ProductStatus,
+    val currentRevision: Int,
+)

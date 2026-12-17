@@ -13,6 +13,10 @@ import io.github.chsssssss.moneybook.feature.card.data.local.CardPerformancePoli
 import io.github.chsssssss.moneybook.feature.card.data.local.CardPerformanceTierEntity
 import io.github.chsssssss.moneybook.feature.card.data.local.UserCardDao
 import io.github.chsssssss.moneybook.feature.card.data.local.UserCardEntity
+import io.github.chsssssss.moneybook.feature.catalog.data.local.CardProductEntity
+import io.github.chsssssss.moneybook.feature.catalog.data.local.CardProductRevisionEntity
+import io.github.chsssssss.moneybook.feature.catalog.data.local.CatalogDao
+import io.github.chsssssss.moneybook.feature.catalog.data.local.CatalogMetadataEntity
 import io.github.chsssssss.moneybook.feature.ledger.data.local.CategoryDao
 import io.github.chsssssss.moneybook.feature.ledger.data.local.CategoryEntity
 import io.github.chsssssss.moneybook.feature.ledger.data.local.LedgerTransactionDao
@@ -34,6 +38,7 @@ import io.github.chsssssss.moneybook.feature.settings.data.local.AppSettingsDao
  * - v2: account, category, ledger_transaction (Phase 2.4)
  * - v3: recurring_rule, scheduled_transaction (Phase 4.1)
  * - v4: user_card, card_performance_policy·tier·adjustment, 거래 실적 열, card_id FK (Phase 5.1)
+ * - v5: card_product, card_product_revision, catalog_metadata (Phase 6, ADR-0007)
  */
 @Database(
     entities = [
@@ -47,8 +52,11 @@ import io.github.chsssssss.moneybook.feature.settings.data.local.AppSettingsDao
         CardPerformancePolicyEntity::class,
         CardPerformanceTierEntity::class,
         CardPerformanceAdjustmentEntity::class,
+        CardProductEntity::class,
+        CardProductRevisionEntity::class,
+        CatalogMetadataEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -69,6 +77,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun userCardDao(): UserCardDao
 
     abstract fun cardPerformanceDao(): CardPerformanceDao
+
+    abstract fun catalogDao(): CatalogDao
 
     companion object {
         const val FILE_NAME = "moneybook.db"
