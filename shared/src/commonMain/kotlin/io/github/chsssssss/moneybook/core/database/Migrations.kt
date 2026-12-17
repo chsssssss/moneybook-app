@@ -79,9 +79,6 @@ internal val MIGRATION_2_3_SQL: List<String> = listOf(
     "CREATE UNIQUE INDEX IF NOT EXISTS `index_scheduled_transaction_transaction_id` ON `scheduled_transaction` (`transaction_id`)",
 )
 
-/** 앱이 등록하는 모든 마이그레이션. 새 버전을 만들면 여기에 추가한다. */
-val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
-
 /**
  * 3 → 4: 사용자 카드·카드 실적 테이블 추가, 거래에 실적 열 추가, 거래·반복 규칙 card_id에 FK 추가(Phase 5.1).
  *
@@ -178,3 +175,6 @@ internal val MIGRATION_3_4_SQL: List<String> = listOf(
     "CREATE INDEX IF NOT EXISTS `index_recurring_rule_category_id` ON `recurring_rule` (`category_id`)",
     "CREATE INDEX IF NOT EXISTS `index_recurring_rule_previous_rule_id` ON `recurring_rule` (`previous_rule_id`)",
 )
+
+/** 앱이 등록하는 모든 마이그레이션. 새 버전을 만들면 여기에 추가한다. */
+val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
