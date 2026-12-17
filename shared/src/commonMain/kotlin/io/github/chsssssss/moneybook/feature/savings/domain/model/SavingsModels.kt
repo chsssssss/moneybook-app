@@ -2,6 +2,7 @@ package io.github.chsssssss.moneybook.feature.savings.domain.model
 
 import io.github.chsssssss.moneybook.core.model.AccountType
 import kotlinx.datetime.LocalDate
+import kotlin.time.Instant
 
 /** 예적금 상품 유형(명세 5.3). 각 유형은 같은 이름의 저축성 계좌 유형과 짝이다. */
 enum class SavingsType(val accountType: AccountType) {
@@ -96,4 +97,26 @@ data class SavingsProgress(
     val plannedPrincipal: Long,
     /** 기준일 다음 날부터 만기 전까지의 첫 예정 입금일. 없으면 null. */
     val nextPaymentDate: LocalDate?,
+)
+
+/** 예적금 상태. 만기·해지 후에도 행은 남는다. */
+enum class SavingsStatus { ACTIVE, MATURED, TERMINATED }
+
+/**
+ * 등록된 예적금 상품(명세 5.4). 상품명·잔액은 [accountId] 계좌의 이름과 확정 거래에서 가져온다.
+ *
+ * - [withdrawalAccountId]: 납입 출금 계좌. [maturityAccountId]: 만기 입금 계좌.
+ * - [recurringRuleId]: 월 납입 반복 이체 규칙(없으면 null).
+ */
+data class SavingsProduct(
+    val id: String,
+    val accountId: String,
+    val institution: String,
+    val terms: SavingsTerms,
+    val withdrawalAccountId: String?,
+    val maturityAccountId: String?,
+    val recurringRuleId: String?,
+    val status: SavingsStatus,
+    val createdAt: Instant,
+    val updatedAt: Instant,
 )

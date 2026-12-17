@@ -41,6 +41,8 @@ import io.github.chsssssss.moneybook.feature.catalog.data.repository.RoomCatalog
 import io.github.chsssssss.moneybook.feature.catalog.domain.repository.CatalogDecoder
 import io.github.chsssssss.moneybook.feature.catalog.domain.repository.CatalogRepository
 import io.github.chsssssss.moneybook.feature.card.data.repository.RoomCardRepository
+import io.github.chsssssss.moneybook.feature.savings.data.repository.RoomSavingsRepository
+import io.github.chsssssss.moneybook.feature.savings.domain.repository.SavingsRepository
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.PaymentCardSource
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetPerformanceTagUseCase
 import io.github.chsssssss.moneybook.feature.card.domain.repository.CardRepository
@@ -138,6 +140,7 @@ val databaseModule = module {
     single { get<AppDatabase>().userCardDao() }
     single { get<AppDatabase>().cardPerformanceDao() }
     single { get<AppDatabase>().catalogDao() }
+    single { get<AppDatabase>().savingsProductDao() }
     singleOf(::RoomTransactionRunner) bind TransactionRunner::class
 }
 
@@ -232,6 +235,10 @@ val cardModule = module {
     viewModel { (args: CardPolicyArgs) -> CardPolicyViewModel(args, get(), get(), get()) }
 }
 
+val savingsModule = module {
+    singleOf(::RoomSavingsRepository) bind SavingsRepository::class
+}
+
 val settingsModule = module {
     singleOf(::RoomSettingsRepository) bind SettingsRepository::class
     factoryOf(::ObserveThemeModeUseCase)
@@ -247,4 +254,4 @@ val appModule = module {
 
 /** 플랫폼 모듈(`RoomDatabase.Builder<AppDatabase>` 등)을 받아 전체 모듈 목록을 만든다. */
 fun appModules(platformModule: Module): List<Module> =
-    listOf(platformModule, coreModule, databaseModule, assetModule, ledgerModule, recurringModule, cardModule, catalogModule, settingsModule, appModule)
+    listOf(platformModule, coreModule, databaseModule, assetModule, ledgerModule, recurringModule, cardModule, catalogModule, savingsModule, settingsModule, appModule)
