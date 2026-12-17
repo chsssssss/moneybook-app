@@ -176,5 +176,33 @@ internal val MIGRATION_3_4_SQL: List<String> = listOf(
     "CREATE INDEX IF NOT EXISTS `index_recurring_rule_previous_rule_id` ON `recurring_rule` (`previous_rule_id`)",
 )
 
+/**
+ * 4 → 5: 카드 카탈로그 테이블(Phase 6, ADR-0007). 사용자 데이터 테이블은 바꾸지 않는다.
+ * 카탈로그 데이터는 앱이 처음 실행될 때 내장 JSON에서 채운다(마이그레이션에서는 빈 테이블만 만든다).
+ * SQL은 Room이 만든 `shared/schemas/.../5.json`의 createSql과 같아야 한다(`RoomSchemaMatchTest`로 확인).
+ */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        MIGRATION_4_5_SQL.forEach { connection.execSQL(it) }
+    }
+}
+
+internal val MIGRATION_4_5_SQL: List<String> = listOf(
+    "CREATE TABLE IF NOT EXISTS `card_product` (`id` TEXT NOT NULL, `issuer_id` TEXT NOT NULL, " +
+        "`issuer_name` TEXT NOT NULL, `name` TEXT NOT NULL, `aliases` TEXT NOT NULL, `kind` TEXT NOT NULL, " +
+        "`status` TEXT NOT NULL, `current_revision` INTEGER NOT NULL, `search_key` TEXT NOT NULL, " +
+        "`updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+    "CREATE TABLE IF NOT EXISTS `card_product_revision` (`id` TEXT NOT NULL, `product_id` TEXT NOT NULL, " +
+        "`revision` INTEGER NOT NULL, `catalog_version` INTEGER NOT NULL, `effective_from` TEXT NOT NULL, " +
+        "`verified_at` TEXT NOT NULL, `source_url` TEXT, `notes` TEXT NOT NULL, `annual_fees` TEXT NOT NULL, " +
+        "`performance` TEXT, `benefits` TEXT NOT NULL, `created_at` INTEGER NOT NULL, PRIMARY KEY(`id`), " +
+        "FOREIGN KEY(`product_id`) REFERENCES `card_product`(`id`) $RESTRICT )",
+    "CREATE UNIQUE INDEX IF NOT EXISTS `index_card_product_revision_product_id_revision` " +
+        "ON `card_product_revision` (`product_id`, `revision`)",
+    "CREATE TABLE IF NOT EXISTS `catalog_metadata` (`id` INTEGER NOT NULL, `schema_version` INTEGER NOT NULL, " +
+        "`catalog_version` INTEGER NOT NULL, `published_at` INTEGER, `source` TEXT NOT NULL, " +
+        "`last_checked_at` INTEGER, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+)
+
 /** 앱이 등록하는 모든 마이그레이션. 새 버전을 만들면 여기에 추가한다. */
-val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)

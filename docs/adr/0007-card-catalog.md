@@ -1,6 +1,6 @@
 # ADR-0007: 카드 카탈로그 배포·검증 (C13)
 
-- 상태: 확정 (Phase 6 계획 사용자 승인 2026-12-17). 저장(DB v5)과 업데이트 흐름은 Phase 6 다음 PR에서 이 문서에 덧붙인다.
+- 상태: 확정 (Phase 6 계획·DB v5 스키마 사용자 승인 2026-12-17). 업데이트 흐름은 다음 PR에서 이 문서에 덧붙인다.
 - 관련: PLAN C13, Phase 6, 명세 7.3~7.8, 17.4
 
 ## 결정
@@ -24,3 +24,20 @@
    인터페이스만 안다.
 6. **카탈로그 저장소(6.1)는 미룬다**: GitHub Pages에는 공개 저장소가 필요하다. 앱의 배포 주소는 설정값으로 두고,
    저장소가 생기면 채운다. 앱 내장 JSON에는 `sample-` 가상 상품만 넣는다. 실제 카드 데이터는 사용자 주도 트랙(T1)이다.
+
+## 저장 (DB 버전 5)
+
+```
+card_product(id PK, issuer_id, issuer_name, name, aliases, kind, status, current_revision, search_key, updated_at)
+card_product_revision(id PK = "{product_id}@{revision}", product_id → card_product RESTRICT, revision, catalog_version,
+  effective_from, verified_at, source_url, notes, annual_fees(JSON), performance(JSON|NULL), benefits(JSON), created_at)
+  UNIQUE(product_id, revision)
+catalog_metadata(id PK = 1, schema_version, catalog_version, published_at, source, last_checked_at, updated_at)
+```
+
+- 명세 12.1의 card_issuer·card_benefit·card_performance_rule·card_performance_tier(상품용)는 따로 두지 않는다.
+  실적·혜택·연회비는 조회 조건으로 쓰지 않고 표시·등록 때만 읽으므로 카탈로그 파일과 같은 모양의 JSON 텍스트로 둔다.
+- 카탈로그 테이블은 사용자 테이블과 FK를 걸지 않는다(`user_card.catalog_card_id`는 참조 값만 가진다).
+- 저장 규칙: 새 상품은 추가, 기존 상품은 이름·별칭·상태·검색 키를 갱신, revision은 없는 것만 추가(INSERT IGNORE)한다.
+  `current_revision`은 낮아지지 않는다. 카탈로그에 빠진 상품은 지우지 않는다. 메타데이터는 같은 트랜잭션 끝에 저장한다.
+- 검색 키: 이름·별칭·카드사 이름을 소문자·공백 제거로 정규화해 줄바꿈으로 잇고, 정규화한 검색어로 `LIKE`(`%`·`_` 이스케이프) 검색한다.

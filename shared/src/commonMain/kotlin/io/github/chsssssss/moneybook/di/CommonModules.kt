@@ -22,6 +22,10 @@ import io.github.chsssssss.moneybook.feature.asset.presentation.detail.AccountDe
 import io.github.chsssssss.moneybook.feature.asset.presentation.edit.AccountEditArgs
 import io.github.chsssssss.moneybook.feature.asset.presentation.edit.AccountEditViewModel
 import io.github.chsssssss.moneybook.feature.card.data.repository.CardPaymentSource
+import io.github.chsssssss.moneybook.feature.catalog.data.remote.JsonCatalogDecoder
+import io.github.chsssssss.moneybook.feature.catalog.data.repository.RoomCatalogRepository
+import io.github.chsssssss.moneybook.feature.catalog.domain.repository.CatalogDecoder
+import io.github.chsssssss.moneybook.feature.catalog.domain.repository.CatalogRepository
 import io.github.chsssssss.moneybook.feature.card.data.repository.RoomCardRepository
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.PaymentCardSource
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetPerformanceTagUseCase
@@ -119,6 +123,7 @@ val databaseModule = module {
     single { get<AppDatabase>().scheduledTransactionDao() }
     single { get<AppDatabase>().userCardDao() }
     single { get<AppDatabase>().cardPerformanceDao() }
+    single { get<AppDatabase>().catalogDao() }
     singleOf(::RoomTransactionRunner) bind TransactionRunner::class
 }
 
@@ -179,6 +184,11 @@ val recurringModule = module {
     viewModel { (args: RecurringEditArgs) -> RecurringEditViewModel(args, get(), get(), get(), get(), get()) }
 }
 
+val catalogModule = module {
+    singleOf(::RoomCatalogRepository) bind CatalogRepository::class
+    single<CatalogDecoder> { JsonCatalogDecoder() }
+}
+
 val cardModule = module {
     singleOf(::RoomCardRepository) bind CardRepository::class
     singleOf(::CardPaymentSource) bind PaymentCardSource::class
@@ -213,4 +223,4 @@ val appModule = module {
 
 /** 플랫폼 모듈(`RoomDatabase.Builder<AppDatabase>` 등)을 받아 전체 모듈 목록을 만든다. */
 fun appModules(platformModule: Module): List<Module> =
-    listOf(platformModule, coreModule, databaseModule, assetModule, ledgerModule, recurringModule, cardModule, settingsModule, appModule)
+    listOf(platformModule, coreModule, databaseModule, assetModule, ledgerModule, recurringModule, cardModule, catalogModule, settingsModule, appModule)
