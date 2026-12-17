@@ -1,19 +1,22 @@
 package io.github.chsssssss.moneybook.feature.card.presentation
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -24,15 +27,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
+import io.github.chsssssss.moneybook.core.designsystem.component.label
 import io.github.chsssssss.moneybook.core.designsystem.component.monthDayLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.AmountTextStyles
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
+import io.github.chsssssss.moneybook.core.model.CardKind
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.feature.card.domain.model.CardPerformance
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.CardStatus
-import io.github.chsssssss.moneybook.core.designsystem.component.label
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.card_add
 import moneybook.shared.generated.resources.card_empty_body
@@ -121,20 +129,36 @@ private fun CardItem(status: CardStatus, onClick: (String) -> Unit) {
     val spacing = MoneybookTheme.spacing
     val card = status.card
     Card(
-        Modifier
+        onClick = { onClick(card.id) },
+        modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = spacing.lg, vertical = spacing.sm)
-            .clickable { onClick(card.id) }
             .alpha(if (card.isActive) 1f else 0.6f),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
-        Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-            Text(card.name, style = MaterialTheme.typography.titleMedium)
-            val kind = stringResource(card.kind.label)
-            Text(
-                if (card.isActive) kind else "$kind · ${stringResource(Res.string.card_inactive)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Column(Modifier.padding(spacing.xl - spacing.xs), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
+                // 카드 모양 표시. 신용카드는 포인트 색, 체크카드는 보조 색.
+                Box(
+                    Modifier
+                        .size(width = CARD_CHIP_WIDTH, height = CARD_CHIP_HEIGHT)
+                        .background(
+                            if (card.kind == CardKind.CREDIT) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
+                            MaterialTheme.shapes.extraSmall,
+                        ),
+                )
+                Column {
+                    Text(card.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                    val kind = stringResource(card.kind.label)
+                    Text(
+                        if (card.isActive) kind else "$kind · ${stringResource(Res.string.card_inactive)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Spacer(Modifier.height(spacing.xs))
             PerformanceSummary(status.performance.current)
             Text(
                 stringResource(Res.string.card_performance_previous, MoneyFormatter.format(status.performance.previous.currentAmount)),
@@ -169,7 +193,7 @@ private fun CardItem(status: CardStatus, onClick: (String) -> Unit) {
 private fun PerformanceSummary(performance: CardPerformance) {
     Text(
         stringResource(Res.string.card_performance_current, MoneyFormatter.format(performance.currentAmount)),
-        style = AmountTextStyles.large,
+        style = AmountTextStyles.medium.copy(fontWeight = FontWeight.Bold),
     )
     if (performance.isPolicyUnknown) {
         Text(
@@ -188,7 +212,9 @@ private fun PerformanceSummary(performance: CardPerformance) {
         )
         LinearProgressIndicator(
             progress = { performance.achievementPercent / 100f },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(PROGRESS_HEIGHT).clip(MaterialTheme.shapes.extraSmall),
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            strokeCap = StrokeCap.Round,
         )
         Text(
             if (performance.isAchieved) {
@@ -218,3 +244,7 @@ private fun PerformanceSummary(performance: CardPerformance) {
         )
     }
 }
+
+private val CARD_CHIP_WIDTH = 40.dp
+private val CARD_CHIP_HEIGHT = 28.dp
+private val PROGRESS_HEIGHT = 8.dp

@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.recurring.presentation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
@@ -24,10 +26,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
+import io.github.chsssssss.moneybook.core.designsystem.component.InitialBadge
+import io.github.chsssssss.moneybook.core.designsystem.component.SectionBand
+import io.github.chsssssss.moneybook.core.designsystem.component.SectionTitle
 import io.github.chsssssss.moneybook.core.designsystem.component.monthDayLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.AmountTextStyles
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
@@ -113,9 +119,13 @@ private fun RuleList(overview: RecurringOverview, onRuleClick: (String) -> Unit)
             item(key = "overdue") {
                 Text(
                     stringResource(Res.string.recurring_overdue_total, overview.overdueCount),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.lg, vertical = spacing.sm)
+                        .background(MaterialTheme.colorScheme.errorContainer, MaterialTheme.shapes.medium)
+                        .padding(horizontal = spacing.lg, vertical = spacing.md),
                 )
             }
         }
@@ -124,12 +134,10 @@ private fun RuleList(overview: RecurringOverview, onRuleClick: (String) -> Unit)
         }
         overview.groups.forEach { group ->
             item(key = "header-${group.kind}") {
-                Text(
-                    stringResource(group.kind.label),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = spacing.lg, end = spacing.lg, top = spacing.lg, bottom = spacing.xs),
-                )
+                Column {
+                    SectionBand(Modifier.padding(top = spacing.sm))
+                    SectionTitle(stringResource(group.kind.label))
+                }
             }
             items(group.items, key = { it.rule.id }) { RuleRow(it, onRuleClick) }
         }
@@ -139,9 +147,17 @@ private fun RuleList(overview: RecurringOverview, onRuleClick: (String) -> Unit)
 @Composable
 private fun SubscriptionSummary(overview: RecurringOverview) {
     val spacing = MoneybookTheme.spacing
-    Card(Modifier.fillMaxWidth().padding(horizontal = spacing.lg, vertical = spacing.sm)) {
-        Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-            Text(stringResource(Res.string.recurring_subscription_summary), style = MaterialTheme.typography.labelLarge)
+    Card(
+        Modifier.fillMaxWidth().padding(horizontal = spacing.lg, vertical = spacing.sm),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Column(Modifier.padding(spacing.xl - spacing.xs), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+            Text(
+                stringResource(Res.string.recurring_subscription_summary),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Text(
                 stringResource(Res.string.recurring_monthly_cost, MoneyFormatter.format(overview.subscriptionMonthly)),
                 style = AmountTextStyles.large,
@@ -167,9 +183,11 @@ private fun RuleRow(item: RecurringRuleSummary, onClick: (String) -> Unit) {
             .padding(horizontal = spacing.lg, vertical = spacing.md)
             .alpha(if (inactive) 0.6f else 1f),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-            Text(rule.name, style = MaterialTheme.typography.bodyLarge)
+        InitialBadge(rule.name)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+            Text(rule.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
             val details = buildList {
                 add(patternLabel(rule.pattern))
                 when (rule.status) {
