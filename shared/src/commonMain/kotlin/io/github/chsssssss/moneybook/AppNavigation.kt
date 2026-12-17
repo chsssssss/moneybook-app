@@ -78,6 +78,7 @@ import moneybook.shared.generated.resources.title_card_add
 import moneybook.shared.generated.resources.title_card_detail
 import moneybook.shared.generated.resources.title_card_policy
 import moneybook.shared.generated.resources.title_card_edit
+import moneybook.shared.generated.resources.title_catalog_search
 import moneybook.shared.generated.resources.title_account_edit
 import moneybook.shared.generated.resources.title_categories
 import moneybook.shared.generated.resources.title_recurring_add
