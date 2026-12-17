@@ -32,7 +32,7 @@ import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.feature.card.domain.model.CardPerformance
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.CardStatus
-import io.github.chsssssss.moneybook.feature.card.presentation.component.label
+import io.github.chsssssss.moneybook.core.designsystem.component.label
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.card_add
 import moneybook.shared.generated.resources.card_empty_body

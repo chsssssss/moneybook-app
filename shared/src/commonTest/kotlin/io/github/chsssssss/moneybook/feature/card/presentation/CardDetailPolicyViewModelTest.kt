@@ -3,7 +3,7 @@ package io.github.chsssssss.moneybook.feature.card.presentation
 import io.github.chsssssss.moneybook.core.model.CardKind
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.core.util.IdGenerator
-import io.github.chsssssss.moneybook.feature.card.domain.model.ExclusionType
+import io.github.chsssssss.moneybook.core.model.ExclusionType
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformanceBasis
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformancePolicyError
 import io.github.chsssssss.moneybook.feature.card.domain.model.RefundMonthRule

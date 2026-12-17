@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.ledger.data.local
 
+import androidx.room3.ColumnInfo
 import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
@@ -39,4 +40,20 @@ interface LedgerTransactionDao {
 
     @Query("DELETE FROM ledger_transaction WHERE id = :id")
     suspend fun deleteById(id: String)
+
+    @Query("UPDATE ledger_transaction SET performance_override = :override, exclusion_tags = :tags WHERE id = :id")
+    suspend fun updatePerformanceTag(id: String, override: String, tags: String)
+
+    @Query(
+        "SELECT id, performance_override, exclusion_tags FROM ledger_transaction " +
+            "WHERE performance_override != 'AUTO' OR exclusion_tags != ''",
+    )
+    fun observePerformanceTags(): Flow<List<PerformanceTagRow>>
 }
+
+/** 카드 실적 태그만 읽는 조회 결과. */
+data class PerformanceTagRow(
+    @ColumnInfo(name = "id") val id: String,
+    @ColumnInfo(name = "performance_override") val performanceOverride: String,
+    @ColumnInfo(name = "exclusion_tags") val exclusionTags: String,
+)

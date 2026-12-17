@@ -21,7 +21,10 @@ import io.github.chsssssss.moneybook.feature.asset.presentation.detail.AccountDe
 import io.github.chsssssss.moneybook.feature.asset.presentation.detail.AccountDetailViewModel
 import io.github.chsssssss.moneybook.feature.asset.presentation.edit.AccountEditArgs
 import io.github.chsssssss.moneybook.feature.asset.presentation.edit.AccountEditViewModel
+import io.github.chsssssss.moneybook.feature.card.data.repository.CardPaymentSource
 import io.github.chsssssss.moneybook.feature.card.data.repository.RoomCardRepository
+import io.github.chsssssss.moneybook.feature.ledger.domain.repository.PaymentCardSource
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetPerformanceTagUseCase
 import io.github.chsssssss.moneybook.feature.card.domain.repository.CardRepository
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.AddPerformanceAdjustmentUseCase
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.DeletePerformanceAdjustmentUseCase
@@ -141,6 +144,7 @@ val ledgerModule = module {
         val cards = get<CardRepository>()
         SaveTransactionUseCase(get(), get(), get(), get()) { cards.getCards().map { it.toRef() } }
     }
+    factoryOf(::GetPerformanceTagUseCase)
     factoryOf(::DeleteTransactionUseCase)
     factoryOf(::EnsureDefaultCategoriesUseCase)
     factoryOf(::SubmitTransactionUseCase)
@@ -156,7 +160,7 @@ val ledgerModule = module {
     factoryOf(::SetCategoryActiveUseCase)
     factoryOf(::MoveCategoryUseCase)
     viewModelOf(::CategoryManageViewModel)
-    viewModel { (args: TransactionEditArgs) -> TransactionEditViewModel(args, get(), get(), get(), get(), get(), get()) }
+    viewModel { (args: TransactionEditArgs) -> TransactionEditViewModel(args, get(), get(), get(), get(), get(), get(), get()) }
 }
 
 val recurringModule = module {
@@ -177,6 +181,7 @@ val recurringModule = module {
 
 val cardModule = module {
     singleOf(::RoomCardRepository) bind CardRepository::class
+    singleOf(::CardPaymentSource) bind PaymentCardSource::class
     factoryOf(::SaveCardUseCase)
     factoryOf(::SetCardActiveUseCase)
     factoryOf(::SaveCardPolicyUseCase)

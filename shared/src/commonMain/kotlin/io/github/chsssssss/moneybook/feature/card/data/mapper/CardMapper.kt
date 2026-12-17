@@ -8,7 +8,7 @@ import io.github.chsssssss.moneybook.feature.card.data.local.UserCardEntity
 import io.github.chsssssss.moneybook.feature.card.domain.model.BillingCycle
 import io.github.chsssssss.moneybook.feature.card.domain.model.CardAdjustment
 import io.github.chsssssss.moneybook.feature.card.domain.model.CardPerformancePolicy
-import io.github.chsssssss.moneybook.feature.card.domain.model.ExclusionType
+import io.github.chsssssss.moneybook.core.model.ExclusionType
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformanceBasis
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformanceTier
 import io.github.chsssssss.moneybook.feature.card.domain.model.RefundMonthRule

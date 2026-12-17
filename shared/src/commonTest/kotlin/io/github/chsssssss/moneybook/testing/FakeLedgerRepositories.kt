@@ -2,6 +2,7 @@ package io.github.chsssssss.moneybook.testing
 
 import io.github.chsssssss.moneybook.core.model.Account
 import io.github.chsssssss.moneybook.core.model.Category
+import io.github.chsssssss.moneybook.core.model.PerformanceTag
 import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.core.util.TransactionRunner
 import io.github.chsssssss.moneybook.feature.asset.domain.repository.AccountRepository
@@ -59,7 +60,17 @@ class FakeTransactionRepository(initial: List<Transaction> = emptyList()) : Tran
             .sumOf { it.amount }
     override suspend fun insert(transaction: Transaction) { state.value += transaction.id to transaction }
     override suspend fun update(transaction: Transaction) { state.value += transaction.id to transaction }
-    override suspend fun delete(id: String) { state.value -= id }
+    override suspend fun delete(id: String) {
+        state.value -= id
+        tags.value -= id
+    }
+
+    val tags = MutableStateFlow<Map<String, PerformanceTag>>(emptyMap())
+    override suspend fun findPerformanceTag(id: String): PerformanceTag = tags.value[id] ?: PerformanceTag.None
+    override suspend fun setPerformanceTag(id: String, tag: PerformanceTag) {
+        tags.value = if (tag == PerformanceTag.None) tags.value - id else tags.value + (id to tag)
+    }
+    override fun observePerformanceTags(): Flow<Map<String, PerformanceTag>> = tags
 }
 
 class FakeSettingsRepository : SettingsRepository {

@@ -2,10 +2,14 @@ package io.github.chsssssss.moneybook.feature.ledger.presentation
 
 import io.github.chsssssss.moneybook.core.model.AdjustmentDirection
 import io.github.chsssssss.moneybook.core.model.CategoryType
+import io.github.chsssssss.moneybook.core.model.ExclusionType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
+import io.github.chsssssss.moneybook.core.model.PerformanceOverride
+import io.github.chsssssss.moneybook.core.model.PerformanceTag
 import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionFormField
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.DeleteTransactionUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetPerformanceTagUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetRefundableAmountUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTransactionUseCase
@@ -18,6 +22,7 @@ import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.Transactio
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditViewModel
 import io.github.chsssssss.moneybook.testing.FakeAccountRepository
 import io.github.chsssssss.moneybook.testing.FakeCategoryRepository
+import io.github.chsssssss.moneybook.testing.FakePaymentCardSource
 import io.github.chsssssss.moneybook.testing.FakeTransactionRepository
 import io.github.chsssssss.moneybook.testing.FakeTransactionRunner
 import io.github.chsssssss.moneybook.testing.FixedClock
@@ -61,6 +66,13 @@ class TransactionEditViewModelTest {
             category("salary", CategoryType.INCOME),
         ),
     )
+    private val cards = FakePaymentCardSource(
+        listOf(
+            FakePaymentCardSource.credit("visa"),
+            FakePaymentCardSource.check("debit", linkedAccountId = "bank"),
+            FakePaymentCardSource.credit("closed", isActive = false),
+        ),
+    )
     private var seq = 0
 
     @BeforeTest
@@ -74,12 +86,14 @@ class TransactionEditViewModelTest {
         getToday = GetTodayUseCase(clock, TimeZone.UTC),
         getTransaction = GetTransactionUseCase(transactions),
         getRefundableAmount = GetRefundableAmountUseCase(transactions),
-        observeReferenceData = ObserveLedgerReferenceDataUseCase(accounts, categories, transactions),
+        getPerformanceTag = GetPerformanceTagUseCase(transactions),
+        observeReferenceData = ObserveLedgerReferenceDataUseCase(accounts, categories, transactions, cards),
         submitTransaction = SubmitTransactionUseCase(
             transactions,
-            SaveTransactionUseCase(transactions, accounts, categories, FakeTransactionRunner()),
+            SaveTransactionUseCase(transactions, accounts, categories, FakeTransactionRunner()) { cards.refs() },
             { "tx-${++seq}" },
             clock,
+            cards,
         ),
         deleteTransaction = DeleteTransactionUseCase(transactions, FakeTransactionRunner()),
     )
@@ -239,5 +253,41 @@ class TransactionEditViewModelTest {
         vm.onEvent(TransactionEditUiEvent.Delete)
         assertTrue(vm.uiState.value.isDone)
         assertNull(transactions.findById("adj"))
+    }
+
+    @Test
+    fun cardExpenseSavesCardAndPerformanceTag() = runTest {
+        val vm = viewModel()
+        assertEquals(listOf("visa", "debit"), vm.uiState.value.cards.map { it.id }) // 비활성 카드 제외
+
+        vm.onEvent(TransactionEditUiEvent.Digits("30000"))
+        vm.onEvent(TransactionEditUiEvent.CardSelected("visa"))
+        vm.onEvent(TransactionEditUiEvent.ExclusionToggled(ExclusionType.TAX))
+        vm.onEvent(TransactionEditUiEvent.CategorySelected("food"))
+        assertTrue(vm.uiState.value.paidByCard)
+        vm.onEvent(TransactionEditUiEvent.Save)
+
+        assertTrue(vm.uiState.value.isDone)
+        assertEquals(PaymentMethod.CreditCard("visa"), (transactions.findById("tx-1") as Transaction.Expense).payment)
+        assertEquals(PerformanceTag(exclusions = setOf(ExclusionType.TAX)), transactions.findPerformanceTag("tx-1"))
+    }
+
+    @Test
+    fun editCardExpenseLoadsCardAndTagAndAccountSelectionClearsCard() = runTest {
+        transactions.insert(expense(PaymentMethod.CreditCard("closed"), 8_000, id = "ex-1"))
+        transactions.setPerformanceTag("ex-1", PerformanceTag(PerformanceOverride.EXCLUDE))
+        val vm = viewModel(TransactionEditArgs(transactionId = "ex-1"))
+        val state = vm.uiState.value
+
+        assertEquals("closed", state.cardId)
+        assertTrue(state.cards.any { it.id == "closed" }) // 이미 연결된 비활성 카드는 남긴다
+        assertEquals(PerformanceOverride.EXCLUDE, state.performanceOverride)
+
+        vm.onEvent(TransactionEditUiEvent.AccountSelected("cash"))
+        assertNull(vm.uiState.value.cardId)
+        vm.onEvent(TransactionEditUiEvent.Save)
+
+        assertEquals(PaymentMethod.Account("cash"), (transactions.findById("ex-1") as Transaction.Expense).payment)
+        assertEquals(PerformanceTag.None, transactions.findPerformanceTag("ex-1"))
     }
 }

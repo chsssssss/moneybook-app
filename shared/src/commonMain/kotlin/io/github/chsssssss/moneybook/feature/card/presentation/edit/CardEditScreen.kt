@@ -29,7 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.CardKind
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.CardInputError
-import io.github.chsssssss.moneybook.feature.card.presentation.component.label
+import io.github.chsssssss.moneybook.core.designsystem.component.label
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.action_save
 import moneybook.shared.generated.resources.card_activate

@@ -2,9 +2,12 @@ package io.github.chsssssss.moneybook.feature.ledger.domain.usecase
 
 import io.github.chsssssss.moneybook.core.model.Account
 import io.github.chsssssss.moneybook.core.model.Category
+import io.github.chsssssss.moneybook.core.model.PerformanceTag
 import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.feature.asset.domain.repository.AccountRepository
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.CategoryRepository
+import io.github.chsssssss.moneybook.feature.ledger.domain.repository.PaymentCard
+import io.github.chsssssss.moneybook.feature.ledger.domain.repository.PaymentCardSource
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.TransactionRepository
 import io.github.chsssssss.moneybook.feature.ledger.domain.service.RecentSelections
 import kotlin.time.Clock
@@ -39,19 +42,28 @@ data class LedgerReferenceData(
     val accounts: List<Account>,
     val categories: List<Category>,
     val recent: RecentSelections,
+    /** 결제 카드(비활성 포함, 정렬 순서). */
+    val cards: List<PaymentCard> = emptyList(),
 )
 
 class ObserveLedgerReferenceDataUseCase(
     private val accounts: AccountRepository,
     private val categories: CategoryRepository,
     private val transactions: TransactionRepository,
+    private val cards: PaymentCardSource = PaymentCardSource.None,
 ) {
     operator fun invoke(): Flow<LedgerReferenceData> =
-        combine(accounts.observeAccounts(), categories.observeCategories(), transactions.observeAll()) { a, c, t ->
+        combine(accounts.observeAccounts(), categories.observeCategories(), transactions.observeAll(), cards.observeCards()) { a, c, t, k ->
             LedgerReferenceData(
                 accounts = a.sortedWith(compareBy<Account> { it.sortOrder }.thenBy { it.createdAt }),
                 categories = c.sortedWith(categoryOrder),
                 recent = RecentSelections.from(t),
+                cards = k,
             )
         }
+}
+
+/** 거래의 카드 실적 태그(입력 화면에서 기존 값을 불러올 때). */
+class GetPerformanceTagUseCase(private val transactions: TransactionRepository) {
+    suspend operator fun invoke(transactionId: String): PerformanceTag = transactions.findPerformanceTag(transactionId)
 }

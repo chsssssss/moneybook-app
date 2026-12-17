@@ -39,7 +39,7 @@ import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.feature.card.domain.model.CardPerformance
 import io.github.chsssssss.moneybook.feature.card.domain.model.CardPerformancePolicy
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.CardDetail
-import io.github.chsssssss.moneybook.feature.card.presentation.component.label
+import io.github.chsssssss.moneybook.core.designsystem.component.label
 import kotlinx.datetime.number
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.action_cancel
