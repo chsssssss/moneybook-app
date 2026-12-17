@@ -87,6 +87,7 @@ import moneybook.shared.generated.resources.statistics_previous_year
 import moneybook.shared.generated.resources.statistics_rates
 import moneybook.shared.generated.resources.statistics_rates_none
 import moneybook.shared.generated.resources.statistics_saving_withdrawal
+import moneybook.shared.generated.resources.statistics_spent
 import moneybook.shared.generated.resources.statistics_subscription_planned
 import moneybook.shared.generated.resources.statistics_subscription_title
 import moneybook.shared.generated.resources.statistics_this_month
