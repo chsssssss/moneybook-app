@@ -103,7 +103,13 @@ import io.github.chsssssss.moneybook.feature.ledger.presentation.LedgerViewModel
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditArgs
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditViewModel
 import io.github.chsssssss.moneybook.feature.ledger.presentation.ResourceDefaultCategoryNames
+import io.github.chsssssss.moneybook.feature.settings.data.backup.JsonBackupCodec
+import io.github.chsssssss.moneybook.feature.settings.data.backup.RoomBackupStore
 import io.github.chsssssss.moneybook.feature.settings.data.repository.RoomSettingsRepository
+import io.github.chsssssss.moneybook.feature.settings.domain.repository.BackupCodec
+import io.github.chsssssss.moneybook.feature.settings.domain.repository.BackupStore
+import io.github.chsssssss.moneybook.feature.settings.domain.usecase.CreateBackupUseCase
+import io.github.chsssssss.moneybook.feature.settings.domain.usecase.RestoreBackupUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.repository.SettingsRepository
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ObserveMonthStartDayUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ObserveThemeModeUseCase
@@ -292,6 +298,10 @@ val settingsModule = module {
     factoryOf(::SetThemeModeUseCase)
     factoryOf(::ObserveMonthStartDayUseCase)
     factoryOf(::SetMonthStartDayUseCase)
+    singleOf(::RoomBackupStore) bind BackupStore::class
+    single<BackupCodec> { JsonBackupCodec() }
+    factory { CreateBackupUseCase(get(), get(), get(), CatalogConfig.APP_VERSION) }
+    factoryOf(::RestoreBackupUseCase)
     viewModelOf(::SettingsViewModel)
 }
 
