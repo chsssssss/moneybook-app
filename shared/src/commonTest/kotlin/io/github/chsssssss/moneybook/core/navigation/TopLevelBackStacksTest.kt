@@ -72,4 +72,16 @@ class TopLevelBackStacksTest {
         navigator.selectTab(Tab.STATS)
         assertEquals(listOf(Tab.HOME, Tab.STATS), navigator.visibleTabs)
     }
+
+    @Test
+    fun replaceSwapsTopScreenButKeepsTabRoot() {
+        navigator.selectTab(Tab.CARD)
+        navigator.navigate("catalogSearch")
+        navigator.replace("cardEdit")
+        assertEquals(listOf("card", "cardEdit"), navigator.currentStack)
+
+        navigator.goBack()
+        navigator.replace("cardEdit")
+        assertEquals(listOf("card", "cardEdit"), navigator.currentStack)
+    }
 }

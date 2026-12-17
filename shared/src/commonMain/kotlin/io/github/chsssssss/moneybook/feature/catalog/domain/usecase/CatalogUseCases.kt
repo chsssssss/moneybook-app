@@ -1,7 +1,9 @@
 package io.github.chsssssss.moneybook.feature.catalog.domain.usecase
 
 import io.github.chsssssss.moneybook.core.util.TransactionRunner
+import io.github.chsssssss.moneybook.feature.catalog.domain.model.CatalogCard
 import io.github.chsssssss.moneybook.feature.catalog.domain.model.CatalogMetadata
+import io.github.chsssssss.moneybook.feature.catalog.domain.model.CatalogProduct
 import io.github.chsssssss.moneybook.feature.catalog.domain.model.CatalogSource
 import io.github.chsssssss.moneybook.feature.catalog.domain.repository.BundledCatalogSource
 import io.github.chsssssss.moneybook.feature.catalog.domain.repository.CatalogRemoteSource
@@ -137,4 +139,14 @@ class CheckCatalogUpdateUseCase(
 
 class ObserveCatalogMetadataUseCase(private val catalogs: CatalogRepository) {
     operator fun invoke(): Flow<CatalogMetadata?> = catalogs.observeMetadata()
+}
+
+/** 로컬 카드 상품 검색(오프라인에서도 동작, PLAN 6.3). */
+class SearchCatalogUseCase(private val catalogs: CatalogRepository) {
+    operator fun invoke(query: String): Flow<List<CatalogProduct>> = catalogs.search(query)
+}
+
+/** 상품의 최신 revision(등록 화면 미리 채우기). */
+class GetCatalogCardUseCase(private val catalogs: CatalogRepository) {
+    suspend operator fun invoke(productId: String): CatalogCard? = catalogs.findCard(productId)
 }

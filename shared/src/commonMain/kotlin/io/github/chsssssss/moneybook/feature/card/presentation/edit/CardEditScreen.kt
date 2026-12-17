@@ -28,6 +28,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.CardKind
+import io.github.chsssssss.moneybook.core.util.MoneyFormatter
+import io.github.chsssssss.moneybook.feature.catalog.domain.model.CatalogCard
+import io.github.chsssssss.moneybook.feature.catalog.domain.model.ProductStatus
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.CardInputError
 import io.github.chsssssss.moneybook.core.designsystem.component.label
 import moneybook.shared.generated.resources.Res
@@ -49,6 +52,17 @@ import moneybook.shared.generated.resources.card_error_not_found
 import moneybook.shared.generated.resources.card_inactive_notice
 import moneybook.shared.generated.resources.card_kind
 import moneybook.shared.generated.resources.card_kind_locked
+import moneybook.shared.generated.resources.card_catalog_product
+import moneybook.shared.generated.resources.card_catalog_issuer
+import moneybook.shared.generated.resources.card_catalog_discontinued
+import moneybook.shared.generated.resources.card_catalog_no_performance
+import moneybook.shared.generated.resources.card_catalog_tiers
+import moneybook.shared.generated.resources.card_catalog_policy_help
+import moneybook.shared.generated.resources.card_catalog_benefits
+import moneybook.shared.generated.resources.card_catalog_benefits_help
+import moneybook.shared.generated.resources.card_catalog_verified
+import moneybook.shared.generated.resources.card_kind_from_catalog
+import moneybook.shared.generated.resources.card_policy_tier_default_name
 import moneybook.shared.generated.resources.card_linked_account_check
 import moneybook.shared.generated.resources.card_linked_account_credit
 import moneybook.shared.generated.resources.card_name
@@ -59,13 +73,17 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/** 카드 직접 등록·수정(명세 8.1). [cardId]가 null이면 새 카드. 저장하면 [onDone]을 부른다. */
+/**
+ * 카드 등록·수정(명세 8.1). [cardId]가 null이면 새 카드. [catalogProductId]가 있으면 상품 검색 등록(PLAN 6.4).
+ * 저장하면 [onDone]을 부른다.
+ */
 @Composable
 fun CardEditScreen(
     cardId: String?,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: CardEditViewModel = koinViewModel { parametersOf(CardEditArgs(cardId)) },
+    catalogProductId: String? = null,
+    viewModel: CardEditViewModel = koinViewModel { parametersOf(CardEditArgs(cardId, catalogProductId)) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(state.isDone) { if (state.isDone) onDone() }
@@ -79,6 +97,8 @@ private fun CardEditContent(
     modifier: Modifier = Modifier,
 ) {
     val spacing = MoneybookTheme.spacing
+    val tierCount = state.catalogCard?.performance?.tiers?.size ?: 0
+    val tierNames = (1..tierCount).associateWith { stringResource(Res.string.card_policy_tier_default_name, it) }
     if (state.notFound) {
         Text(
             stringResource(Res.string.card_error_not_found),
@@ -103,6 +123,7 @@ private fun CardEditContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        state.catalogCard?.let { CatalogProductInfo(it) }
         val nameError = state.errors.firstOrNull { it is CardInputError.NameBlank || it is CardInputError.NameTooLong }
         OutlinedTextField(
             value = state.name,
@@ -122,12 +143,13 @@ private fun CardEditContent(
                 RadioRow(
                     text = stringResource(kind.label),
                     selected = state.kind == kind,
-                    enabled = state.isNew,
+                    enabled = state.canChangeKind,
                     onClick = { onEvent(CardEditUiEvent.KindSelected(kind)) },
                 )
             }
         }
         if (!state.isNew) HelpText(stringResource(Res.string.card_kind_locked))
+        if (state.isNew && state.catalogCard != null) HelpText(stringResource(Res.string.card_kind_from_catalog))
 
         val isCheck = state.kind == CardKind.CHECK
         SectionLabel(
@@ -180,7 +202,7 @@ private fun CardEditContent(
             ?.let { ErrorText(it.message()) }
 
         Button(
-            onClick = { onEvent(CardEditUiEvent.Save) },
+            onClick = { onEvent(CardEditUiEvent.Save { index -> tierNames[index] ?: index.toString() }) },
             enabled = !state.isSaving,
             modifier = Modifier.fillMaxWidth(),
         ) { Text(stringResource(Res.string.action_save)) }
@@ -228,6 +250,39 @@ private fun DayField(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
         modifier = modifier,
     )
+}
+
+/**
+ * 고른 카드 상품 정보. 실적 조건은 등록할 때 실적 정책으로 옮기고, 혜택은 참고용으로 보여 주기만 한다(계산하지 않음).
+ */
+@Composable
+private fun CatalogProductInfo(card: CatalogCard) {
+    val spacing = MoneybookTheme.spacing
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+        SectionLabel(stringResource(Res.string.card_catalog_product))
+        Text(card.name, style = MaterialTheme.typography.titleMedium)
+        HelpText(stringResource(Res.string.card_catalog_issuer, card.issuerName, stringResource(card.kind.label)))
+        if (card.status == ProductStatus.DISCONTINUED) HelpText(stringResource(Res.string.card_catalog_discontinued))
+        val tiers = card.performance?.tiers.orEmpty()
+        if (tiers.isEmpty()) {
+            HelpText(stringResource(Res.string.card_catalog_no_performance))
+        } else {
+            Text(
+                stringResource(Res.string.card_catalog_tiers, tiers.joinToString(" · ") { MoneyFormatter.format(it.minimumAmount) }),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            HelpText(stringResource(Res.string.card_catalog_policy_help))
+        }
+        if (card.benefits.isNotEmpty()) {
+            Text(
+                stringResource(Res.string.card_catalog_benefits, card.benefits.joinToString(", ") { it.name }),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            HelpText(stringResource(Res.string.card_catalog_benefits_help))
+        }
+        if (card.notes.isNotBlank()) HelpText(card.notes)
+        HelpText(stringResource(Res.string.card_catalog_verified, card.verifiedAt.toString()))
+    }
 }
 
 @Composable

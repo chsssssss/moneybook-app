@@ -63,7 +63,11 @@ data class CardPolicyRoute(val cardId: String) : Route
 
 /** 카드 등록(cardId = null)·수정. */
 @Serializable
-data class CardEditRoute(val cardId: String? = null) : Route
+data class CardEditRoute(val cardId: String? = null, val catalogProductId: String? = null) : Route
+
+/** 카드 상품 검색 등록. */
+@Serializable
+data object CatalogSearchRoute : Route
 
 /** 정기 거래 등록(ruleId = null)·수정. */
 @Serializable
@@ -94,6 +98,7 @@ val navSavedStateConfiguration = SavedStateConfiguration {
             subclass(CardEditRoute::class, CardEditRoute.serializer())
             subclass(CardDetailRoute::class, CardDetailRoute.serializer())
             subclass(CardPolicyRoute::class, CardPolicyRoute.serializer())
+            subclass(CatalogSearchRoute::class, CatalogSearchRoute.serializer())
         }
     }
 }
