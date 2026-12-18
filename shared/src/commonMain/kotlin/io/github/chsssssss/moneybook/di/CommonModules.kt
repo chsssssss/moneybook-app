@@ -190,7 +190,7 @@ val assetModule = module {
     viewModelOf(::AssetViewModel)
     factoryOf(::ObserveAccountDetailUseCase)
     factoryOf(::AdjustBalanceUseCase)
-    viewModel { (args: AccountDetailArgs) -> AccountDetailViewModel(args.accountId, get(), get(), get(), get()) }
+    viewModel { (args: AccountDetailArgs) -> AccountDetailViewModel(args.accountId, get(), get(), get(), get(), get()) }
     viewModel { (args: AccountEditArgs) -> AccountEditViewModel(args.accountId, get(), get(), get(), get()) }
 }
 

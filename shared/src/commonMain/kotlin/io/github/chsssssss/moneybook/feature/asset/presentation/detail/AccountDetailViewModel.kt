@@ -9,6 +9,8 @@ import io.github.chsssssss.moneybook.feature.asset.domain.usecase.AccountDetail
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.AdjustBalanceResult
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.AdjustBalanceUseCase
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.ObserveAccountDetailUseCase
+import io.github.chsssssss.moneybook.feature.asset.domain.usecase.ObserveMonthlyFlowUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.service.LedgerTotals
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.LedgerReferenceData
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
 import io.github.chsssssss.moneybook.feature.savings.domain.usecase.ObserveSavingsProductsUseCase
@@ -20,6 +22,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.number
 
 /**
  * 잔액 보정 대화상자. 실제 잔액을 입력하면 차액(실제 − 계산)을 미리 보여 준다.
@@ -47,6 +50,9 @@ data class AccountDetailUiState(
     val showNoChange: Boolean = false,
     /** 이 계좌에 연결된 예적금 상품 ID. 있으면 상품 상세로 가는 버튼을 보여 준다. */
     val savingsProductId: String? = null,
+    /** 이번 가계부 월의 이름 달(1~12)과 이 계좌의 수입·지출. 불러오기 전에는 null. */
+    val month: Int? = null,
+    val monthly: LedgerTotals = LedgerTotals(),
 )
 
 sealed interface AccountDetailUiEvent {
@@ -66,6 +72,7 @@ class AccountDetailViewModel(
     observeReferenceData: ObserveLedgerReferenceDataUseCase,
     private val adjustBalance: AdjustBalanceUseCase,
     observeSavingsProducts: ObserveSavingsProductsUseCase,
+    observeMonthlyFlow: ObserveMonthlyFlowUseCase,
 ) : ViewModel() {
 
     private val local = MutableStateFlow(LocalState())
@@ -76,8 +83,13 @@ class AccountDetailViewModel(
             observeReferenceData(),
             local,
             observeSavingsProducts(),
-        ) { detail, reference, local, products ->
-            build(detail, reference, local).copy(savingsProductId = products.firstOrNull { it.accountId == accountId }?.id)
+            observeMonthlyFlow(),
+        ) { detail, reference, local, products, flow ->
+            build(detail, reference, local).copy(
+                savingsProductId = products.firstOrNull { it.accountId == accountId }?.id,
+                month = flow.period.name.month.number,
+                monthly = flow.of(accountId),
+            )
         }
             .catch { emit(AccountDetailUiState(isLoading = false, isError = true)) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccountDetailUiState())

@@ -185,6 +185,7 @@
     <string name="account_adjust_error">보정할 수 없는 계좌예요</string>
     <string name="account_adjust_no_change">계산한 잔액과 같아서 보정하지 않았어요</string>
     <string name="account_balance_as_of">%1$s 기준 잔액</string>
+    <string name="account_balance_small_as_of">%1$s 기준 잔액 %2$s</string>
     <string name="account_entries">거래 내역</string>
     <string name="account_entries_empty">아직 이 계좌의 거래가 없어요</string>
     <string name="account_activate">다시 사용하기</string>
