@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.datetime.UtcDateMillis
+import io.github.chsssssss.moneybook.core.designsystem.component.FormSectionLabel
 import io.github.chsssssss.moneybook.core.designsystem.component.NumberKeypad
 import io.github.chsssssss.moneybook.core.designsystem.component.fullDateLabel
 import io.github.chsssssss.moneybook.core.designsystem.component.label
@@ -630,7 +631,7 @@ private fun LabeledRow(label: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
+    FormSectionLabel(text, modifier)
 }
 
 @Composable

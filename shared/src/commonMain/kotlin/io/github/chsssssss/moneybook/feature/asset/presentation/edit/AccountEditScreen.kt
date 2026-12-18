@@ -2,23 +2,24 @@ package io.github.chsssssss.moneybook.feature.asset.presentation.edit
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,6 +31,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chsssssss.moneybook.core.designsystem.component.FormSectionLabel
+import io.github.chsssssss.moneybook.core.designsystem.component.PrimaryActionButton
+import io.github.chsssssss.moneybook.core.designsystem.component.SecondaryActionButton
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.AccountType
 import io.github.chsssssss.moneybook.core.util.AmountInput
@@ -78,6 +82,7 @@ fun AccountEditScreen(
 /** Koin 파라미터로 null을 넘기지 않으려고 감싼다. */
 data class AccountEditArgs(val accountId: String?)
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AccountEditContent(
     state: AccountEditUiState,
@@ -118,6 +123,7 @@ private fun AccountEditContent(
 
         val nameError = state.errors.firstOrNull()
         OutlinedTextField(
+            shape = MaterialTheme.shapes.medium,
             value = state.name,
             onValueChange = { onEvent(AccountEditUiEvent.NameChanged(it)) },
             label = { Text(stringResource(Res.string.account_name)) },
@@ -130,27 +136,23 @@ private fun AccountEditContent(
         )
 
         SectionLabel(stringResource(Res.string.account_type))
-        Column(Modifier.selectableGroup()) {
+        FlowRow(
+            Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+        ) {
             AccountType.entries.forEach { type ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectable(
-                            selected = state.type == type,
-                            role = Role.RadioButton,
-                            onClick = { onEvent(AccountEditUiEvent.TypeSelected(type)) },
-                        )
-                        .padding(vertical = spacing.xs),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(selected = state.type == type, onClick = null)
-                    Text(stringResource(type.label), modifier = Modifier.padding(start = spacing.md))
-                }
+                FilterChip(
+                    selected = state.type == type,
+                    onClick = { onEvent(AccountEditUiEvent.TypeSelected(type)) },
+                    label = { Text(stringResource(type.label)) },
+                )
             }
         }
 
         val magnitude = AmountInput.parse(state.balanceText) ?: 0L
         OutlinedTextField(
+            shape = MaterialTheme.shapes.medium,
             value = state.balanceText,
             onValueChange = { onEvent(AccountEditUiEvent.BalanceChanged(it)) },
             label = { Text(stringResource(Res.string.account_initial_balance)) },
@@ -185,21 +187,22 @@ private fun AccountEditContent(
             Text(stringResource(Res.string.account_negative_balance), modifier = Modifier.padding(start = spacing.md))
         }
 
-        Button(
+        Spacer(Modifier.height(spacing.sm))
+        PrimaryActionButton(
+            text = stringResource(Res.string.action_save),
             onClick = { onEvent(AccountEditUiEvent.Save) },
             enabled = !state.isSaving,
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(Res.string.action_save)) }
+        )
 
         if (!state.isNew) {
-            OutlinedButton(
+            SecondaryActionButton(
+                text = stringResource(if (state.isActive) Res.string.account_deactivate else Res.string.account_activate),
                 onClick = {
                     onEvent(if (state.isActive) AccountEditUiEvent.Deactivate else AccountEditUiEvent.Activate)
                 },
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(if (state.isActive) Res.string.account_deactivate else Res.string.account_activate))
-            }
+                destructive = state.isActive,
+            )
         }
     }
 
@@ -231,7 +234,7 @@ private fun AccountEditContent(
 
 @Composable
 private fun SectionLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    FormSectionLabel(text)
 }
 
 @Composable

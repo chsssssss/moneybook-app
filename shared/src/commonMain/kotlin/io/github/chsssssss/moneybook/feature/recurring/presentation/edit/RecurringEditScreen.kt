@@ -1,12 +1,15 @@
 package io.github.chsssssss.moneybook.feature.recurring.presentation.edit
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -14,13 +17,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -38,7 +39,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.datetime.UtcDateMillis
+import io.github.chsssssss.moneybook.core.designsystem.component.FormSectionLabel
+import io.github.chsssssss.moneybook.core.designsystem.component.NoticeBox
+import io.github.chsssssss.moneybook.core.designsystem.component.PrimaryActionButton
+import io.github.chsssssss.moneybook.core.designsystem.component.SecondaryActionButton
 import io.github.chsssssss.moneybook.core.designsystem.component.fullDateLabel
+import io.github.chsssssss.moneybook.core.designsystem.component.label
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.Account
 import io.github.chsssssss.moneybook.core.model.TransactionValidationError
@@ -49,7 +55,6 @@ import io.github.chsssssss.moneybook.feature.recurring.domain.model.RuleStatus
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.RecurringRuleError
 import io.github.chsssssss.moneybook.feature.recurring.presentation.component.label
 import kotlinx.datetime.LocalDate
-import io.github.chsssssss.moneybook.core.designsystem.component.label
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.action_cancel
 import moneybook.shared.generated.resources.action_ok
@@ -93,6 +98,7 @@ import moneybook.shared.generated.resources.tx_account_expense
 import moneybook.shared.generated.resources.tx_account_from
 import moneybook.shared.generated.resources.tx_account_income
 import moneybook.shared.generated.resources.tx_account_to
+import moneybook.shared.generated.resources.tx_card_chip
 import moneybook.shared.generated.resources.tx_category
 import moneybook.shared.generated.resources.tx_error_account
 import moneybook.shared.generated.resources.tx_error_amount
@@ -104,7 +110,6 @@ import moneybook.shared.generated.resources.tx_missing_account
 import moneybook.shared.generated.resources.tx_missing_amount
 import moneybook.shared.generated.resources.tx_missing_category
 import moneybook.shared.generated.resources.tx_missing_to_account
-import moneybook.shared.generated.resources.tx_card_chip
 import moneybook.shared.generated.resources.tx_no_accounts
 import moneybook.shared.generated.resources.tx_payment_cards
 import org.jetbrains.compose.resources.StringResource
@@ -165,6 +170,7 @@ private fun RecurringEditContent(
         ChipRow(state.kinds, state.kind, { stringResource(it.label) }, enabled) { onEvent(RecurringEditUiEvent.KindSelected(it)) }
 
         OutlinedTextField(
+            shape = MaterialTheme.shapes.medium,
             value = state.name,
             onValueChange = { onEvent(RecurringEditUiEvent.NameChanged(it)) },
             label = { Text(stringResource(Res.string.recurring_name)) },
@@ -173,6 +179,7 @@ private fun RecurringEditContent(
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
+            shape = MaterialTheme.shapes.medium,
             value = state.amountText,
             onValueChange = { onEvent(RecurringEditUiEvent.AmountChanged(it)) },
             label = {
@@ -242,6 +249,7 @@ private fun RecurringEditContent(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
+                shape = MaterialTheme.shapes.medium,
                 value = state.intervalText,
                 onValueChange = { onEvent(RecurringEditUiEvent.IntervalChanged(it)) },
                 label = { Text(stringResource(Res.string.recurring_interval)) },
@@ -277,6 +285,7 @@ private fun RecurringEditContent(
         ) { onEvent(RecurringEditUiEvent.AutoConfirmChanged(it)) }
 
         OutlinedTextField(
+            shape = MaterialTheme.shapes.medium,
             value = state.memo,
             onValueChange = { onEvent(RecurringEditUiEvent.MemoChanged(it)) },
             label = { Text(stringResource(Res.string.tx_memo)) },
@@ -288,24 +297,34 @@ private fun RecurringEditContent(
         state.errors.map { it.message() }.distinct().forEach { ErrorText(it) }
 
         if (enabled) {
-            Button(
+            Spacer(Modifier.height(spacing.sm))
+            PrimaryActionButton(
+                text = stringResource(Res.string.action_save),
                 onClick = { onEvent(RecurringEditUiEvent.Save) },
                 enabled = !state.isSaving,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(Res.string.action_save)) }
+            )
         }
         if (!state.isNew && enabled) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
                 when (state.status) {
-                    RuleStatus.ACTIVE -> OutlinedButton(onClick = { onEvent(RecurringEditUiEvent.Pause) }) {
-                        Text(stringResource(Res.string.recurring_pause))
-                    }
-                    RuleStatus.PAUSED -> OutlinedButton(onClick = { onEvent(RecurringEditUiEvent.Resume) }) {
-                        Text(stringResource(Res.string.recurring_resume))
-                    }
+                    RuleStatus.ACTIVE -> SecondaryActionButton(
+                        text = stringResource(Res.string.recurring_pause),
+                        onClick = { onEvent(RecurringEditUiEvent.Pause) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    RuleStatus.PAUSED -> SecondaryActionButton(
+                        text = stringResource(Res.string.recurring_resume),
+                        onClick = { onEvent(RecurringEditUiEvent.Resume) },
+                        modifier = Modifier.weight(1f),
+                    )
                     RuleStatus.ENDED, null -> Unit
                 }
-                OutlinedButton(onClick = { onEvent(RecurringEditUiEvent.End) }) { Text(stringResource(Res.string.recurring_end)) }
+                SecondaryActionButton(
+                    text = stringResource(Res.string.recurring_end),
+                    onClick = { onEvent(RecurringEditUiEvent.End) },
+                    modifier = Modifier.weight(1f),
+                    destructive = true,
+                )
             }
         }
     }
@@ -354,7 +373,10 @@ private fun <T> ChipRow(
     enabled: Boolean,
     onSelect: (T) -> Unit,
 ) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.sm)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.xs),
+    ) {
         options.forEach { option ->
             FilterChip(
                 selected = option == selected,
@@ -399,7 +421,13 @@ private fun SwitchRow(label: String, help: String, checked: Boolean, enabled: Bo
 
 @Composable
 private fun DateRow(label: String, date: LocalDate?, enabled: Boolean, onClick: () -> Unit, onClear: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)
+            .padding(start = MoneybookTheme.spacing.lg, end = MoneybookTheme.spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         SectionLabel(label, Modifier.weight(1f))
         TextButton(onClick = onClick, enabled = enabled) {
             Text(date?.let { fullDateLabel(it) } ?: stringResource(Res.string.recurring_no_end))
@@ -429,7 +457,7 @@ private fun DateDialog(initial: LocalDate?, onDismiss: () -> Unit, onConfirm: (L
 
 @Composable
 private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = modifier)
+    FormSectionLabel(text, modifier)
 }
 
 @Composable
@@ -439,7 +467,7 @@ private fun Hint(text: String) {
 
 @Composable
 private fun Notice(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
+    NoticeBox(text)
 }
 
 @Composable

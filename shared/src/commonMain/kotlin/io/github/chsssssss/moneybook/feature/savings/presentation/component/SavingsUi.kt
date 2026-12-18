@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.savings.presentation.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,6 +28,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import io.github.chsssssss.moneybook.core.datetime.UtcDateMillis
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
+import io.github.chsssssss.moneybook.core.designsystem.component.FormSectionLabel
+import io.github.chsssssss.moneybook.core.designsystem.component.NoticeBox
 import io.github.chsssssss.moneybook.core.designsystem.component.fullDateLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.AmountTextStyles
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
@@ -92,9 +96,13 @@ internal val SavingsStatus.closedLabel: StringResource?
 @Composable
 internal fun EstimateCard(estimate: InterestEstimate?, modifier: Modifier = Modifier) {
     val spacing = MoneybookTheme.spacing
-    Card(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-            Text(stringResource(Res.string.savings_estimate_title), style = MaterialTheme.typography.labelLarge)
+    Card(
+        modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+            FormSectionLabel(stringResource(Res.string.savings_estimate_title))
             if (estimate == null) {
                 Hint(stringResource(Res.string.savings_estimate_unavailable))
             } else {
@@ -113,7 +121,12 @@ internal fun EstimateCard(estimate: InterestEstimate?, modifier: Modifier = Modi
 @Composable
 internal fun LabeledAmount(label: String, amount: Long, emphasized: Boolean = false) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (emphasized) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
         AmountText(amount, AmountKind.NEUTRAL, style = if (emphasized) AmountTextStyles.medium else AmountTextStyles.small)
     }
 }
@@ -121,7 +134,12 @@ internal fun LabeledAmount(label: String, amount: Long, emphasized: Boolean = fa
 @Composable
 internal fun LabeledText(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
         Text(value, style = MaterialTheme.typography.bodyMedium)
     }
 }
@@ -129,7 +147,10 @@ internal fun LabeledText(label: String, value: String) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun <T> ChipRow(options: List<T>, selected: T?, label: @Composable (T) -> String, onSelect: (T) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.sm)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.xs),
+    ) {
         options.forEach { option ->
             FilterChip(selected = option == selected, onClick = { onSelect(option) }, label = { Text(label(option)) })
         }
@@ -159,6 +180,7 @@ internal fun NumberField(
 ) {
     OutlinedTextField(
         value = value,
+        shape = MaterialTheme.shapes.medium,
         onValueChange = onChange,
         label = { Text(label) },
         singleLine = true,
@@ -175,7 +197,13 @@ internal fun NumberField(
 
 @Composable
 internal fun DateRow(label: String, date: LocalDate?, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)
+            .padding(start = MoneybookTheme.spacing.lg, end = MoneybookTheme.spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         SectionLabel(label, Modifier.weight(1f))
         TextButton(onClick = onClick) { Text(date?.let { fullDateLabel(it) }.orEmpty()) }
     }
@@ -200,7 +228,7 @@ internal fun DateDialog(initial: LocalDate?, onDismiss: () -> Unit, onConfirm: (
 
 @Composable
 internal fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = modifier)
+    FormSectionLabel(text, modifier)
 }
 
 @Composable
@@ -210,7 +238,7 @@ internal fun Hint(text: String) {
 
 @Composable
 internal fun Notice(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
+    NoticeBox(text)
 }
 
 @Composable
