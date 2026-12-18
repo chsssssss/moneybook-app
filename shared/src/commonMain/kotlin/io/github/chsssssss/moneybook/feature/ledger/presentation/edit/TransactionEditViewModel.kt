@@ -110,6 +110,8 @@ sealed interface TransactionEditUiEvent {
     data class TypeSelected(val type: EntryType) : TransactionEditUiEvent
     data class Digits(val digits: String) : TransactionEditUiEvent
     data object Backspace : TransactionEditUiEvent
+    /** 빠른 입력 버튼(+1만 등): 지금 금액에 [amount]원을 더한다. */
+    data class QuickAdd(val amount: Long) : TransactionEditUiEvent
     data object AmountClicked : TransactionEditUiEvent
     data object KeypadDone : TransactionEditUiEvent
     data class DateSelected(val date: LocalDate) : TransactionEditUiEvent
@@ -297,6 +299,9 @@ class TransactionEditViewModel(
                 it.copy(amountText = AmountInput.append(it.amountText, event.digits), missing = it.missing - TransactionFormField.AMOUNT)
             }
             TransactionEditUiEvent.Backspace -> _uiState.update { it.copy(amountText = AmountInput.backspace(it.amountText)) }
+            is TransactionEditUiEvent.QuickAdd -> _uiState.update {
+                it.copy(amountText = AmountInput.add(it.amountText, event.amount), missing = it.missing - TransactionFormField.AMOUNT)
+            }
             TransactionEditUiEvent.AmountClicked -> _uiState.update { it.copy(keypadVisible = true) }
             TransactionEditUiEvent.KeypadDone -> _uiState.update { it.copy(keypadVisible = false) }
             is TransactionEditUiEvent.DateSelected -> _uiState.update { it.copy(date = event.date, errors = emptyList()) }

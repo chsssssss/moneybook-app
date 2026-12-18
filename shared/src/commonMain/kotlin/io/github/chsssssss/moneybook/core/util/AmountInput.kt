@@ -34,4 +34,19 @@ object AmountInput {
 
     /** 키패드 지우기: 마지막 한 자리를 지운다. */
     fun backspace(text: String): String = text.dropLast(1)
+
+    /**
+     * 빠른 입력 버튼: [text]의 금액에 [delta]원을 더한다.
+     * [delta]가 0 이하이거나 결과가 [MAX_DIGITS]자리를 넘으면 [text]를 그대로 돌려준다.
+     */
+    fun add(text: String, delta: Long): String {
+        if (delta <= 0) return text
+        val current = if (text.isEmpty()) 0L else parse(text) ?: return text
+        val limit = MAX_VALUE - delta
+        if (current > limit) return text
+        return (current + delta).toString()
+    }
+
+    /** [MAX_DIGITS]자리로 쓸 수 있는 가장 큰 금액. */
+    private val MAX_VALUE: Long = "9".repeat(MAX_DIGITS).toLong()
 }

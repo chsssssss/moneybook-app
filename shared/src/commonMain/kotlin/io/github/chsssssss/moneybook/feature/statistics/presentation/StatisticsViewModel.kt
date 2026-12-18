@@ -8,6 +8,7 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.LedgerReferen
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ObserveMonthStartDayUseCase
 import io.github.chsssssss.moneybook.feature.statistics.domain.model.AmountShare
+import io.github.chsssssss.moneybook.feature.statistics.domain.model.MonthTotals
 import io.github.chsssssss.moneybook.feature.statistics.domain.model.MonthlyStatistics
 import io.github.chsssssss.moneybook.feature.statistics.domain.model.PaymentKey
 import io.github.chsssssss.moneybook.feature.statistics.domain.model.YearlyStatistics
@@ -46,6 +47,8 @@ data class StatisticsUiState(
     /** 오늘이 속한 기간(월간) 또는 해(연간)를 보고 있으면 true. */
     val isCurrent: Boolean = true,
     val monthly: MonthlyStatistics? = null,
+    /** 월간 화면의 월별 지출 막대: 고른 달이 속한 해의 가계부 월 12개. */
+    val monthTrend: List<MonthTotals> = emptyList(),
     val categories: List<ShareRow> = emptyList(),
     val payments: List<ShareRow> = emptyList(),
     val yearly: YearlyStatistics? = null,
@@ -80,7 +83,7 @@ class StatisticsViewModel(
     private val yearOffset = MutableStateFlow(0)
 
     private sealed interface Content {
-        data class Month(val statistics: MonthlyStatistics, val isCurrent: Boolean) : Content
+        data class Month(val statistics: MonthlyStatistics, val isCurrent: Boolean, val trend: List<MonthTotals>) : Content
         data class Year(val statistics: YearlyStatistics, val isCurrent: Boolean) : Content
     }
 
@@ -92,7 +95,9 @@ class StatisticsViewModel(
             when (selection.mode) {
                 StatisticsMode.MONTH -> {
                     val period = current.shift(selection.months)
-                    observeMonthly(period).map { Content.Month(it, selection.months == 0) }
+                    combine(observeMonthly(period), observeYearly(period.name.year, selection.startDay)) { monthly, yearly ->
+                        Content.Month(monthly, selection.months == 0, yearly.months)
+                    }
                 }
                 StatisticsMode.YEAR ->
                     observeYearly(current.name.year + selection.years, selection.startDay)
@@ -126,6 +131,7 @@ class StatisticsViewModel(
                 mode = StatisticsMode.MONTH,
                 isCurrent = content.isCurrent,
                 monthly = content.statistics,
+                monthTrend = content.trend,
                 categories = categoryRows(content.statistics.expenseByCategory),
                 payments = content.statistics.expenseByPayment.map { share ->
                     when (val key = share.key) {

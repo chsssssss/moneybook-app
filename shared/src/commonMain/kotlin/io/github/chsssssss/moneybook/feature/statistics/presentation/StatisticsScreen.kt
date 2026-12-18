@@ -44,11 +44,13 @@ import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.core.util.PercentFormatter
 import io.github.chsssssss.moneybook.feature.ledger.domain.service.LedgerTotals
 import io.github.chsssssss.moneybook.feature.statistics.domain.model.Change
+import io.github.chsssssss.moneybook.feature.statistics.domain.model.MonthTotals
 import io.github.chsssssss.moneybook.feature.statistics.domain.model.MonthlyStatistics
 import io.github.chsssssss.moneybook.feature.statistics.domain.model.YearlyStatistics
 import io.github.chsssssss.moneybook.feature.statistics.presentation.component.BarGroup
 import io.github.chsssssss.moneybook.feature.statistics.presentation.component.DonutSlice
 import io.github.chsssssss.moneybook.feature.statistics.presentation.component.GroupedBarChart
+import io.github.chsssssss.moneybook.feature.statistics.presentation.component.HighlightBarChart
 import io.github.chsssssss.moneybook.feature.statistics.presentation.component.StackedShareBar
 import io.github.chsssssss.moneybook.feature.statistics.presentation.component.chartPalette
 import kotlinx.datetime.number
@@ -65,11 +67,13 @@ import moneybook.shared.generated.resources.statistics_category_title
 import moneybook.shared.generated.resources.statistics_change_title
 import moneybook.shared.generated.resources.statistics_change_with_rate
 import moneybook.shared.generated.resources.statistics_chart_category
+import moneybook.shared.generated.resources.statistics_chart_month_trend
 import moneybook.shared.generated.resources.statistics_chart_monthly
 import moneybook.shared.generated.resources.statistics_empty
 import moneybook.shared.generated.resources.statistics_mode_month
 import moneybook.shared.generated.resources.statistics_mode_year
 import moneybook.shared.generated.resources.statistics_month_short
+import moneybook.shared.generated.resources.statistics_month_trend_title
 import moneybook.shared.generated.resources.statistics_monthly_title
 import moneybook.shared.generated.resources.statistics_negative_note
 import moneybook.shared.generated.resources.statistics_next_month
@@ -130,6 +134,7 @@ private fun StatisticsContent(state: StatisticsUiState, onEvent: (StatisticsUiEv
             state.mode == StatisticsMode.MONTH && monthly != null -> {
                 item(key = "header") { MonthHeader(monthly.period, onEvent) }
                 item(key = "summary") { MonthSummary(monthly) }
+                if (state.monthTrend.isNotEmpty()) item(key = "trend") { MonthTrendCard(state.monthTrend, monthly.period) }
                 if (!monthly.planned.isEmpty) item(key = "planned") { PlannedCard(monthly.planned) }
                 item(key = "change") { ChangeCard(monthly) }
                 if (state.categories.isNotEmpty()) item(key = "categories") { CategoryCard(state.categories) }
@@ -455,6 +460,41 @@ private fun MonthlyChartCard(statistics: YearlyStatistics) {
         }
     }
 }
+
+/** 월간 화면: 같은 해 12개월 지출 막대, 고른 달만 지출색으로 강조. */
+@Composable
+private fun MonthTrendCard(months: List<MonthTotals>, selected: LedgerPeriod) {
+    val spacing = MoneybookTheme.spacing
+    val selectedIndex = months.indexOfFirst { it.period.name == selected.name }
+    SectionCard(stringResource(Res.string.statistics_month_trend_title)) {
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+            HighlightBarChart(
+                values = months.map { it.totals.expense },
+                highlightIndex = selectedIndex,
+                highlightColor = MoneybookTheme.moneyColors.expense,
+                baseColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                description = stringResource(Res.string.statistics_chart_month_trend, selected.name.year),
+                modifier = Modifier.fillMaxWidth().height(TREND_CHART_HEIGHT),
+            )
+            Row(Modifier.fillMaxWidth()) {
+                months.forEachIndexed { index, month ->
+                    val isSelected = index == selectedIndex
+                    Text(
+                        month.period.name.month.number.toString(),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                        ),
+                        color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val TREND_CHART_HEIGHT = 120.dp
 
 @Composable
 private fun RowScope.MonthAmount(amount: Long, color: Color) {
