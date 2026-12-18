@@ -14,10 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,10 +24,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
+import io.github.chsssssss.moneybook.core.designsystem.component.InitialBadge
+import io.github.chsssssss.moneybook.core.designsystem.component.SectionBand
+import io.github.chsssssss.moneybook.core.designsystem.component.SectionTitle
 import io.github.chsssssss.moneybook.core.designsystem.theme.AmountTextStyles
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.feature.asset.domain.model.AccountBalance
@@ -139,39 +141,38 @@ private fun AccountList(overview: AccountOverview, onAccountClick: (String) -> U
 @Composable
 private fun SummaryCard(overview: AccountOverview) {
     val spacing = MoneybookTheme.spacing
-    Card(Modifier.fillMaxWidth().padding(horizontal = spacing.lg, vertical = spacing.sm)) {
-        Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-            Text(stringResource(Res.string.asset_net_worth), style = MaterialTheme.typography.labelLarge)
-            AmountText(overview.netWorth, AmountKind.NEUTRAL, style = AmountTextStyles.large)
-            HorizontalDivider(Modifier.padding(vertical = spacing.sm))
-            LabeledAmount(stringResource(Res.string.asset_total_assets), overview.totalAssets)
-            LabeledAmount(stringResource(Res.string.asset_total_liabilities), overview.totalLiabilities)
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = spacing.xl, vertical = spacing.md),
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+        Text(
+            stringResource(Res.string.asset_net_worth),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        AmountText(overview.netWorth, AmountKind.NEUTRAL, style = AmountTextStyles.large)
+        Row(horizontalArrangement = Arrangement.spacedBy(spacing.lg), modifier = Modifier.padding(top = spacing.xs)) {
+            LabeledAmount(stringResource(Res.string.asset_total_assets), overview.totalAssets, AmountKind.NEUTRAL)
+            LabeledAmount(stringResource(Res.string.asset_total_liabilities), overview.totalLiabilities, AmountKind.EXPENSE)
         }
     }
 }
 
 @Composable
-private fun LabeledAmount(label: String, amount: Long) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        AmountText(amount, AmountKind.NEUTRAL, style = AmountTextStyles.small)
+private fun LabeledAmount(label: String, amount: Long, kind: AmountKind) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.xs)) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        AmountText(amount, kind, style = AmountTextStyles.small.copy(fontWeight = FontWeight.Bold))
     }
 }
 
 @Composable
 private fun SectionHeader(title: String, total: Long?) {
-    val spacing = MoneybookTheme.spacing
-    Row(
-        Modifier.fillMaxWidth().padding(start = spacing.lg, end = spacing.lg, top = spacing.lg, bottom = spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            title,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.weight(1f),
-        )
-        if (total != null) AmountText(total, AmountKind.NEUTRAL, style = AmountTextStyles.small)
+    Column {
+        SectionBand(Modifier.padding(top = MoneybookTheme.spacing.sm))
+        SectionTitle(title) {
+            if (total != null) AmountText(total, AmountKind.NEUTRAL, style = AmountTextStyles.small)
+        }
     }
 }
 
@@ -185,7 +186,12 @@ private fun AccountRow(item: AccountBalance, onClick: (String) -> Unit, modifier
             .padding(horizontal = spacing.lg, vertical = spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(item.account.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        AmountText(item.balance, AmountKind.NEUTRAL)
+        InitialBadge(item.account.name, shape = MaterialTheme.shapes.medium)
+        Text(
+            item.account.name,
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+            modifier = Modifier.weight(1f).padding(start = spacing.md),
+        )
+        AmountText(item.balance, if (item.balance < 0) AmountKind.EXPENSE else AmountKind.NEUTRAL)
     }
 }
