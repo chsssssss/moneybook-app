@@ -14,6 +14,7 @@ import io.github.chsssssss.moneybook.feature.asset.domain.usecase.GetAccountUseC
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.ObserveAccountDetailUseCase
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.ObserveAccountOverviewUseCase
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.ObserveAssetSummaryUseCase
+import io.github.chsssssss.moneybook.feature.asset.domain.usecase.ObserveMonthlyFlowUseCase
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.SaveAccountUseCase
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.SetAccountActiveUseCase
 import io.github.chsssssss.moneybook.feature.asset.presentation.AssetViewModel
@@ -182,6 +183,7 @@ val assetModule = module {
     singleOf(::RoomAccountRepository) bind AccountRepository::class
     factoryOf(::ObserveAssetSummaryUseCase)
     factoryOf(::ObserveAccountOverviewUseCase)
+    factoryOf(::ObserveMonthlyFlowUseCase)
     factoryOf(::GetAccountUseCase)
     factoryOf(::SaveAccountUseCase)
     factoryOf(::SetAccountActiveUseCase)

@@ -1,6 +1,7 @@
 package io.github.chsssssss.moneybook.feature.ledger.domain.service
 
 import io.github.chsssssss.moneybook.core.model.Account
+import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.core.model.Transaction
 import kotlinx.datetime.LocalDate
 
@@ -56,6 +57,32 @@ data class LedgerTotals(
                 }
             }
             return LedgerTotals(income, expense, saving, withdrawal)
+        }
+
+        /**
+         * 계좌별 수입·지출. 합계 규칙은 [of]와 같고 저축·저축 인출은 세지 않는다.
+         *
+         * - 수입은 입금 계좌, 지출·환불은 돈이 나간 계좌(계좌 결제 또는 체크카드 연결 계좌)에 넣는다.
+         * - 신용카드 지출·환불, 이체, 카드 대금 상환, 잔액 보정은 어느 계좌에도 넣지 않는다.
+         * - 해당 거래가 없는 계좌는 넣지 않는다.
+         */
+        fun byAccount(transactions: Iterable<Transaction>): Map<String, LedgerTotals> =
+            transactions
+                .mapNotNull { transaction -> transaction.flowAccountId()?.let { it to transaction } }
+                .groupBy({ it.first }, { it.second })
+                .mapValues { (_, list) -> of(list, emptyMap()) }
+
+        private fun Transaction.flowAccountId(): String? = when (this) {
+            is Transaction.Income -> accountId
+            is Transaction.Expense -> payment.paidAccountId()
+            is Transaction.Refund -> payment.paidAccountId()
+            is Transaction.Transfer, is Transaction.CardPayment, is Transaction.BalanceAdjustment -> null
+        }
+
+        private fun PaymentMethod.paidAccountId(): String? = when (this) {
+            is PaymentMethod.Account -> accountId
+            is PaymentMethod.CheckCard -> accountId
+            is PaymentMethod.CreditCard -> null
         }
 
         /** 날짜별 합계. 거래가 없는 날은 넣지 않는다. */
