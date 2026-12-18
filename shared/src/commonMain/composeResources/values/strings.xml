@@ -183,6 +183,7 @@
     <string name="account_adjust_error">보정할 수 없는 계좌예요</string>
     <string name="account_adjust_no_change">계산한 잔액과 같아서 보정하지 않았어요</string>
     <string name="account_balance_as_of">%1$s 기준 잔액</string>
+    <string name="account_entries">거래 내역</string>
     <string name="account_entries_empty">아직 이 계좌의 거래가 없어요</string>
     <string name="account_activate">다시 사용하기</string>
     <string name="account_inactive_notice">비활성 계좌예요. 새 거래에서 고를 수 없지만 잔액은 전체 자산에 포함돼요.</string>
@@ -399,6 +400,7 @@
     <string name="card_tiers">실적 구간</string>
     <string name="card_tier_row">%1$s 이상 · %2$s</string>
     <string name="card_tier_achieved">달성</string>
+    <string name="card_tier_reached">%1$s 달성</string>
     <string name="card_tier_not_achieved">미달성</string>
     <string name="card_exclusions">실적 제외 항목</string>
     <string name="card_exclusions_none">제외 항목 없음</string>
