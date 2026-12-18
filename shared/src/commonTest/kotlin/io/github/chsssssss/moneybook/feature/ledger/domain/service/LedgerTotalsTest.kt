@@ -114,4 +114,17 @@ class LedgerTotalsTest {
             byAccount,
         )
     }
+
+    @Test
+    fun byAccountSkipsExcludedTransactions() {
+        val byAccount = LedgerTotals.byAccount(
+            listOf(
+                income("bank", 1_000).copy(excludedFromStats = true),
+                expense(PaymentMethod.Account("bank"), 300),
+                expense(PaymentMethod.Account("bank"), 200).copy(excludedFromStats = true),
+            ),
+        )
+
+        assertEquals(mapOf("bank" to LedgerTotals(expense = 300)), byAccount)
+    }
 }
