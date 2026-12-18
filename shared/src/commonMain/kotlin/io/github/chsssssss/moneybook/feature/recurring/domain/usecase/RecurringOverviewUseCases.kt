@@ -40,11 +40,15 @@ data class UpcomingSchedule(
     val daysUntil: Int,
 )
 
+/** 날짜가 지났는데 확정·건너뛰기 하지 않은 회차 하나("확인 필요"). */
+data class OverdueSchedule(val rule: RecurringRule, val schedule: ScheduledTransaction)
+
 data class RecurringGroup(val kind: RecurringKind, val items: List<RecurringRuleSummary>)
 
 /**
  * 정기관리 탭 화면 데이터. 분류 순서는 [RecurringKind] 선언 순서.
  * [subscriptionAnnual]·[subscriptionMonthly]는 활성 구독의 환산 합계.
+ * [overdue]는 확인 필요 회차를 오래된 날짜순으로 모은 것.
  * [upcoming]은 오늘부터 [UPCOMING_DAYS]일 안에 다음 회차가 있는 활성 규칙을 날짜·이름 순으로 모은 것.
  */
 data class RecurringOverview(
@@ -53,6 +57,7 @@ data class RecurringOverview(
     val subscriptionMonthly: Long,
     val overdueCount: Int,
     val upcoming: List<UpcomingSchedule> = emptyList(),
+    val overdue: List<OverdueSchedule> = emptyList(),
 ) {
     val isEmpty: Boolean get() = groups.isEmpty()
 
@@ -89,7 +94,19 @@ data class RecurringOverview(
                 subscriptionMonthly = RecurringCost.monthly(subscriptionAnnual),
                 overdueCount = summaries.sumOf { it.overdueCount },
                 upcoming = upcoming(summaries, today),
+                overdue = overdue(rules, schedules, today),
             )
+        }
+
+        private fun overdue(
+            rules: List<RecurringRule>,
+            schedules: List<ScheduledTransaction>,
+            today: LocalDate,
+        ): List<OverdueSchedule> {
+            val ruleById = rules.associateBy { it.id }
+            return schedules.filter { it.isOverdue(today) }
+                .mapNotNull { schedule -> ruleById[schedule.ruleId]?.let { OverdueSchedule(it, schedule) } }
+                .sortedWith(compareBy<OverdueSchedule> { it.schedule.date }.thenBy { it.rule.name })
         }
 
         private fun upcoming(summaries: List<RecurringRuleSummary>, today: LocalDate): List<UpcomingSchedule> =

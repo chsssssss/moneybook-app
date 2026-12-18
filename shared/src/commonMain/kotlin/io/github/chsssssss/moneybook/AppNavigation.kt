@@ -298,6 +298,7 @@ private fun moneybookEntryProvider(
                     navigator.goBack()
                     navigator.navigate(TransactionEditRoute(refundOfId = it))
                 },
+                onAddAccount = { navigator.navigate(AccountEditRoute()) },
             )
         }
         entry<AccountDetailRoute>(clazzContentKey = key) { route ->
@@ -310,6 +311,7 @@ private fun moneybookEntryProvider(
                     )
                 },
                 onTransactionClick = { navigator.navigate(TransactionEditRoute(transactionId = it)) },
+                onOpenSavings = { navigator.navigate(SavingsDetailRoute(it)) },
             )
         }
         entry<AccountEditRoute>(clazzContentKey = key) { route ->

@@ -75,5 +75,25 @@ class RecurringOverviewTest {
         assertEquals(listOf("a"), overview.upcoming.map { it.summary.rule.id })
         assertEquals(RecurringOverview.UPCOMING_DAYS, overview.upcoming.single().daysUntil)
         assertEquals(1, overview.overdueCount)
+        assertEquals(listOf("d"), overview.overdue.map { it.rule.id })
+    }
+
+    @Test
+    fun overdueListsOldestFirstAndSkipsSettled() {
+        val overview = RecurringOverview.of(
+            rules = listOf(rule("a", "월세"), rule("b", "음악")),
+            schedules = listOf(
+                schedule("a", LocalDate(2026, 12, 1)),
+                schedule("b", LocalDate(2026, 11, 20)),
+                schedule("b", LocalDate(2026, 12, 2), status = ScheduleStatus.SKIPPED),
+                schedule("a", LocalDate(2026, 12, 17)), // 오늘은 아직 지나지 않음
+            ),
+            today = today,
+        )
+        assertEquals(
+            listOf(LocalDate(2026, 11, 20), LocalDate(2026, 12, 1)),
+            overview.overdue.map { it.schedule.date },
+        )
+        assertEquals(overview.overdueCount, overview.overdue.size)
     }
 }

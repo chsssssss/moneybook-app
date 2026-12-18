@@ -11,6 +11,7 @@ import io.github.chsssssss.moneybook.feature.asset.domain.usecase.AdjustBalanceU
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.ObserveAccountDetailUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.LedgerReferenceData
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
+import io.github.chsssssss.moneybook.feature.savings.domain.usecase.ObserveSavingsProductsUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -44,6 +45,8 @@ data class AccountDetailUiState(
     val editor: AdjustmentEditor? = null,
     /** 실제 잔액이 계산 잔액과 같아 보정하지 않았음을 알린다. */
     val showNoChange: Boolean = false,
+    /** 이 계좌에 연결된 예적금 상품 ID. 있으면 상품 상세로 가는 버튼을 보여 준다. */
+    val savingsProductId: String? = null,
 )
 
 sealed interface AccountDetailUiEvent {
@@ -62,13 +65,19 @@ class AccountDetailViewModel(
     observeAccountDetail: ObserveAccountDetailUseCase,
     observeReferenceData: ObserveLedgerReferenceDataUseCase,
     private val adjustBalance: AdjustBalanceUseCase,
+    observeSavingsProducts: ObserveSavingsProductsUseCase,
 ) : ViewModel() {
 
     private val local = MutableStateFlow(LocalState())
 
     val uiState: StateFlow<AccountDetailUiState> =
-        combine(observeAccountDetail(accountId), observeReferenceData(), local) { detail, reference, local ->
-            build(detail, reference, local)
+        combine(
+            observeAccountDetail(accountId),
+            observeReferenceData(),
+            local,
+            observeSavingsProducts(),
+        ) { detail, reference, local, products ->
+            build(detail, reference, local).copy(savingsProductId = products.firstOrNull { it.accountId == accountId }?.id)
         }
             .catch { emit(AccountDetailUiState(isLoading = false, isError = true)) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccountDetailUiState())

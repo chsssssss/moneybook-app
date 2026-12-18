@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -36,6 +37,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
 import io.github.chsssssss.moneybook.core.designsystem.component.InitialBadge
+import io.github.chsssssss.moneybook.core.designsystem.component.ScheduledConfirmDialog
 import io.github.chsssssss.moneybook.core.designsystem.component.SectionBand
 import io.github.chsssssss.moneybook.core.designsystem.component.SectionTitle
 import io.github.chsssssss.moneybook.core.designsystem.component.monthDayLabel
@@ -45,6 +47,7 @@ import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringKind
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringTarget
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RuleStatus
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.OverdueSchedule
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.RecurringOverview
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.RecurringRuleSummary
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.UpcomingSchedule
@@ -61,6 +64,8 @@ import moneybook.shared.generated.resources.recurring_monthly_cost
 import moneybook.shared.generated.resources.recurring_next
 import moneybook.shared.generated.resources.recurring_no_next
 import moneybook.shared.generated.resources.recurring_overdue
+import moneybook.shared.generated.resources.recurring_overdue_hide
+import moneybook.shared.generated.resources.recurring_overdue_show
 import moneybook.shared.generated.resources.recurring_overdue_total
 import moneybook.shared.generated.resources.recurring_status_ended
 import moneybook.shared.generated.resources.recurring_status_paused
@@ -88,13 +93,28 @@ fun RecurringScreen(
             state.isLoading || overview == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
             overview.isEmpty -> RecurringEmpty(onAddRule, Modifier.align(Alignment.Center))
             else -> {
-                RuleList(overview, onRuleClick)
+                RuleList(overview, state.overdueExpanded, viewModel::onEvent, onRuleClick)
                 ExtendedFloatingActionButton(
                     onClick = onAddRule,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(MoneybookTheme.spacing.lg),
                 ) { Text(stringResource(Res.string.recurring_add)) }
             }
         }
+    }
+    state.action?.let { action ->
+        ScheduledConfirmDialog(
+            title = action.ruleName,
+            date = action.date,
+            amountText = action.amountText,
+            isVariableAmount = action.isVariableAmount,
+            amountInvalid = action.amountInvalid,
+            hasError = action.hasError,
+            isWorking = action.isWorking,
+            onAmountChange = { viewModel.onEvent(RecurringUiEvent.AmountChanged(it)) },
+            onConfirm = { viewModel.onEvent(RecurringUiEvent.Confirm) },
+            onSkip = { viewModel.onEvent(RecurringUiEvent.Skip) },
+            onDismiss = { viewModel.onEvent(RecurringUiEvent.Dismissed) },
+        )
     }
 }
 
@@ -118,24 +138,23 @@ private fun RecurringEmpty(onAddRule: () -> Unit, modifier: Modifier = Modifier)
 }
 
 @Composable
-private fun RuleList(overview: RecurringOverview, onRuleClick: (String) -> Unit) {
+private fun RuleList(
+    overview: RecurringOverview,
+    overdueExpanded: Boolean,
+    onEvent: (RecurringUiEvent) -> Unit,
+    onRuleClick: (String) -> Unit,
+) {
     val spacing = MoneybookTheme.spacing
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = spacing.sm, bottom = spacing.xxl + spacing.xxl + spacing.xl),
     ) {
         if (overview.overdueCount > 0) {
-            item(key = "overdue") {
-                Text(
-                    stringResource(Res.string.recurring_overdue_total, overview.overdueCount),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = spacing.lg, vertical = spacing.sm)
-                        .background(MaterialTheme.colorScheme.errorContainer, MaterialTheme.shapes.medium)
-                        .padding(horizontal = spacing.lg, vertical = spacing.md),
-                )
+            item(key = "overdue") { OverdueBanner(overview.overdueCount, overdueExpanded) { onEvent(RecurringUiEvent.OverdueToggled) } }
+            if (overdueExpanded) {
+                items(overview.overdue, key = { "overdue-${it.schedule.id}" }) { overdue ->
+                    OverdueRow(overdue) { onEvent(RecurringUiEvent.OverdueClicked(overdue.schedule.id)) }
+                }
             }
         }
         if (overview.groups.any { it.kind == RecurringKind.SUBSCRIPTION }) {
@@ -165,6 +184,59 @@ private fun RuleList(overview: RecurringOverview, onRuleClick: (String) -> Unit)
             }
             items(group.items, key = { it.rule.id }) { RuleRow(it, onRuleClick) }
         }
+    }
+}
+
+/** '확인 필요' 안내. 누르면 지난 회차 목록을 펼치거나 접는다. */
+@Composable
+private fun OverdueBanner(count: Int, expanded: Boolean, onToggle: () -> Unit) {
+    val spacing = MoneybookTheme.spacing
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.lg, vertical = spacing.sm)
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.errorContainer)
+            .clickable(onClick = onToggle)
+            .padding(horizontal = spacing.lg, vertical = spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(Res.string.recurring_overdue_total, count),
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            stringResource(if (expanded) Res.string.recurring_overdue_hide else Res.string.recurring_overdue_show),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+}
+
+/** 지난 회차 한 줄. 누르면 확정·건너뛰기 대화상자를 연다. */
+@Composable
+private fun OverdueRow(item: OverdueSchedule, onClick: () -> Unit) {
+    val spacing = MoneybookTheme.spacing
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = spacing.lg, vertical = spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.md),
+    ) {
+        InitialBadge(item.rule.name)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+            Text(item.rule.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
+            Text(
+                monthDayLabel(item.schedule.date),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        AmountText(item.schedule.amount, item.rule.target.amountKind())
     }
 }
 

@@ -135,6 +135,7 @@ private fun SettingsContent(
         }
         DataSection()
         CatalogSection(state, onEvent)
+        AboutSection()
     }
 }
 

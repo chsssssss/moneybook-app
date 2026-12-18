@@ -7,8 +7,16 @@ import io.github.chsssssss.moneybook.feature.asset.presentation.detail.AccountDe
 import io.github.chsssssss.moneybook.feature.asset.presentation.detail.AccountDetailViewModel
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveTransactionUseCase
+import io.github.chsssssss.moneybook.feature.savings.domain.model.InterestMethod
+import io.github.chsssssss.moneybook.feature.savings.domain.model.SavingsProduct
+import io.github.chsssssss.moneybook.feature.savings.domain.model.SavingsStatus
+import io.github.chsssssss.moneybook.feature.savings.domain.model.SavingsTerms
+import io.github.chsssssss.moneybook.feature.savings.domain.model.SavingsType
+import io.github.chsssssss.moneybook.feature.savings.domain.model.TaxType
+import io.github.chsssssss.moneybook.feature.savings.domain.usecase.ObserveSavingsProductsUseCase
 import io.github.chsssssss.moneybook.testing.FakeAccountRepository
 import io.github.chsssssss.moneybook.testing.FakeCategoryRepository
+import io.github.chsssssss.moneybook.testing.FakeSavingsRepository
 import io.github.chsssssss.moneybook.testing.FakeTransactionRepository
 import io.github.chsssssss.moneybook.testing.FakeTransactionRunner
 import io.github.chsssssss.moneybook.testing.FixedClock
@@ -29,6 +37,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -44,6 +53,8 @@ class AccountDetailViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
+    private val savings = FakeSavingsRepository()
+
     private fun TestScope.viewModel(id: String = "bank") = AccountDetailViewModel(
         id,
         ObserveAccountDetailUseCase(accounts, transactions, clock, TimeZone.UTC),
@@ -55,7 +66,37 @@ class AccountDetailViewModelTest {
             { "adj" },
             clock,
         ),
+        ObserveSavingsProductsUseCase(savings),
     ).also { vm -> backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} } }
+
+    @Test
+    fun savingsAccountLinksToProduct() = runTest {
+        savings.insert(
+            SavingsProduct(
+                id = "p1",
+                accountId = "bank",
+                institution = "가상은행",
+                terms = SavingsTerms(
+                    type = SavingsType.FIXED_DEPOSIT,
+                    initialAmount = 1_000_000,
+                    monthlyAmount = 0,
+                    paymentDay = 1,
+                    startDate = LocalDate(2026, 1, 1),
+                    maturityDate = LocalDate(2027, 1, 1),
+                    annualRateBp = 300,
+                    interestMethod = InterestMethod.SIMPLE,
+                    taxType = TaxType.GENERAL,
+                ),
+                withdrawalAccountId = null,
+                maturityAccountId = null,
+                recurringRuleId = null,
+                status = SavingsStatus.ACTIVE,
+                createdAt = T0,
+                updatedAt = T0,
+            ),
+        )
+        assertEquals("p1", viewModel("bank").uiState.value.savingsProductId)
+    }
 
     @Test
     fun adjustmentPreviewsDifferenceAndSaves() = runTest {
