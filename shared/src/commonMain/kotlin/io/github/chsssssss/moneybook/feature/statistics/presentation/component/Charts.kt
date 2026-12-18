@@ -1,10 +1,14 @@
 package io.github.chsssssss.moneybook.feature.statistics.presentation.component
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -14,6 +18,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.chsssssss.moneybook.core.designsystem.theme.MoneyColors
+import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.util.LongMath
 
 /** 차트 한 조각. [shareBp]는 도메인이 계산한 비중(basis point). */
@@ -88,22 +94,39 @@ fun GroupedBarChart(
     }
 }
 
-/** 카테고리 조각 색. 순서대로 돌려 쓴다. */
+/** 카테고리 조각 색. 순서대로 돌려 쓴다. 테마의 [MoneyColors.chart]를 따른다. */
 @Composable
-fun chartPalette(): List<Color> {
-    val scheme = MaterialTheme.colorScheme
-    return listOf(
-        scheme.primary,
-        scheme.tertiary,
-        scheme.secondary,
-        scheme.error,
-        scheme.primaryContainer,
-        scheme.tertiaryContainer,
-        scheme.secondaryContainer,
-        scheme.errorContainer,
-        scheme.inversePrimary,
-        scheme.outline,
-    )
+fun chartPalette(): List<Color> = MoneybookTheme.moneyColors.chart
+
+/**
+ * 비중 가로 막대. 조각 너비는 도메인 비중(bp)을 그대로 비율로 바꿀 뿐 금액 계산은 하지 않는다.
+ * 조각 사이에 작은 틈을 두고 양 끝은 둥글게 자른다.
+ */
+@Composable
+fun StackedShareBar(
+    slices: List<DonutSlice>,
+    description: String,
+    modifier: Modifier = Modifier,
+    height: Dp = 14.dp,
+) {
+    val track = MaterialTheme.colorScheme.surfaceContainerHigh
+    Canvas(
+        modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(RoundedCornerShape(height / 2))
+            .semantics { contentDescription = description },
+    ) {
+        drawRect(track)
+        val gap = 2.dp.toPx()
+        var left = 0f
+        for (slice in slices) {
+            val width = size.width * slice.shareBp.coerceIn(0, FULL_BP) / FULL_BP
+            if (width <= 0f) continue
+            drawRect(slice.color, topLeft = Offset(left, 0f), size = Size((width - gap).coerceAtLeast(1f), size.height))
+            left += width
+        }
+    }
 }
 
 private const val FULL_BP = 10_000

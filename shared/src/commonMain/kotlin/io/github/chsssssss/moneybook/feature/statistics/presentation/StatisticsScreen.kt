@@ -14,10 +14,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +30,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,9 +47,9 @@ import io.github.chsssssss.moneybook.feature.statistics.domain.model.Change
 import io.github.chsssssss.moneybook.feature.statistics.domain.model.MonthlyStatistics
 import io.github.chsssssss.moneybook.feature.statistics.domain.model.YearlyStatistics
 import io.github.chsssssss.moneybook.feature.statistics.presentation.component.BarGroup
-import io.github.chsssssss.moneybook.feature.statistics.presentation.component.DonutChart
 import io.github.chsssssss.moneybook.feature.statistics.presentation.component.DonutSlice
 import io.github.chsssssss.moneybook.feature.statistics.presentation.component.GroupedBarChart
+import io.github.chsssssss.moneybook.feature.statistics.presentation.component.StackedShareBar
 import io.github.chsssssss.moneybook.feature.statistics.presentation.component.chartPalette
 import kotlinx.datetime.number
 import moneybook.shared.generated.resources.Res
@@ -81,6 +87,7 @@ import moneybook.shared.generated.resources.statistics_previous_year
 import moneybook.shared.generated.resources.statistics_rates
 import moneybook.shared.generated.resources.statistics_rates_none
 import moneybook.shared.generated.resources.statistics_saving_withdrawal
+import moneybook.shared.generated.resources.statistics_spent
 import moneybook.shared.generated.resources.statistics_subscription_planned
 import moneybook.shared.generated.resources.statistics_subscription_title
 import moneybook.shared.generated.resources.statistics_this_month
@@ -111,7 +118,8 @@ fun StatisticsScreen(
 private fun StatisticsContent(state: StatisticsUiState, onEvent: (StatisticsUiEvent) -> Unit) {
     val spacing = MoneybookTheme.spacing
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        // 회색 바탕 위에 흰 카드로 구역을 나눈다.
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer),
         contentPadding = PaddingValues(start = spacing.lg, end = spacing.lg, bottom = spacing.xxl),
         verticalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
@@ -147,16 +155,20 @@ private fun ModeRow(state: StatisticsUiState, onEvent: (StatisticsUiEvent) -> Un
         horizontalArrangement = Arrangement.spacedBy(spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FilterChip(
-            selected = state.mode == StatisticsMode.MONTH,
-            onClick = { onEvent(StatisticsUiEvent.ModeSelected(StatisticsMode.MONTH)) },
-            label = { Text(stringResource(Res.string.statistics_mode_month)) },
-        )
-        FilterChip(
-            selected = state.mode == StatisticsMode.YEAR,
-            onClick = { onEvent(StatisticsUiEvent.ModeSelected(StatisticsMode.YEAR)) },
-            label = { Text(stringResource(Res.string.statistics_mode_year)) },
-        )
+        Row(
+            Modifier
+                .background(MaterialTheme.colorScheme.surface, CircleShape)
+                .padding(spacing.xs)
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(spacing.xxs),
+        ) {
+            ModeOption(stringResource(Res.string.statistics_mode_month), state.mode == StatisticsMode.MONTH) {
+                onEvent(StatisticsUiEvent.ModeSelected(StatisticsMode.MONTH))
+            }
+            ModeOption(stringResource(Res.string.statistics_mode_year), state.mode == StatisticsMode.YEAR) {
+                onEvent(StatisticsUiEvent.ModeSelected(StatisticsMode.YEAR))
+            }
+        }
         Box(Modifier.weight(1f))
         if (!state.isCurrent) {
             TextButton(onClick = { onEvent(StatisticsUiEvent.Current) }) {
@@ -167,6 +179,26 @@ private fun ModeRow(state: StatisticsUiState, onEvent: (StatisticsUiEvent) -> Un
                 )
             }
         }
+    }
+}
+
+/** 월간·연간 토글 한 칸. 고른 칸은 진한 바탕에 흰 글자. */
+@Composable
+private fun ModeOption(label: String, selected: Boolean, onClick: () -> Unit) {
+    val spacing = MoneybookTheme.spacing
+    Box(
+        Modifier
+            .clip(CircleShape)
+            .background(if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent)
+            .selectable(selected = selected, onClick = onClick, role = Role.Tab)
+            .padding(horizontal = spacing.lg, vertical = spacing.sm),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -225,9 +257,9 @@ private fun YearHeader(year: Int, onEvent: (StatisticsUiEvent) -> Unit) {
 @Composable
 private fun SectionCard(title: String, content: @Composable ColumnScope.() -> Unit) {
     val spacing = MoneybookTheme.spacing
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
+    Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, colors = whiteCardColors()) {
+        Column(Modifier.padding(spacing.xl - spacing.xs), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
+            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
             content()
         }
     }
@@ -236,18 +268,23 @@ private fun SectionCard(title: String, content: @Composable ColumnScope.() -> Un
 @Composable
 private fun TotalsRow(totals: LedgerTotals) {
     val colors = MoneybookTheme.moneyColors
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-        TotalCell(stringResource(Res.string.ledger_income), totals.income, colors.income)
-        TotalCell(stringResource(Res.string.ledger_expense), totals.expense, colors.expense)
-        TotalCell(stringResource(Res.string.ledger_saving), totals.saving, colors.saving)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.sm)) {
+        TotalCell(stringResource(Res.string.ledger_income), totals.income, colors.income, Modifier.weight(1f))
+        TotalCell(stringResource(Res.string.ledger_expense), totals.expense, colors.expense, Modifier.weight(1f))
+        TotalCell(stringResource(Res.string.ledger_saving), totals.saving, colors.saving, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun TotalCell(label: String, amount: Long, color: Color) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun TotalCell(label: String, amount: Long, color: Color, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.xxs)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(MoneyFormatter.format(amount), style = MaterialTheme.typography.titleSmall, color = color)
+        Text(
+            MoneyFormatter.format(amount),
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+            color = color,
+            maxLines = 1,
+        )
     }
 }
 
@@ -259,8 +296,13 @@ private fun NoteText(text: String) {
 @Composable
 private fun MonthSummary(statistics: MonthlyStatistics) {
     val spacing = MoneybookTheme.spacing
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+    Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, colors = whiteCardColors()) {
+        Column(Modifier.padding(spacing.xl - spacing.xs), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
+            Text(
+                stringResource(Res.string.statistics_spent, MoneyFormatter.format(statistics.actual.expense)),
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             TotalsRow(statistics.actual)
             val expenseRate = statistics.expenseRateBp
             val savingRate = statistics.savingRateBp
@@ -269,7 +311,7 @@ private fun MonthSummary(statistics: MonthlyStatistics) {
             } else {
                 stringResource(Res.string.statistics_rates_none)
             }
-            Text(rates, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text(rates, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (statistics.actual.savingWithdrawal != 0L) {
                 NoteText(stringResource(Res.string.statistics_saving_withdrawal, MoneyFormatter.format(statistics.actual.savingWithdrawal)))
             }
@@ -282,10 +324,10 @@ private fun MonthSummary(statistics: MonthlyStatistics) {
 private fun PlannedCard(planned: LedgerTotals) {
     val colors = MoneybookTheme.moneyColors
     SectionCard(stringResource(Res.string.statistics_planned_title)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            TotalCell(stringResource(Res.string.ledger_income), planned.income, colors.incomeScheduled)
-            TotalCell(stringResource(Res.string.ledger_expense), planned.expense, colors.expenseScheduled)
-            TotalCell(stringResource(Res.string.ledger_saving), planned.saving, colors.savingScheduled)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.sm)) {
+            TotalCell(stringResource(Res.string.ledger_income), planned.income, colors.incomeScheduled, Modifier.weight(1f))
+            TotalCell(stringResource(Res.string.ledger_expense), planned.expense, colors.expenseScheduled, Modifier.weight(1f))
+            TotalCell(stringResource(Res.string.ledger_saving), planned.saving, colors.savingScheduled, Modifier.weight(1f))
         }
         NoteText(stringResource(Res.string.statistics_planned_note))
     }
@@ -324,10 +366,10 @@ private fun CategoryCard(rows: List<ShareRow>) {
     val colored = rows.filter { it.shareBp != null }
     SectionCard(stringResource(Res.string.statistics_category_title)) {
         if (colored.isNotEmpty()) {
-            DonutChart(
+            StackedShareBar(
                 slices = colored.mapIndexed { index, row -> DonutSlice(row.shareBp ?: 0, palette[index % palette.size]) },
                 description = stringResource(Res.string.statistics_chart_category),
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = spacing.sm),
+                modifier = Modifier.padding(vertical = spacing.xs),
             )
         }
         ShareList(rows, palette, unknown)
@@ -346,13 +388,16 @@ private fun ShareList(rows: List<ShareRow>, palette: List<Color>, unknown: Strin
             Box(Modifier.size(10.dp).background(color, CircleShape))
             Text(
                 if (cardFormat && row.isCard) stringResource(Res.string.statistics_payment_card, name) else name,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                 modifier = Modifier.weight(1f),
             )
             row.shareBp?.let {
                 Text(PercentFormatter.format(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(MoneyFormatter.format(row.amount), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                MoneyFormatter.format(row.amount),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+            )
         }
     }
 }
@@ -431,3 +476,7 @@ private fun SubscriptionCard(statistics: YearlyStatistics) {
         }
     }
 }
+
+/** 회색 바탕 위에 올리는 흰 카드(그림자 없음). */
+@Composable
+private fun whiteCardColors() = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
