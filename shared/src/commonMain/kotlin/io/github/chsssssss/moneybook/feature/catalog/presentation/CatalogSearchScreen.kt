@@ -1,6 +1,5 @@
 package io.github.chsssssss.moneybook.feature.catalog.presentation
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,15 +7,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chsssssss.moneybook.core.designsystem.component.DetailListRow
+import io.github.chsssssss.moneybook.core.designsystem.component.SearchField
+import io.github.chsssssss.moneybook.core.designsystem.component.SecondaryActionButton
+import io.github.chsssssss.moneybook.core.designsystem.component.SectionBand
 import io.github.chsssssss.moneybook.core.designsystem.component.label
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.feature.catalog.domain.model.CatalogProduct
@@ -54,19 +54,18 @@ private fun CatalogSearchContent(
 ) {
     val spacing = MoneybookTheme.spacing
     Column(modifier.fillMaxSize()) {
-        OutlinedTextField(
+        SearchField(
             value = state.query,
             onValueChange = { onEvent(CatalogSearchUiEvent.QueryChanged(it)) },
-            placeholder = { Text(stringResource(Res.string.catalog_search_hint)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(spacing.lg),
+            placeholder = stringResource(Res.string.catalog_search_hint),
+            modifier = Modifier.padding(spacing.lg),
         )
         LazyColumn(Modifier.weight(1f)) {
             items(state.products, key = { it.id }) { product ->
                 ProductRow(product, onClick = { onSelect(product.id) })
-                HorizontalDivider()
             }
             item {
+                SectionBand(Modifier.padding(top = spacing.sm))
                 Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                     when {
                         state.isError -> Text(stringResource(Res.string.catalog_search_error), style = MaterialTheme.typography.bodyMedium)
@@ -78,7 +77,11 @@ private fun CatalogSearchContent(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    OutlinedButton(onClick = onDirect) { Text(stringResource(Res.string.catalog_search_direct)) }
+                    SecondaryActionButton(
+                        text = stringResource(Res.string.catalog_search_direct),
+                        onClick = onDirect,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }
@@ -87,25 +90,14 @@ private fun CatalogSearchContent(
 
 @Composable
 private fun ProductRow(product: CatalogProduct, onClick: () -> Unit) {
-    val spacing = MoneybookTheme.spacing
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = spacing.lg, vertical = spacing.md),
-    ) {
-        Text(product.name, style = MaterialTheme.typography.titleMedium)
-        Text(
+    val discontinued = stringResource(Res.string.catalog_search_discontinued)
+    DetailListRow(
+        title = product.name,
+        subtitle = listOfNotNull(
             stringResource(Res.string.catalog_search_issuer, product.issuerName, stringResource(product.kind.label)),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (product.status == ProductStatus.DISCONTINUED) {
-            Text(
-                stringResource(Res.string.catalog_search_discontinued),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-    }
+            discontinued.takeIf { product.status == ProductStatus.DISCONTINUED },
+        ).joinToString(" · "),
+        badge = product.issuerName,
+        onClick = onClick,
+    )
 }

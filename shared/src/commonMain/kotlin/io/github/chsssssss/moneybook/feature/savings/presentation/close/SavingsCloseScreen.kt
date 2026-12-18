@@ -3,12 +3,10 @@ package io.github.chsssssss.moneybook.feature.savings.presentation.close
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chsssssss.moneybook.core.designsystem.component.PrimaryActionButton
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.TransactionValidationError
 import io.github.chsssssss.moneybook.feature.savings.domain.usecase.SavingsCloseError
@@ -28,6 +27,7 @@ import io.github.chsssssss.moneybook.feature.savings.presentation.component.Date
 import io.github.chsssssss.moneybook.feature.savings.presentation.component.ErrorText
 import io.github.chsssssss.moneybook.feature.savings.presentation.component.EstimateCard
 import io.github.chsssssss.moneybook.feature.savings.presentation.component.Hint
+import io.github.chsssssss.moneybook.feature.savings.presentation.component.Notice
 import io.github.chsssssss.moneybook.feature.savings.presentation.component.NumberField
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.savings_close_account_error
@@ -77,7 +77,7 @@ fun SavingsCloseScreen(
             .padding(horizontal = spacing.lg, vertical = spacing.sm),
         verticalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
-        if (state.notActive) ErrorText(stringResource(Res.string.savings_close_not_active))
+        if (state.notActive) Notice(stringResource(Res.string.savings_close_not_active))
         DateRow(stringResource(Res.string.savings_close_date), state.date) { picking = true }
         NumberField(
             state.principalText,
@@ -98,11 +98,11 @@ fun SavingsCloseScreen(
         if (state.accountMissing) ErrorText(stringResource(Res.string.savings_close_account_error))
         if (kind == SavingsCloseKind.MATURITY) EstimateCard(state.summary?.estimate)
         state.errors.map { it.message() }.distinct().forEach { ErrorText(it) }
-        Button(
+        PrimaryActionButton(
+            text = stringResource(Res.string.savings_close_confirm),
             onClick = { onEvent(SavingsCloseUiEvent.Confirm) },
             enabled = !state.isSaving && !state.notActive,
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(Res.string.savings_close_confirm)) }
+        )
     }
 
     if (picking) {

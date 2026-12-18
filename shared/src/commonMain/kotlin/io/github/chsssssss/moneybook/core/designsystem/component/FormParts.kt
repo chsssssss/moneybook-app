@@ -12,8 +12,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +27,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
+import moneybook.shared.generated.resources.Res
+import moneybook.shared.generated.resources.ic_search
+import org.jetbrains.compose.resources.painterResource
 
 /** 입력 화면의 항목 이름(회색, 굵게). 거래 입력 화면과 같은 모양. */
 @Composable
@@ -119,6 +125,32 @@ fun NoticeBox(text: String, modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)
             .padding(horizontal = MoneybookTheme.spacing.lg, vertical = MoneybookTheme.spacing.md),
+    )
+}
+
+/** 검색창: 회색 둥근 칸 + 돋보기. 밑줄 없이 탭 화면 바탕과 어울리게 한다. */
+@Composable
+fun SearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    TextField(
+        value = value,
+        onValueChange = onValueChange,
+        placeholder = { Text(placeholder) },
+        leadingIcon = { Icon(painterResource(Res.drawable.ic_search), contentDescription = null) },
+        singleLine = true,
+        shape = MaterialTheme.shapes.medium,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = colors.surfaceContainer,
+            unfocusedContainerColor = colors.surfaceContainer,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+        ),
+        modifier = modifier.fillMaxWidth(),
     )
 }
 
