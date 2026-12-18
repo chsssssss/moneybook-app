@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.settings.presentation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -32,24 +34,25 @@ import io.github.chsssssss.moneybook.feature.catalog.domain.model.CatalogSource
 import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.CatalogUpdateResult
 import io.github.chsssssss.moneybook.feature.settings.domain.model.ThemeMode
 import moneybook.shared.generated.resources.Res
-import moneybook.shared.generated.resources.settings_section_catalog
+import moneybook.shared.generated.resources.ic_chevron_right
 import moneybook.shared.generated.resources.settings_catalog
 import moneybook.shared.generated.resources.settings_catalog_bundled
-import moneybook.shared.generated.resources.settings_catalog_remote
-import moneybook.shared.generated.resources.settings_catalog_version
-import moneybook.shared.generated.resources.settings_catalog_none
 import moneybook.shared.generated.resources.settings_catalog_check
 import moneybook.shared.generated.resources.settings_catalog_checking
+import moneybook.shared.generated.resources.settings_catalog_network_error
+import moneybook.shared.generated.resources.settings_catalog_none
 import moneybook.shared.generated.resources.settings_catalog_not_configured
+import moneybook.shared.generated.resources.settings_catalog_rejected
+import moneybook.shared.generated.resources.settings_catalog_remote
 import moneybook.shared.generated.resources.settings_catalog_up_to_date
 import moneybook.shared.generated.resources.settings_catalog_updated
-import moneybook.shared.generated.resources.settings_catalog_network_error
-import moneybook.shared.generated.resources.settings_catalog_rejected
+import moneybook.shared.generated.resources.settings_catalog_version
 import moneybook.shared.generated.resources.settings_categories
 import moneybook.shared.generated.resources.settings_categories_help
 import moneybook.shared.generated.resources.settings_month_start
 import moneybook.shared.generated.resources.settings_month_start_help
 import moneybook.shared.generated.resources.settings_month_start_value
+import moneybook.shared.generated.resources.settings_section_catalog
 import moneybook.shared.generated.resources.settings_section_display
 import moneybook.shared.generated.resources.settings_section_ledger
 import moneybook.shared.generated.resources.settings_theme
@@ -57,6 +60,7 @@ import moneybook.shared.generated.resources.settings_theme_dark
 import moneybook.shared.generated.resources.settings_theme_light
 import moneybook.shared.generated.resources.settings_theme_system
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -83,55 +87,68 @@ private fun SettingsContent(
     modifier: Modifier = Modifier,
 ) {
     val spacing = MoneybookTheme.spacing
-    Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = spacing.sm)) {
-        Text(
-            text = stringResource(Res.string.settings_section_display),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm),
-        )
-        Text(
-            text = stringResource(Res.string.settings_theme),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.xs),
-        )
-        Column(Modifier.selectableGroup()) {
-            ThemeMode.entries.forEach { mode ->
-                val selected = !state.isLoading && state.themeMode == mode
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectable(
-                            selected = selected,
-                            enabled = !state.isLoading,
-                            role = Role.RadioButton,
-                            onClick = { onEvent(SettingsUiEvent.ThemeModeSelected(mode)) },
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = spacing.xl),
+    ) {
+        SettingsSectionHeader(stringResource(Res.string.settings_section_display))
+        SettingsCard {
+            SettingsItemTitle(
+                text = stringResource(Res.string.settings_theme),
+                modifier = Modifier.padding(start = spacing.lg, end = spacing.lg, top = spacing.sm, bottom = spacing.xs),
+            )
+            Column(Modifier.selectableGroup()) {
+                ThemeMode.entries.forEach { mode ->
+                    val selected = !state.isLoading && state.themeMode == mode
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(
+                                selected = selected,
+                                enabled = !state.isLoading,
+                                role = Role.RadioButton,
+                                onClick = { onEvent(SettingsUiEvent.ThemeModeSelected(mode)) },
+                            )
+                            .padding(horizontal = spacing.lg, vertical = spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = selected, onClick = null)
+                        Text(
+                            text = stringResource(mode.label),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.padding(start = spacing.md),
                         )
-                        .padding(horizontal = spacing.lg, vertical = spacing.sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(selected = selected, onClick = null)
-                    Text(
-                        text = stringResource(mode.label),
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(start = spacing.md),
-                    )
+                    }
                 }
             }
         }
-        MonthStartDaySection(state, onEvent)
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onManageCategories)
-                .padding(horizontal = spacing.lg, vertical = spacing.sm),
-        ) {
-            Text(stringResource(Res.string.settings_categories), style = MaterialTheme.typography.titleMedium)
-            Text(
-                stringResource(Res.string.settings_categories_help),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        SettingsSectionHeader(stringResource(Res.string.settings_section_ledger))
+        SettingsCard {
+            MonthStartDayRow(state, onEvent)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onManageCategories)
+                    .padding(horizontal = spacing.lg, vertical = spacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    SettingsItemTitle(stringResource(Res.string.settings_categories))
+                    Text(
+                        stringResource(Res.string.settings_categories_help),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Icon(
+                    painter = painterResource(Res.drawable.ic_chevron_right),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         DataSection()
         CatalogSection(state, onEvent)
@@ -143,36 +160,33 @@ private fun SettingsContent(
 @Composable
 private fun CatalogSection(state: SettingsUiState, onEvent: (SettingsUiEvent) -> Unit) {
     val spacing = MoneybookTheme.spacing
-    Text(
-        text = stringResource(Res.string.settings_section_catalog),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = spacing.lg, end = spacing.lg, top = spacing.lg, bottom = spacing.sm),
-    )
-    Column(Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm)) {
-        Text(stringResource(Res.string.settings_catalog), style = MaterialTheme.typography.titleMedium)
-        val version = state.catalog?.let { catalog ->
-            val source = when (catalog.source) {
-                CatalogSource.BUNDLED -> Res.string.settings_catalog_bundled
-                CatalogSource.REMOTE -> Res.string.settings_catalog_remote
+    SettingsSectionHeader(stringResource(Res.string.settings_section_catalog))
+    SettingsCard {
+        Column(Modifier.padding(horizontal = spacing.lg, vertical = spacing.md)) {
+            SettingsItemTitle(stringResource(Res.string.settings_catalog))
+            val version = state.catalog?.let { catalog ->
+                val source = when (catalog.source) {
+                    CatalogSource.BUNDLED -> Res.string.settings_catalog_bundled
+                    CatalogSource.REMOTE -> Res.string.settings_catalog_remote
+                }
+                stringResource(Res.string.settings_catalog_version, catalog.catalogVersion, stringResource(source))
+            } ?: stringResource(Res.string.settings_catalog_none)
+            Text(version, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (state.catalogUpdateAvailable) {
+                TextButton(onClick = { onEvent(SettingsUiEvent.CheckCatalogUpdate) }, enabled = !state.isCheckingCatalog) {
+                    Text(stringResource(if (state.isCheckingCatalog) Res.string.settings_catalog_checking else Res.string.settings_catalog_check))
+                }
+            } else {
+                Text(
+                    stringResource(Res.string.settings_catalog_not_configured),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            stringResource(Res.string.settings_catalog_version, catalog.catalogVersion, stringResource(source))
-        } ?: stringResource(Res.string.settings_catalog_none)
-        Text(version, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (state.catalogUpdateAvailable) {
-            TextButton(onClick = { onEvent(SettingsUiEvent.CheckCatalogUpdate) }, enabled = !state.isCheckingCatalog) {
-                Text(stringResource(if (state.isCheckingCatalog) Res.string.settings_catalog_checking else Res.string.settings_catalog_check))
+            state.catalogResult?.let { result ->
+                Text(stringResource(result.message), style = MaterialTheme.typography.bodySmall)
             }
-        } else {
-            Text(
-                stringResource(Res.string.settings_catalog_not_configured),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        state.catalogResult?.let { result ->
-            Text(stringResource(result.message), style = MaterialTheme.typography.bodySmall)
-        }
+    }
     }
 }
 
@@ -186,25 +200,19 @@ private val CatalogUpdateResult.message: StringResource
     }
 
 @Composable
-private fun MonthStartDaySection(state: SettingsUiState, onEvent: (SettingsUiEvent) -> Unit) {
+private fun MonthStartDayRow(state: SettingsUiState, onEvent: (SettingsUiEvent) -> Unit) {
     val spacing = MoneybookTheme.spacing
     var expanded by remember { mutableStateOf(false) }
-    Text(
-        text = stringResource(Res.string.settings_section_ledger),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = spacing.lg, end = spacing.lg, top = spacing.lg, bottom = spacing.sm),
-    )
     Box {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(enabled = !state.isLoading) { expanded = true }
-                .padding(horizontal = spacing.lg, vertical = spacing.sm),
+                .padding(horizontal = spacing.lg, vertical = spacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(Res.string.settings_month_start), style = MaterialTheme.typography.titleMedium)
+                SettingsItemTitle(stringResource(Res.string.settings_month_start))
                 Text(
                     stringResource(Res.string.settings_month_start_help),
                     style = MaterialTheme.typography.bodySmall,

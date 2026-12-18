@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.ledger.presentation.category
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,10 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -26,8 +28,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chsssssss.moneybook.core.designsystem.component.InitialBadge
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.Category
 import io.github.chsssssss.moneybook.core.model.CategoryType
@@ -83,19 +90,7 @@ private fun CategoryManageContent(
             contentPadding = PaddingValues(bottom = spacing.xxl + spacing.xxl + spacing.xl),
         ) {
             item(key = "types") {
-                Row(
-                    Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                ) {
-                    listOf(CategoryType.EXPENSE to Res.string.entry_type_expense, CategoryType.INCOME to Res.string.entry_type_income)
-                        .forEach { (type, label) ->
-                            FilterChip(
-                                selected = state.type == type,
-                                onClick = { onEvent(CategoryManageUiEvent.TypeSelected(type)) },
-                                label = { Text(stringResource(label)) },
-                            )
-                        }
-                }
+                TypeToggle(state.type, onEvent)
             }
             itemsIndexed(state.categories, key = { _, it -> it.id }) { index, category ->
                 CategoryRow(
@@ -141,19 +136,23 @@ private fun CategoryRow(
         Modifier
             .fillMaxWidth()
             .clickable { onEvent(CategoryManageUiEvent.EditClicked(category.id)) }
-            .padding(start = spacing.lg, end = spacing.sm, top = spacing.xs, bottom = spacing.xs),
+            .padding(start = spacing.lg, end = spacing.lg, top = spacing.sm, bottom = spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            category.name,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f).alpha(if (category.isActive) 1f else INACTIVE_ALPHA),
-        )
+        Row(
+            Modifier.weight(1f).alpha(if (category.isActive) 1f else INACTIVE_ALPHA),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.md),
+        ) {
+            InitialBadge(category.name)
+            Text(category.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
+        }
         IconButton(onClick = { onEvent(CategoryManageUiEvent.Moved(category.id, MoveDirection.UP)) }, enabled = canMoveUp) {
             Icon(
                 painterResource(Res.drawable.ic_chevron_left),
                 stringResource(Res.string.category_move_up),
                 modifier = Modifier.rotate(90f),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         IconButton(onClick = { onEvent(CategoryManageUiEvent.Moved(category.id, MoveDirection.DOWN)) }, enabled = canMoveDown) {
@@ -161,12 +160,54 @@ private fun CategoryRow(
                 painterResource(Res.drawable.ic_chevron_left),
                 stringResource(Res.string.category_move_down),
                 modifier = Modifier.rotate(-90f),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Switch(
             checked = category.isActive,
             onCheckedChange = { onEvent(CategoryManageUiEvent.ActiveToggled(category.id, it)) },
         )
+    }
+}
+
+/** 지출·수입 전환: 회색 바탕 위 두 칸, 고른 칸은 흰 바탕(통계 화면 월간·연간 토글과 같은 짜임). */
+@Composable
+private fun TypeToggle(selected: CategoryType, onEvent: (CategoryManageUiEvent) -> Unit) {
+    val spacing = MoneybookTheme.spacing
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.lg, vertical = spacing.md)
+            .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)
+            .padding(spacing.xs)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+        listOf(CategoryType.EXPENSE to Res.string.entry_type_expense, CategoryType.INCOME to Res.string.entry_type_income)
+            .forEach { (type, label) ->
+                val isSelected = selected == type
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .clip(MaterialTheme.shapes.small)
+                        .background(if (isSelected) MaterialTheme.colorScheme.surface else Color.Transparent)
+                        .selectable(
+                            selected = isSelected,
+                            role = Role.Tab,
+                            onClick = { onEvent(CategoryManageUiEvent.TypeSelected(type)) },
+                        )
+                        .padding(vertical = spacing.sm),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        stringResource(label),
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                        ),
+                        color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
     }
 }
 
@@ -181,6 +222,7 @@ private fun EditorDialog(editor: CategoryEditor, onEvent: (CategoryManageUiEvent
                 onValueChange = { onEvent(CategoryManageUiEvent.NameChanged(it)) },
                 label = { Text(stringResource(Res.string.category_name)) },
                 singleLine = true,
+                shape = MaterialTheme.shapes.medium,
                 isError = editor.error != null,
                 supportingText = editor.error?.let { error -> { Text(error.message()) } },
             )

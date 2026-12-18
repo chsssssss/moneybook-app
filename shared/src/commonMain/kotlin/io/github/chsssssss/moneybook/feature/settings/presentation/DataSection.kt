@@ -47,21 +47,7 @@ fun DataSection(viewModel: DataViewModel = koinViewModel()) {
 @Composable
 private fun DataSectionContent(state: DataUiState, onEvent: (DataUiEvent) -> Unit) {
     val spacing = MoneybookTheme.spacing
-    Text(
-        text = stringResource(Res.string.settings_section_data),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = spacing.lg, end = spacing.lg, top = spacing.lg, bottom = spacing.sm),
-    )
-    DataRow(Res.string.settings_backup_export, Res.string.settings_backup_export_help, !state.isWorking) {
-        onEvent(DataUiEvent.ExportBackup)
-    }
-    DataRow(Res.string.settings_backup_import, Res.string.settings_backup_import_help, !state.isWorking) {
-        onEvent(DataUiEvent.RequestRestore)
-    }
-    DataRow(Res.string.settings_csv_export, Res.string.settings_csv_export_help, !state.isWorking) {
-        onEvent(DataUiEvent.ExportCsv)
-    }
+    SettingsSectionHeader(stringResource(Res.string.settings_section_data))
     val status = when {
         state.isWorking -> stringResource(Res.string.settings_data_working)
         else -> state.message?.let { message ->
@@ -71,12 +57,24 @@ private fun DataSectionContent(state: DataUiState, onEvent: (DataUiEvent) -> Uni
             }
         }
     }
-    status?.let {
-        Text(
-            it,
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.xs),
-        )
+    SettingsCard {
+        DataRow(Res.string.settings_backup_export, Res.string.settings_backup_export_help, !state.isWorking) {
+            onEvent(DataUiEvent.ExportBackup)
+        }
+        DataRow(Res.string.settings_backup_import, Res.string.settings_backup_import_help, !state.isWorking) {
+            onEvent(DataUiEvent.RequestRestore)
+        }
+        DataRow(Res.string.settings_csv_export, Res.string.settings_csv_export_help, !state.isWorking) {
+            onEvent(DataUiEvent.ExportCsv)
+        }
+        status?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = spacing.lg, end = spacing.lg, top = spacing.xs, bottom = spacing.sm),
+            )
+        }
     }
     if (state.isConfirmingRestore) {
         AlertDialog(
@@ -104,9 +102,9 @@ private fun DataRow(title: StringResource, help: StringResource, enabled: Boolea
         Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = spacing.lg, vertical = spacing.sm),
+            .padding(horizontal = spacing.lg, vertical = spacing.md),
     ) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+        SettingsItemTitle(stringResource(title))
         Text(
             stringResource(help),
             style = MaterialTheme.typography.bodySmall,
