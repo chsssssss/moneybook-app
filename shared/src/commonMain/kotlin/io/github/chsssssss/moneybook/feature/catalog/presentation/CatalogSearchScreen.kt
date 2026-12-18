@@ -64,8 +64,8 @@ private fun CatalogSearchContent(
             items(state.products, key = { it.id }) { product ->
                 ProductRow(product, onClick = { onSelect(product.id) })
             }
+            item { SectionBand(Modifier.padding(top = spacing.sm)) }
             item {
-                SectionBand(Modifier.padding(top = spacing.sm))
                 Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                     when {
                         state.isError -> Text(stringResource(Res.string.catalog_search_error), style = MaterialTheme.typography.bodyMedium)
