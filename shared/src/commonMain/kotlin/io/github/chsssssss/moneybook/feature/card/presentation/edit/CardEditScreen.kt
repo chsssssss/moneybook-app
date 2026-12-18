@@ -1,44 +1,55 @@
 package io.github.chsssssss.moneybook.feature.card.presentation.edit
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chsssssss.moneybook.core.designsystem.component.ChoiceRow
+import io.github.chsssssss.moneybook.core.designsystem.component.FormSectionLabel
+import io.github.chsssssss.moneybook.core.designsystem.component.PrimaryActionButton
+import io.github.chsssssss.moneybook.core.designsystem.component.SecondaryActionButton
+import io.github.chsssssss.moneybook.core.designsystem.component.label
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.CardKind
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
+import io.github.chsssssss.moneybook.feature.card.domain.usecase.CardInputError
 import io.github.chsssssss.moneybook.feature.catalog.domain.model.CatalogCard
 import io.github.chsssssss.moneybook.feature.catalog.domain.model.ProductStatus
-import io.github.chsssssss.moneybook.feature.card.domain.usecase.CardInputError
-import io.github.chsssssss.moneybook.core.designsystem.component.label
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.action_save
 import moneybook.shared.generated.resources.card_activate
 import moneybook.shared.generated.resources.card_billing
 import moneybook.shared.generated.resources.card_billing_help
 import moneybook.shared.generated.resources.card_billing_start_day
+import moneybook.shared.generated.resources.card_catalog_benefits
+import moneybook.shared.generated.resources.card_catalog_benefits_help
+import moneybook.shared.generated.resources.card_catalog_discontinued
+import moneybook.shared.generated.resources.card_catalog_issuer
+import moneybook.shared.generated.resources.card_catalog_no_performance
+import moneybook.shared.generated.resources.card_catalog_policy_help
+import moneybook.shared.generated.resources.card_catalog_product
+import moneybook.shared.generated.resources.card_catalog_tiers
+import moneybook.shared.generated.resources.card_catalog_verified
 import moneybook.shared.generated.resources.card_day_suffix
 import moneybook.shared.generated.resources.card_deactivate
 import moneybook.shared.generated.resources.card_error_account
@@ -51,24 +62,15 @@ import moneybook.shared.generated.resources.card_error_name_too_long
 import moneybook.shared.generated.resources.card_error_not_found
 import moneybook.shared.generated.resources.card_inactive_notice
 import moneybook.shared.generated.resources.card_kind
-import moneybook.shared.generated.resources.card_kind_locked
-import moneybook.shared.generated.resources.card_catalog_product
-import moneybook.shared.generated.resources.card_catalog_issuer
-import moneybook.shared.generated.resources.card_catalog_discontinued
-import moneybook.shared.generated.resources.card_catalog_no_performance
-import moneybook.shared.generated.resources.card_catalog_tiers
-import moneybook.shared.generated.resources.card_catalog_policy_help
-import moneybook.shared.generated.resources.card_catalog_benefits
-import moneybook.shared.generated.resources.card_catalog_benefits_help
-import moneybook.shared.generated.resources.card_catalog_verified
 import moneybook.shared.generated.resources.card_kind_from_catalog
-import moneybook.shared.generated.resources.card_policy_tier_default_name
+import moneybook.shared.generated.resources.card_kind_locked
 import moneybook.shared.generated.resources.card_linked_account_check
 import moneybook.shared.generated.resources.card_linked_account_credit
 import moneybook.shared.generated.resources.card_name
 import moneybook.shared.generated.resources.card_name_hint
 import moneybook.shared.generated.resources.card_no_account
 import moneybook.shared.generated.resources.card_payment_day
+import moneybook.shared.generated.resources.card_policy_tier_default_name
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -126,6 +128,7 @@ private fun CardEditContent(
         state.catalogCard?.let { CatalogProductInfo(it) }
         val nameError = state.errors.firstOrNull { it is CardInputError.NameBlank || it is CardInputError.NameTooLong }
         OutlinedTextField(
+            shape = MaterialTheme.shapes.medium,
             value = state.name,
             onValueChange = { onEvent(CardEditUiEvent.NameChanged(it)) },
             label = { Text(stringResource(Res.string.card_name)) },
@@ -138,7 +141,7 @@ private fun CardEditContent(
         )
 
         SectionLabel(stringResource(Res.string.card_kind))
-        Column(Modifier.selectableGroup()) {
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
             CardKind.entries.forEach { kind ->
                 RadioRow(
                     text = stringResource(kind.label),
@@ -155,7 +158,7 @@ private fun CardEditContent(
         SectionLabel(
             stringResource(if (isCheck) Res.string.card_linked_account_check else Res.string.card_linked_account_credit),
         )
-        Column(Modifier.selectableGroup()) {
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
             if (!isCheck) {
                 RadioRow(
                     text = stringResource(Res.string.card_no_account),
@@ -201,35 +204,27 @@ private fun CardEditContent(
         state.errors.firstOrNull { it is CardInputError.KindChangeNotAllowed || it is CardInputError.BillingNotForCheckCard }
             ?.let { ErrorText(it.message()) }
 
-        Button(
+        Spacer(Modifier.height(spacing.sm))
+        PrimaryActionButton(
+            text = stringResource(Res.string.action_save),
             onClick = { onEvent(CardEditUiEvent.Save { index -> tierNames[index] ?: index.toString() }) },
             enabled = !state.isSaving,
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(Res.string.action_save)) }
+        )
 
         if (!state.isNew) {
-            OutlinedButton(
+            SecondaryActionButton(
+                text = stringResource(if (state.isActive) Res.string.card_deactivate else Res.string.card_activate),
                 onClick = { onEvent(if (state.isActive) CardEditUiEvent.Deactivate else CardEditUiEvent.Activate) },
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(if (state.isActive) Res.string.card_deactivate else Res.string.card_activate))
-            }
+                destructive = state.isActive,
+            )
         }
     }
 }
 
 @Composable
 private fun RadioRow(text: String, selected: Boolean, onClick: () -> Unit, enabled: Boolean = true) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
-            .padding(vertical = MoneybookTheme.spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = selected, onClick = null, enabled = enabled)
-        Text(text, modifier = Modifier.padding(start = MoneybookTheme.spacing.md))
-    }
+    ChoiceRow(text = text, selected = selected, onClick = onClick, enabled = enabled)
 }
 
 @Composable
@@ -241,6 +236,7 @@ private fun DayField(
     modifier: Modifier = Modifier,
 ) {
     OutlinedTextField(
+        shape = MaterialTheme.shapes.medium,
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
@@ -258,9 +254,15 @@ private fun DayField(
 @Composable
 private fun CatalogProductInfo(card: CatalogCard) {
     val spacing = MoneybookTheme.spacing
-    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.large)
+            .padding(spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
         SectionLabel(stringResource(Res.string.card_catalog_product))
-        Text(card.name, style = MaterialTheme.typography.titleMedium)
+        Text(card.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
         HelpText(stringResource(Res.string.card_catalog_issuer, card.issuerName, stringResource(card.kind.label)))
         if (card.status == ProductStatus.DISCONTINUED) HelpText(stringResource(Res.string.card_catalog_discontinued))
         val tiers = card.performance?.tiers.orEmpty()
@@ -287,7 +289,7 @@ private fun CatalogProductInfo(card: CatalogCard) {
 
 @Composable
 private fun SectionLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    FormSectionLabel(text)
 }
 
 @Composable

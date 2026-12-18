@@ -1,22 +1,22 @@
 package io.github.chsssssss.moneybook.feature.card.presentation.policy
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,15 +24,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chsssssss.moneybook.core.designsystem.component.ChoiceRow
+import io.github.chsssssss.moneybook.core.designsystem.component.FormSectionLabel
+import io.github.chsssssss.moneybook.core.designsystem.component.PeriodNavigator
+import io.github.chsssssss.moneybook.core.designsystem.component.PrimaryActionButton
+import io.github.chsssssss.moneybook.core.designsystem.component.label
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.ExclusionType
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformanceBasis
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformancePolicyError
 import io.github.chsssssss.moneybook.feature.card.domain.model.RefundMonthRule
-import io.github.chsssssss.moneybook.core.designsystem.component.label
 import io.github.chsssssss.moneybook.feature.card.presentation.component.label
 import kotlinx.datetime.number
 import moneybook.shared.generated.resources.Res
@@ -78,6 +81,7 @@ fun CardPolicyScreen(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CardPolicyContent(
     state: CardPolicyUiState,
@@ -102,18 +106,17 @@ private fun CardPolicyContent(
         )
 
         SectionLabel(stringResource(Res.string.card_policy_effective_from))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { onEvent(CardPolicyUiEvent.PreviousMonth) }) { Text(stringResource(Res.string.card_prev_month)) }
-            Text(
-                stringResource(Res.string.card_month, state.effectiveFrom.year, state.effectiveFrom.month.number),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = { onEvent(CardPolicyUiEvent.NextMonth) }) { Text(stringResource(Res.string.card_next_month)) }
-        }
+        PeriodNavigator(
+            title = stringResource(Res.string.card_month, state.effectiveFrom.year, state.effectiveFrom.month.number),
+            previousLabel = stringResource(Res.string.card_prev_month),
+            nextLabel = stringResource(Res.string.card_next_month),
+            onPrevious = { onEvent(CardPolicyUiEvent.PreviousMonth) },
+            onNext = { onEvent(CardPolicyUiEvent.NextMonth) },
+            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium),
+        )
 
         SectionLabel(stringResource(Res.string.card_policy_basis))
-        Column(Modifier.selectableGroup()) {
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
             PerformanceBasis.entries.forEach { basis ->
                 RadioRow(stringResource(basis.label), state.basis == basis) { onEvent(CardPolicyUiEvent.BasisSelected(basis)) }
             }
@@ -123,6 +126,7 @@ private fun CardPolicyContent(
         state.tiers.forEachIndexed { index, tier ->
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
+                    shape = MaterialTheme.shapes.medium,
                     value = tier.amountText,
                     onValueChange = { onEvent(CardPolicyUiEvent.TierAmountChanged(index, it)) },
                     label = { Text(stringResource(Res.string.card_policy_tier_amount, index + 1)) },
@@ -131,6 +135,7 @@ private fun CardPolicyContent(
                     modifier = Modifier.weight(1f),
                 )
                 OutlinedTextField(
+                    shape = MaterialTheme.shapes.medium,
                     value = tier.name,
                     onValueChange = { onEvent(CardPolicyUiEvent.TierNameChanged(index, it)) },
                     label = { Text(stringResource(Res.string.card_policy_tier_name)) },
@@ -150,49 +155,39 @@ private fun CardPolicyContent(
         }
 
         SectionLabel(stringResource(Res.string.card_exclusions))
-        ExclusionType.entries.forEach { type ->
-            Row(
-                Modifier.fillMaxWidth().toggleable(
-                    value = type in state.excluded,
-                    role = Role.Checkbox,
-                    onValueChange = { onEvent(CardPolicyUiEvent.ExclusionToggled(type)) },
-                ),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(checked = type in state.excluded, onCheckedChange = null)
-                Text(stringResource(type.label), modifier = Modifier.padding(start = spacing.md))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+        ) {
+            ExclusionType.entries.forEach { type ->
+                FilterChip(
+                    selected = type in state.excluded,
+                    onClick = { onEvent(CardPolicyUiEvent.ExclusionToggled(type)) },
+                    label = { Text(stringResource(type.label)) },
+                )
             }
         }
 
         SectionLabel(stringResource(Res.string.card_policy_refund))
-        Column(Modifier.selectableGroup()) {
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
             RefundMonthRule.entries.forEach { rule ->
                 RadioRow(stringResource(rule.label), state.refundMonthRule == rule) { onEvent(CardPolicyUiEvent.RefundRuleSelected(rule)) }
             }
         }
 
-        Button(onClick = onSave, enabled = !state.isSaving, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(Res.string.action_save))
-        }
+        Spacer(Modifier.height(spacing.sm))
+        PrimaryActionButton(text = stringResource(Res.string.action_save), onClick = onSave, enabled = !state.isSaving)
     }
 }
 
 @Composable
 private fun RadioRow(text: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth()
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(vertical = MoneybookTheme.spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Text(text, modifier = Modifier.padding(start = MoneybookTheme.spacing.md))
-    }
+    ChoiceRow(text = text, selected = selected, onClick = onClick)
 }
 
 @Composable
 private fun SectionLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    FormSectionLabel(text)
 }
 
 @Composable

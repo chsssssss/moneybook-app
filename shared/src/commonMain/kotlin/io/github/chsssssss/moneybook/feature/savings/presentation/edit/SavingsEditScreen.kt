@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -23,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chsssssss.moneybook.core.designsystem.component.PrimaryActionButton
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.feature.savings.domain.model.InterestMethod
 import io.github.chsssssss.moneybook.feature.savings.domain.model.SavingsTermsError
@@ -115,6 +115,7 @@ private fun SavingsEditContent(
         ChipRow(SavingsType.entries, state.type, { stringResource(it.label) }) { onEvent(SavingsEditUiEvent.TypeSelected(it)) }
 
         OutlinedTextField(
+            shape = MaterialTheme.shapes.medium,
             value = state.name,
             onValueChange = { onEvent(SavingsEditUiEvent.NameChanged(it)) },
             label = { Text(stringResource(Res.string.savings_name)) },
@@ -122,6 +123,7 @@ private fun SavingsEditContent(
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
+            shape = MaterialTheme.shapes.medium,
             value = state.institution,
             onValueChange = { onEvent(SavingsEditUiEvent.InstitutionChanged(it)) },
             label = { Text(stringResource(Res.string.savings_institution)) },
@@ -198,11 +200,11 @@ private fun SavingsEditContent(
 
         EstimateCard(state.estimate)
         state.errors.map { it.message() }.distinct().forEach { ErrorText(it) }
-        Button(
+        PrimaryActionButton(
+            text = stringResource(Res.string.action_save),
             onClick = { onEvent(SavingsEditUiEvent.Save) },
             enabled = !state.isSaving,
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(Res.string.action_save)) }
+        )
     }
 
     dateTarget?.let { target ->
