@@ -37,11 +37,14 @@ import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.feature.asset.domain.model.AccountBalance
 import io.github.chsssssss.moneybook.feature.asset.domain.model.AccountOverview
 import io.github.chsssssss.moneybook.feature.asset.presentation.component.label
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.number
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.asset_add_account
 import moneybook.shared.generated.resources.asset_empty_body
 import moneybook.shared.generated.resources.asset_empty_title
 import moneybook.shared.generated.resources.asset_inactive_section
+import moneybook.shared.generated.resources.asset_maturity
 import moneybook.shared.generated.resources.asset_net_worth
 import moneybook.shared.generated.resources.asset_open_savings
 import moneybook.shared.generated.resources.asset_total_assets
@@ -78,7 +81,7 @@ private fun AssetContent(
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
             overview.isEmpty -> AssetEmpty(onAddAccount, Modifier.align(Alignment.Center))
             else -> {
-                AccountList(overview, onAccountClick, onOpenSavings)
+                AccountList(overview, state.maturities, onAccountClick, onOpenSavings)
                 ExtendedFloatingActionButton(
                     onClick = onAddAccount,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(MoneybookTheme.spacing.lg),
@@ -108,7 +111,12 @@ private fun AssetEmpty(onAddAccount: () -> Unit, modifier: Modifier = Modifier) 
 }
 
 @Composable
-private fun AccountList(overview: AccountOverview, onAccountClick: (String) -> Unit, onOpenSavings: () -> Unit) {
+private fun AccountList(
+    overview: AccountOverview,
+    maturities: Map<String, LocalDate>,
+    onAccountClick: (String) -> Unit,
+    onOpenSavings: () -> Unit,
+) {
     val spacing = MoneybookTheme.spacing
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -125,14 +133,14 @@ private fun AccountList(overview: AccountOverview, onAccountClick: (String) -> U
             item(key = "header-${group.type}") {
                 SectionHeader(stringResource(group.type.label), group.total)
             }
-            items(group.accounts, key = { it.account.id }) { AccountRow(it, onAccountClick) }
+            items(group.accounts, key = { it.account.id }) { AccountRow(it, maturities[it.account.id], onAccountClick) }
         }
         if (overview.inactive.isNotEmpty()) {
             item(key = "header-inactive") {
                 SectionHeader(stringResource(Res.string.asset_inactive_section), total = null)
             }
             items(overview.inactive, key = { it.account.id }) {
-                AccountRow(it, onAccountClick, Modifier.alpha(0.6f))
+                AccountRow(it, maturities[it.account.id], onAccountClick, Modifier.alpha(0.6f))
             }
         }
     }
@@ -177,7 +185,12 @@ private fun SectionHeader(title: String, total: Long?) {
 }
 
 @Composable
-private fun AccountRow(item: AccountBalance, onClick: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun AccountRow(
+    item: AccountBalance,
+    maturity: LocalDate?,
+    onClick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val spacing = MoneybookTheme.spacing
     Row(
         modifier = modifier
@@ -187,11 +200,20 @@ private fun AccountRow(item: AccountBalance, onClick: (String) -> Unit, modifier
         verticalAlignment = Alignment.CenterVertically,
     ) {
         InitialBadge(item.account.name, shape = MaterialTheme.shapes.medium)
-        Text(
-            item.account.name,
-            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-            modifier = Modifier.weight(1f).padding(start = spacing.md),
-        )
+        Column(Modifier.weight(1f).padding(start = spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+            Text(item.account.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
+            maturity?.let {
+                Text(
+                    stringResource(Res.string.asset_maturity, dotDate(it)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         AmountText(item.balance, if (item.balance < 0) AmountKind.EXPENSE else AmountKind.NEUTRAL)
     }
 }
+
+/** "2027.06.30" */
+private fun dotDate(date: LocalDate): String =
+    "${date.year}.${date.month.number.toString().padStart(2, '0')}.${date.day.toString().padStart(2, '0')}"

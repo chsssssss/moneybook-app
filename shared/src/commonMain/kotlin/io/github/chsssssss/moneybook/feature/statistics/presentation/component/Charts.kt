@@ -94,6 +94,39 @@ fun GroupedBarChart(
     }
 }
 
+/**
+ * 막대 하나씩인 차트(월별 지출). [highlightIndex] 막대만 [highlightColor], 나머지는 [baseColor].
+ * 막대 높이는 가장 큰 값에 대한 비율로만 그린다. 음수는 0으로 그린다.
+ */
+@Composable
+fun HighlightBarChart(
+    values: List<Long>,
+    highlightIndex: Int,
+    highlightColor: Color,
+    baseColor: Color,
+    description: String,
+    modifier: Modifier = Modifier,
+) {
+    val baseline = MaterialTheme.colorScheme.outlineVariant
+    Canvas(modifier.semantics { contentDescription = description }) {
+        val max = values.maxOfOrNull { it.coerceAtLeast(0) } ?: 0L
+        val slot = size.width / values.size.coerceAtLeast(1)
+        val barWidth = slot * 0.5f
+        val corner = CornerRadius(barWidth / 3, barWidth / 3)
+        values.forEachIndexed { index, value ->
+            if (max <= 0 || value <= 0) return@forEachIndexed
+            val height = size.height * LongMath.mulDiv(value, HEIGHT_STEPS, max).toInt() / HEIGHT_STEPS
+            drawRoundRect(
+                color = if (index == highlightIndex) highlightColor else baseColor,
+                topLeft = Offset(index * slot + (slot - barWidth) / 2, size.height - height),
+                size = Size(barWidth, height),
+                cornerRadius = corner,
+            )
+        }
+        drawLine(baseline, Offset(0f, size.height), Offset(size.width, size.height), strokeWidth = 1.dp.toPx())
+    }
+}
+
 /** 카테고리 조각 색. 순서대로 돌려 쓴다. 테마의 [MoneyColors.chart]를 따른다. */
 @Composable
 fun chartPalette(): List<Color> = MoneybookTheme.moneyColors.chart

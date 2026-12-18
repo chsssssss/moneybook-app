@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -27,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
@@ -43,11 +47,14 @@ import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringTar
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RuleStatus
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.RecurringOverview
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.RecurringRuleSummary
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.UpcomingSchedule
 import io.github.chsssssss.moneybook.feature.recurring.presentation.component.label
 import io.github.chsssssss.moneybook.feature.recurring.presentation.component.patternLabel
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.recurring_add
 import moneybook.shared.generated.resources.recurring_annual_cost
+import moneybook.shared.generated.resources.recurring_d_day
+import moneybook.shared.generated.resources.recurring_d_day_today
 import moneybook.shared.generated.resources.recurring_empty_body
 import moneybook.shared.generated.resources.recurring_empty_title
 import moneybook.shared.generated.resources.recurring_monthly_cost
@@ -59,6 +66,8 @@ import moneybook.shared.generated.resources.recurring_status_ended
 import moneybook.shared.generated.resources.recurring_status_paused
 import moneybook.shared.generated.resources.recurring_subscription_summary
 import moneybook.shared.generated.resources.recurring_trial_until
+import moneybook.shared.generated.resources.recurring_upcoming
+import moneybook.shared.generated.resources.recurring_upcoming_hint
 import moneybook.shared.generated.resources.recurring_variable
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -131,6 +140,21 @@ private fun RuleList(overview: RecurringOverview, onRuleClick: (String) -> Unit)
         }
         if (overview.groups.any { it.kind == RecurringKind.SUBSCRIPTION }) {
             item(key = "subscription-summary") { SubscriptionSummary(overview) }
+        }
+        if (overview.upcoming.isNotEmpty()) {
+            item(key = "upcoming-header") {
+                Column {
+                    SectionBand(Modifier.padding(top = spacing.sm))
+                    SectionTitle(stringResource(Res.string.recurring_upcoming)) {
+                        Text(
+                            stringResource(Res.string.recurring_upcoming_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            items(overview.upcoming, key = { "upcoming-${it.summary.rule.id}" }) { UpcomingRow(it, onRuleClick) }
         }
         overview.groups.forEach { group ->
             item(key = "header-${group.kind}") {
@@ -226,6 +250,51 @@ private fun RuleRow(item: RecurringRuleSummary, onClick: (String) -> Unit) {
         }
     }
 }
+
+@Composable
+private fun UpcomingRow(item: UpcomingSchedule, onClick: (String) -> Unit) {
+    val spacing = MoneybookTheme.spacing
+    val rule = item.summary.rule
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick(rule.id) }
+            .padding(horizontal = spacing.lg, vertical = spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.md),
+    ) {
+        DDayPill(item.daysUntil)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+            Text(rule.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
+            Text(
+                monthDayLabel(item.date),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        AmountText(item.amount, rule.target.amountKind())
+    }
+}
+
+/** D-day 표시. 사흘 안이면 포인트색으로 눈에 띄게 한다. */
+@Composable
+private fun DDayPill(daysUntil: Int) {
+    val soon = daysUntil <= D_DAY_SOON
+    val colors = MaterialTheme.colorScheme
+    Text(
+        if (daysUntil == 0) stringResource(Res.string.recurring_d_day_today) else stringResource(Res.string.recurring_d_day, daysUntil),
+        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+        color = if (soon) colors.primary else colors.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .widthIn(min = D_DAY_MIN_WIDTH)
+            .background(if (soon) colors.primaryContainer else colors.surfaceContainer, CircleShape)
+            .padding(horizontal = MoneybookTheme.spacing.sm, vertical = MoneybookTheme.spacing.xxs),
+    )
+}
+
+private const val D_DAY_SOON = 3
+private val D_DAY_MIN_WIDTH = 52.dp
 
 private fun RecurringTarget.amountKind(): AmountKind = when (this) {
     is RecurringTarget.Income -> AmountKind.INCOME

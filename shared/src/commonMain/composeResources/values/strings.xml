@@ -38,6 +38,7 @@
     <string name="weekday_sun">일</string>
     <string name="date_full">%1$d년 %2$d월 %3$d일 (%4$s)</string>
     <string name="date_month_day">%1$d월 %2$d일 (%3$s)</string>
+    <string name="asset_maturity">만기 %1$s</string>
 
     <!-- 가계부 (임시 목록, 달력은 Phase 3 달력 PR) -->
     <string name="ledger_empty_title">아직 거래가 없어요</string>
@@ -82,6 +83,8 @@
     <string name="entry_type_transfer">이체</string>
     <string name="entry_type_refund">환불</string>
     <string name="tx_amount">금액</string>
+    <string name="tx_quick_add_man">+%1$d만</string>
+    <string name="tx_quick_add_description">금액에 %1$d만 원 더하기</string>
     <string name="tx_date">날짜</string>
     <string name="tx_account">계좌</string>
     <string name="tx_account_expense">결제수단</string>
@@ -285,6 +288,10 @@
     <string name="recurring_monthly_cost">월 %1$s</string>
     <string name="recurring_annual_cost">연 %1$s</string>
     <string name="recurring_next">다음 %1$s</string>
+    <string name="recurring_upcoming">다가오는 일정</string>
+    <string name="recurring_upcoming_hint">30일 안</string>
+    <string name="recurring_d_day">D-%1$d</string>
+    <string name="recurring_d_day_today">오늘</string>
     <string name="recurring_no_next">예정 없음</string>
     <string name="recurring_overdue">확인 필요 %1$d건</string>
     <string name="recurring_overdue_total">확인이 필요한 지난 일정이 %1$d건 있어요</string>
@@ -571,6 +578,8 @@
     <string name="statistics_chart_monthly">월별 수입·지출·저축 막대 차트</string>
     <string name="statistics_monthly_title">월별 수입·지출·저축</string>
     <string name="statistics_month_short">%1$d월</string>
+    <string name="statistics_month_trend_title">월별 지출</string>
+    <string name="statistics_chart_month_trend">%1$d년 월별 지출 막대 차트</string>
     <string name="statistics_year_total">연간 합계</string>
     <string name="statistics_subscription_title">연간 구독 비용</string>
     <string name="statistics_subscription_planned">남은 구독 예정 %1$s</string>

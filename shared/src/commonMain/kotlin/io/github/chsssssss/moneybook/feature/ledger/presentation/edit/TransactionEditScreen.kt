@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +24,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -42,6 +44,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -110,6 +114,8 @@ import moneybook.shared.generated.resources.tx_performance_exclude
 import moneybook.shared.generated.resources.tx_performance_exclusions
 import moneybook.shared.generated.resources.tx_performance_exclusions_hint
 import moneybook.shared.generated.resources.tx_performance_include
+import moneybook.shared.generated.resources.tx_quick_add_description
+import moneybook.shared.generated.resources.tx_quick_add_man
 import moneybook.shared.generated.resources.tx_recent
 import moneybook.shared.generated.resources.tx_refund_action
 import moneybook.shared.generated.resources.tx_refund_original
@@ -269,6 +275,7 @@ private fun TransactionEditContent(
         }
 
         if (state.keypadVisible && !state.isReadOnly) {
+            QuickAddRow(onEvent)
             NumberKeypad(
                 onDigits = { onEvent(TransactionEditUiEvent.Digits(it)) },
                 onBackspace = { onEvent(TransactionEditUiEvent.Backspace) },
@@ -386,9 +393,40 @@ private fun AmountField(state: TransactionEditUiState, onEvent: (TransactionEdit
                 else -> MaterialTheme.colorScheme.onSurface
             },
         )
+        // 큰 금액은 만·억 단위로 한 번 더 읽어 준다(예: 1만 2,000원).
+        if (state.amount >= KOREAN_READING_MIN) {
+            Text(
+                MoneyFormatter.formatKorean(state.amount),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (missing) ErrorText(stringResource(Res.string.tx_missing_amount))
     }
 }
+
+/** 키패드 위 빠른 입력 버튼: 지금 금액에 만 원 단위를 더한다. */
+@Composable
+private fun QuickAddRow(onEvent: (TransactionEditUiEvent) -> Unit) {
+    val spacing = MoneybookTheme.spacing
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = spacing.md, vertical = spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+        QUICK_ADD_MAN.forEach { man ->
+            val description = stringResource(Res.string.tx_quick_add_description, man)
+            FilledTonalButton(
+                onClick = { onEvent(TransactionEditUiEvent.QuickAdd(man * MAN)) },
+                modifier = Modifier.weight(1f).semantics { contentDescription = description },
+                contentPadding = PaddingValues(horizontal = spacing.xxs),
+            ) { Text(stringResource(Res.string.tx_quick_add_man, man), style = MaterialTheme.typography.labelLarge) }
+        }
+    }
+}
+
+private val QUICK_ADD_MAN = listOf(1, 5, 10, 100)
+private const val MAN = 10_000L
+private const val KOREAN_READING_MIN = 10_000L
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

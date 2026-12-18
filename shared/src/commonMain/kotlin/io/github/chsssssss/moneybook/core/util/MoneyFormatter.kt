@@ -34,6 +34,32 @@ object MoneyFormatter {
         return sign + groupDigits(absoluteDigits(amount))
     }
 
+    /**
+     * 금액을 만·억·조 단위로 읽기 쉽게 쓴다. 금액 입력 중 큰 숫자를 확인하는 보조 표시용이다.
+     *
+     * - 네 자리씩 끊어 단위를 붙이고, 0인 묶음은 뺀다. 각 묶음 안에는 쉼표를 넣는다. 끝에 "원".
+     *   예) 12000 → "1만 2,000원", 3200000 → "320만원", 123456789 → "1억 2,345만 6,789원", 0 → "0원"
+     * - 음수는 앞에 "-". `Long.MIN_VALUE`도 처리한다(1경 이상은 "경" 단위).
+     */
+    fun formatKorean(amount: Long): String {
+        val digits = absoluteDigits(amount)
+        if (digits == "0") return "0" + UNIT
+        val parts = mutableListOf<String>()
+        var end = digits.length
+        var unitIndex = 0
+        while (end > 0) {
+            val start = maxOf(0, end - 4)
+            val group = digits.substring(start, end).trimStart('0')
+            if (group.isNotEmpty()) parts.add(0, groupDigits(group) + KOREAN_UNITS[unitIndex])
+            end = start
+            unitIndex++
+        }
+        val sign = if (amount < 0) "-" else ""
+        return sign + parts.joinToString(" ") + UNIT
+    }
+
+    private val KOREAN_UNITS = listOf("", "만", "억", "조", "경")
+
     // Long.MIN_VALUE는 절댓값이 Long 범위를 넘으므로 문자열에서 부호만 떼어낸다.
     private fun absoluteDigits(amount: Long): String = amount.toString().removePrefix("-")
 

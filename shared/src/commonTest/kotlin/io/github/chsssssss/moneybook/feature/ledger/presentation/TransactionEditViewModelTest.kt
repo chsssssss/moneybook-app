@@ -121,6 +121,15 @@ class TransactionEditViewModelTest {
     }
 
     @Test
+    fun quickAddButtonsAddToTypedAmount() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionEditUiEvent.Digits("2000"))
+        vm.onEvent(TransactionEditUiEvent.QuickAdd(10_000))
+        vm.onEvent(TransactionEditUiEvent.QuickAdd(50_000))
+        assertEquals(62_000L, vm.uiState.value.amount)
+    }
+
+    @Test
     fun recentAccountAndCategoryComeFirst() = runTest {
         transactions.insert(expense(PaymentMethod.Account("cash"), 100, categoryId = "cafe").copy(createdAt = T0 + 1.minutes))
         val state = viewModel().uiState.value

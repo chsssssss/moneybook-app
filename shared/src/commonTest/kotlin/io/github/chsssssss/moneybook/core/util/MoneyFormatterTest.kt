@@ -45,4 +45,23 @@ class MoneyFormatterTest {
         assertEquals("-1,234", MoneyFormatter.formatNumber(-1_234))
         assertEquals("0", MoneyFormatter.formatNumber(0))
     }
+
+    @Test
+    fun koreanUnitsSkipEmptyGroups() {
+        assertEquals("0원", MoneyFormatter.formatKorean(0))
+        assertEquals("9,999원", MoneyFormatter.formatKorean(9_999))
+        assertEquals("1만원", MoneyFormatter.formatKorean(10_000))
+        assertEquals("1만 2,000원", MoneyFormatter.formatKorean(12_000))
+        assertEquals("320만원", MoneyFormatter.formatKorean(3_200_000))
+        assertEquals("1억 2,345만 6,789원", MoneyFormatter.formatKorean(123_456_789))
+        assertEquals("1억 5원", MoneyFormatter.formatKorean(100_000_005))
+        assertEquals("1조원", MoneyFormatter.formatKorean(1_000_000_000_000))
+    }
+
+    @Test
+    fun koreanUnitsHandleNegativeAndExtremes() {
+        assertEquals("-1만 500원", MoneyFormatter.formatKorean(-10_500))
+        assertEquals("922경 3,372조 368억 5,477만 5,807원", MoneyFormatter.formatKorean(Long.MAX_VALUE))
+        assertEquals("-922경 3,372조 368억 5,477만 5,808원", MoneyFormatter.formatKorean(Long.MIN_VALUE))
+    }
 }

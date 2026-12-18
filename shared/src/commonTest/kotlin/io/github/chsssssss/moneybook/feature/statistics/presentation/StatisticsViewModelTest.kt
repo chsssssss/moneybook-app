@@ -53,6 +53,7 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.number
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StatisticsViewModelTest {
@@ -130,6 +131,10 @@ class StatisticsViewModelTest {
             listOf(ShareRow("bank", 30_000, 7_500), ShareRow("card", 10_000, 2_500, isCard = true)),
             state.payments,
         )
+        // 월별 지출 막대: 같은 해 가계부 월 12개, 고른 달(12월)에 이번 달 지출
+        assertEquals((1..12).toList(), state.monthTrend.map { it.period.name.month.number })
+        assertEquals(40_000L, state.monthTrend.last().totals.expense)
+        assertEquals(0L, state.monthTrend.first().totals.expense)
     }
 
     @Test

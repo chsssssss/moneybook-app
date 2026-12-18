@@ -58,4 +58,20 @@ class AmountInputTest {
         assertEquals("", AmountInput.sanitize("", keepZero = true))
         assertEquals("12", AmountInput.sanitize("012", keepZero = true))
     }
+
+    @Test
+    fun quickAddAddsToCurrentAmount() {
+        assertEquals("10000", AmountInput.add("", 10_000))
+        assertEquals("62000", AmountInput.add("12000", 50_000))
+        assertEquals("1000000", AmountInput.add("0", 1_000_000))
+        assertEquals("12", AmountInput.add("12", 0))
+    }
+
+    @Test
+    fun quickAddIgnoredBeyondMaxDigits() {
+        val full = "9".repeat(AmountInput.MAX_DIGITS)
+        assertEquals(full, AmountInput.add(full, 10_000))
+        val nearlyFull = "9".repeat(AmountInput.MAX_DIGITS - 1) + "0"
+        assertEquals("9".repeat(AmountInput.MAX_DIGITS), AmountInput.add(nearlyFull, 9))
+    }
 }
