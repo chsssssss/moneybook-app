@@ -146,12 +146,14 @@
     <string name="category_last_active_body">거래를 입력하려면 카테고리가 하나 이상 필요해요. 다른 카테고리를 먼저 켜 주세요.</string>
 
     <!-- 자산 -->
-    <string name="asset_net_worth">순자산</string>
-    <string name="asset_total_assets">자산</string>
-    <string name="asset_total_liabilities">부채</string>
+    <string name="asset_month_expense">%1$d월 지출</string>
+    <string name="asset_month_income">수입</string>
+    <string name="asset_month_saving">저축</string>
+    <string name="asset_balance_small">잔액 %1$s</string>
+    <string name="asset_no_flow">이번 달 내역 없음</string>
     <string name="asset_inactive_section">비활성 계좌</string>
     <string name="asset_empty_title">아직 등록한 계좌가 없어요</string>
-    <string name="asset_empty_body">현금이나 통장을 추가하면 잔액을 계산해 드려요</string>
+    <string name="asset_empty_body">통장이나 현금을 추가하면 계좌별로 이번 달 수입·지출을 모아 보여 드려요</string>
     <string name="asset_add_account">계좌 추가</string>
     <string name="account_open_savings_detail">예적금 상품 정보 보기</string>
     <string name="account_type_cash">현금</string>
@@ -186,6 +188,7 @@
     <string name="account_adjust_error">보정할 수 없는 계좌예요</string>
     <string name="account_adjust_no_change">계산한 잔액과 같아서 보정하지 않았어요</string>
     <string name="account_balance_as_of">%1$s 기준 잔액</string>
+    <string name="account_balance_small_as_of">%1$s 기준 잔액 %2$s</string>
     <string name="account_entries">거래 내역</string>
     <string name="account_entries_empty">아직 이 계좌의 거래가 없어요</string>
     <string name="account_activate">다시 사용하기</string>

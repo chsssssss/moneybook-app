@@ -1,10 +1,13 @@
 package io.github.chsssssss.moneybook.feature.asset.presentation
 
+import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.AdjustBalanceUseCase
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.ObserveAccountDetailUseCase
+import io.github.chsssssss.moneybook.feature.asset.domain.usecase.ObserveMonthlyFlowUseCase
 import io.github.chsssssss.moneybook.feature.asset.presentation.detail.AccountDetailUiEvent
 import io.github.chsssssss.moneybook.feature.asset.presentation.detail.AccountDetailViewModel
+import io.github.chsssssss.moneybook.feature.ledger.domain.service.LedgerTotals
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveTransactionUseCase
 import io.github.chsssssss.moneybook.feature.savings.domain.model.InterestMethod
@@ -17,11 +20,14 @@ import io.github.chsssssss.moneybook.feature.savings.domain.usecase.ObserveSavin
 import io.github.chsssssss.moneybook.testing.FakeAccountRepository
 import io.github.chsssssss.moneybook.testing.FakeCategoryRepository
 import io.github.chsssssss.moneybook.testing.FakeSavingsRepository
+import io.github.chsssssss.moneybook.testing.FakeSettingsRepository
 import io.github.chsssssss.moneybook.testing.FakeTransactionRepository
 import io.github.chsssssss.moneybook.testing.FakeTransactionRunner
 import io.github.chsssssss.moneybook.testing.FixedClock
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.T0
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.account
+import io.github.chsssssss.moneybook.testing.LedgerFixtures.expense
+import io.github.chsssssss.moneybook.testing.LedgerFixtures.income
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -67,6 +73,7 @@ class AccountDetailViewModelTest {
             clock,
         ),
         ObserveSavingsProductsUseCase(savings),
+        ObserveMonthlyFlowUseCase(accounts, transactions, FakeSettingsRepository(), clock, TimeZone.UTC),
     ).also { vm -> backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} } }
 
     @Test
@@ -134,6 +141,17 @@ class AccountDetailViewModelTest {
         vm.onEvent(AccountDetailUiEvent.AdjustConfirmed)
         assertTrue(vm.uiState.value.showNoChange)
         assertEquals(0, transactions.state.value.size)
+    }
+
+    @Test
+    fun showsThisMonthIncomeAndExpenseOfTheAccount() = runTest {
+        transactions.insert(income("bank", 3_000, date = LocalDate(2026, 12, 1)))
+        transactions.insert(expense(PaymentMethod.Account("bank"), 700, date = LocalDate(2026, 12, 16)))
+        transactions.insert(expense(PaymentMethod.Account("bank"), 9_000, date = LocalDate(2026, 11, 30)))
+        val state = viewModel().uiState.value
+
+        assertEquals(12, state.month)
+        assertEquals(LedgerTotals(income = 3_000, expense = 700), state.monthly)
     }
 
     @Test

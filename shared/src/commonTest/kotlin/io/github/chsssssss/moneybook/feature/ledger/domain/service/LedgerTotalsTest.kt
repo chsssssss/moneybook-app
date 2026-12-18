@@ -88,4 +88,30 @@ class LedgerTotalsTest {
     fun unknownAccountIsTreatedAsNonSavings() {
         assertTrue(LedgerTotals.of(listOf(transfer("ghost", "bank", 1_000)), accounts).isEmpty)
     }
+
+    @Test
+    fun byAccountCountsIncomeAndPaidExpensesPerAccount() {
+        val lunch = expense(PaymentMethod.Account("bank"), 10_000)
+        val coffee = expense(PaymentMethod.CheckCard("check", "cash"), 4_000)
+        val byAccount = LedgerTotals.byAccount(
+            listOf(
+                income("bank", 3_000_000),
+                lunch,
+                refund(lunch, 3_000),
+                coffee,
+                expense(PaymentMethod.CreditCard("credit"), 50_000),
+                transfer("bank", "saving", 100_000),
+                cardPayment("bank", "credit", 50_000),
+                adjustment("cash", AdjustmentDirection.INCREASE, 1_000),
+            ),
+        )
+
+        assertEquals(
+            mapOf(
+                "bank" to LedgerTotals(income = 3_000_000, expense = 7_000),
+                "cash" to LedgerTotals(expense = 4_000),
+            ),
+            byAccount,
+        )
+    }
 }
