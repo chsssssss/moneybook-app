@@ -42,6 +42,7 @@ import io.github.chsssssss.moneybook.feature.settings.data.local.AppSettingsDao
  * - v4: user_card, card_performance_policy·tier·adjustment, 거래 실적 열, card_id FK (Phase 5.1)
  * - v5: card_product, card_product_revision, catalog_metadata (Phase 6, ADR-0007)
  * - v6: savings_product (Phase 7, ADR-0010)
+ * - v7: ledger_transaction.excluded_from_stats '수입·지출에서 제외' (ADR-0012)
  */
 @Database(
     entities = [
@@ -60,7 +61,7 @@ import io.github.chsssssss.moneybook.feature.settings.data.local.AppSettingsDao
         CatalogMetadataEntity::class,
         SavingsProductEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 @ConstructedBy(AppDatabaseConstructor::class)

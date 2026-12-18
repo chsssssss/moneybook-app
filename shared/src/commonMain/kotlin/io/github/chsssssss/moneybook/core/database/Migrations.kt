@@ -234,6 +234,47 @@ internal val MIGRATION_5_6_SQL: List<String> = listOf(
     "CREATE INDEX IF NOT EXISTS `index_savings_product_recurring_rule_id` ON `savings_product` (`recurring_rule_id`)",
 )
 
+/**
+ * 6 → 7: 거래에 '수입·지출에서 제외' 열(`excluded_from_stats`, 기존 거래는 0) 추가(ADR-0012).
+ *
+ * `ALTER TABLE ADD COLUMN`은 열 정의를 FK 절 뒤에 붙여 Room이 만드는 SQL과 달라지므로,
+ * v4처럼 새 테이블 생성 → 복사 → 기존 삭제 → 이름 변경 → 인덱스 재생성으로 옮긴다.
+ */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        MIGRATION_6_7_SQL.forEach { connection.execSQL(it) }
+        connection.prepare("PRAGMA foreign_key_check").use { statement ->
+            check(!statement.step()) { "v7 마이그레이션 후 FK 위반: ${statement.getText(0)}" }
+        }
+    }
+}
+
+private val LEDGER_V6_COLUMNS = "$LEDGER_V3_COLUMNS, `performance_override`, `exclusion_tags`"
+
+internal val MIGRATION_6_7_SQL: List<String> = listOf(
+    "CREATE TABLE IF NOT EXISTS `_new_ledger_transaction` (`id` TEXT NOT NULL, `type` TEXT NOT NULL, " +
+        "`amount` INTEGER NOT NULL, `date` TEXT NOT NULL, `payment_method` TEXT, `account_id` TEXT, " +
+        "`destination_account_id` TEXT, `card_id` TEXT, `category_id` TEXT, `original_transaction_id` TEXT, " +
+        "`direction` TEXT, `description` TEXT NOT NULL, `memo` TEXT NOT NULL, `created_at` INTEGER NOT NULL, " +
+        "`updated_at` INTEGER NOT NULL, `performance_override` TEXT NOT NULL, `exclusion_tags` TEXT NOT NULL, " +
+        "`excluded_from_stats` INTEGER NOT NULL, PRIMARY KEY(`id`), " +
+        "FOREIGN KEY(`account_id`) REFERENCES `account`(`id`) $RESTRICT , " +
+        "FOREIGN KEY(`destination_account_id`) REFERENCES `account`(`id`) $RESTRICT , " +
+        "FOREIGN KEY(`category_id`) REFERENCES `category`(`id`) $RESTRICT , " +
+        "FOREIGN KEY(`original_transaction_id`) REFERENCES `ledger_transaction`(`id`) $RESTRICT , " +
+        "FOREIGN KEY(`card_id`) REFERENCES `user_card`(`id`) $RESTRICT )",
+    "INSERT INTO `_new_ledger_transaction` ($LEDGER_V6_COLUMNS, `excluded_from_stats`) " +
+        "SELECT $LEDGER_V6_COLUMNS, 0 FROM `ledger_transaction`",
+    "DROP TABLE `ledger_transaction`",
+    "ALTER TABLE `_new_ledger_transaction` RENAME TO `ledger_transaction`",
+    "CREATE INDEX IF NOT EXISTS `index_ledger_transaction_date` ON `ledger_transaction` (`date`)",
+    "CREATE INDEX IF NOT EXISTS `index_ledger_transaction_account_id` ON `ledger_transaction` (`account_id`)",
+    "CREATE INDEX IF NOT EXISTS `index_ledger_transaction_destination_account_id` ON `ledger_transaction` (`destination_account_id`)",
+    "CREATE INDEX IF NOT EXISTS `index_ledger_transaction_card_id` ON `ledger_transaction` (`card_id`)",
+    "CREATE INDEX IF NOT EXISTS `index_ledger_transaction_category_id` ON `ledger_transaction` (`category_id`)",
+    "CREATE INDEX IF NOT EXISTS `index_ledger_transaction_original_transaction_id` ON `ledger_transaction` (`original_transaction_id`)",
+)
+
 /** 앱이 등록하는 모든 마이그레이션. 새 버전을 만들면 여기에 추가한다. */
 val ALL_MIGRATIONS: Array<Migration> =
-    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)

@@ -49,6 +49,26 @@ class StatisticsEngineTest {
     }
 
     @Test
+    fun excludedTransactionsLeaveEveryTotal() {
+        val dinner = expense(PaymentMethod.Account("bank"), 40_000, d(12, 5), categoryId = "food").copy(excludedFromStats = true)
+        val stats = StatisticsEngine.monthly(
+            december,
+            listOf(
+                income("bank", 1_000_000, d(12, 1)),
+                income("bank", 200_000, d(12, 2)).copy(excludedFromStats = true),
+                expense(PaymentMethod.Account("bank"), 10_000, d(12, 3), categoryId = "food"),
+                dinner,
+                refund(dinner, 10_000, d(12, 6)).copy(excludedFromStats = true),
+            ),
+            accounts,
+        )
+        assertEquals(LedgerTotals(income = 1_000_000, expense = 10_000), stats.actual)
+        assertEquals(listOf("food" to 10_000L), stats.expenseByCategory.map { it.key to it.amount })
+        assertEquals(10_000L, stats.expenseByPayment.sumOf { it.amount })
+        assertEquals(10_000L, stats.origins.irregular)
+    }
+
+    @Test
     fun ratesHiddenWithoutIncome() {
         val stats = StatisticsEngine.monthly(december, listOf(expense(PaymentMethod.Account("bank"), 1_000, d(12, 1))), accounts)
         assertNull(stats.expenseRateBp)

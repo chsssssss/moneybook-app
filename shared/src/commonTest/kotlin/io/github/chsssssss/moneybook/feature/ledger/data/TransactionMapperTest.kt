@@ -29,6 +29,9 @@ class TransactionMapperTest {
             refund(credit, 30_000),
             cardPayment("bank", "credit", 100_000),
             adjustment("bank", AdjustmentDirection.DECREASE, 700),
+            income("bank", 10_000).copy(excludedFromStats = true),
+            credit.copy(excludedFromStats = true),
+            refund(credit, 1_000).copy(excludedFromStats = true),
         )
         all.forEach { assertEquals(it, it.toEntity().toDomain()) }
     }

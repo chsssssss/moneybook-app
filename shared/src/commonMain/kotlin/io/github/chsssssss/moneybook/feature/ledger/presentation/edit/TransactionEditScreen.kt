@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -29,6 +30,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -102,6 +104,8 @@ import moneybook.shared.generated.resources.tx_error_refund_mismatch
 import moneybook.shared.generated.resources.tx_error_refund_not_expense
 import moneybook.shared.generated.resources.tx_error_refund_original
 import moneybook.shared.generated.resources.tx_error_same_accounts
+import moneybook.shared.generated.resources.tx_exclude_from_stats
+import moneybook.shared.generated.resources.tx_exclude_from_stats_help
 import moneybook.shared.generated.resources.tx_memo
 import moneybook.shared.generated.resources.tx_missing_account
 import moneybook.shared.generated.resources.tx_missing_amount
@@ -256,6 +260,9 @@ private fun TransactionEditContent(
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth().hideKeypadOnFocus(onEvent),
             )
+            if (state.canExcludeFromStats) {
+                ExcludeFromStatsRow(state.excludedFromStats) { onEvent(TransactionEditUiEvent.ExcludedFromStatsChanged(it)) }
+            }
 
             state.errors.map { it.message() }.distinct().forEach { ErrorText(it) }
 
@@ -619,6 +626,33 @@ private fun DateDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
     ) {
         DatePicker(state = pickerState)
+    }
+}
+
+/** '수입·지출에서 제외' 스위치. 잔액에는 그대로 반영되고 합계·통계에서만 빠진다는 설명을 함께 보여 준다. */
+@Composable
+private fun ExcludeFromStatsRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    val spacing = MoneybookTheme.spacing
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(vertical = spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.md),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(Res.string.tx_exclude_from_stats),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+            )
+            Text(
+                stringResource(Res.string.tx_exclude_from_stats_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

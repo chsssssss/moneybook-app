@@ -45,6 +45,12 @@ sealed interface Transaction {
     val createdAt: Instant
     val updatedAt: Instant
 
+    /**
+     * 사용자가 '수입·지출에서 제외'로 표시한 거래(지출·수입·환불만, v7). 계좌 잔액·카드 부채·카드 실적에는
+     * 그대로 반영하고, 수입·지출·카테고리 합계와 통계에서만 뺀다(ACCOUNTING_RULES 6.4, ADR-0012).
+     */
+    val excludedFromStats: Boolean get() = false
+
     data class Income(
         override val id: String,
         override val amount: Long,
@@ -55,6 +61,7 @@ sealed interface Transaction {
         override val memo: String = "",
         override val createdAt: Instant,
         override val updatedAt: Instant,
+        override val excludedFromStats: Boolean = false,
     ) : Transaction {
         override val type: TransactionType get() = TransactionType.INCOME
     }
@@ -69,6 +76,7 @@ sealed interface Transaction {
         override val memo: String = "",
         override val createdAt: Instant,
         override val updatedAt: Instant,
+        override val excludedFromStats: Boolean = false,
     ) : Transaction {
         override val type: TransactionType get() = TransactionType.EXPENSE
     }
@@ -102,6 +110,7 @@ sealed interface Transaction {
         override val memo: String = "",
         override val createdAt: Instant,
         override val updatedAt: Instant,
+        override val excludedFromStats: Boolean = false,
     ) : Transaction {
         override val type: TransactionType get() = TransactionType.REFUND
     }

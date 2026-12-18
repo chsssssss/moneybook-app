@@ -55,5 +55,8 @@ class RoomTransactionRepository(private val dao: LedgerTransactionDao) : Transac
             rows.associate { it.id to performanceTagOf(it.performanceOverride, it.exclusionTags) }
         }
 
+    override suspend fun setRefundsExcluded(originalId: String, excluded: Boolean) =
+        dao.setRefundsExcluded(originalId, excluded)
+
     override suspend fun delete(id: String) = dao.deleteById(id)
 }

@@ -121,6 +121,20 @@ class TransactionEditViewModelTest {
     }
 
     @Test
+    fun excludeFromStatsLoadsTogglesAndSaves() = runTest {
+        transactions.insert(expense(PaymentMethod.Account("bank"), 5_000, id = "ex-9").copy(excludedFromStats = true))
+        val vm = viewModel(TransactionEditArgs(transactionId = "ex-9"))
+        assertTrue(vm.uiState.value.excludedFromStats)
+        assertTrue(vm.uiState.value.canExcludeFromStats)
+
+        vm.onEvent(TransactionEditUiEvent.ExcludedFromStatsChanged(false))
+        vm.onEvent(TransactionEditUiEvent.Save)
+
+        assertTrue(vm.uiState.value.isDone)
+        assertFalse((transactions.findById("ex-9") as Transaction.Expense).excludedFromStats)
+    }
+
+    @Test
     fun quickAddButtonsAddToTypedAmount() = runTest {
         val vm = viewModel()
         vm.onEvent(TransactionEditUiEvent.Digits("2000"))

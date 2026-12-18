@@ -19,11 +19,13 @@ import io.github.chsssssss.moneybook.testing.LedgerFixtures.DAY
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.T0
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.account
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.category
-import io.github.chsssssss.moneybook.testing.LedgerFixtures.income
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.expense
+import io.github.chsssssss.moneybook.testing.LedgerFixtures.income
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.test.runTest
 
@@ -121,6 +123,33 @@ class SubmitTransactionUseCaseTest {
             SubmitTransactionResult.Invalid(listOf(TransactionValidationError.RefundExceedsOriginal(6_000))),
             submit(null, TransactionForm.Refund(6_001, DAY, "ex-1")),
         )
+    }
+
+    @Test
+    fun excludedFlagIsSavedAndRefundsFollowTheirExpense() = runTest {
+        assertEquals(
+            SubmitTransactionResult.Saved("tx-1"),
+            submit(null, TransactionForm.Expense(10_000, DAY, "bank", "food", excludedFromStats = true)),
+        )
+        assertTrue((transactions.findById("tx-1") as Transaction.Expense).excludedFromStats)
+
+        // 새 환불은 원거래의 표시를 복사한다
+        assertEquals(SubmitTransactionResult.Saved("tx-2"), submit(null, TransactionForm.Refund(3_000, DAY, "tx-1")))
+        assertTrue((transactions.findById("tx-2") as Transaction.Refund).excludedFromStats)
+
+        // 지출의 표시를 끄면 연결된 환불도 함께 꺼진다
+        assertEquals(
+            SubmitTransactionResult.Saved("tx-1"),
+            submit("tx-1", TransactionForm.Expense(10_000, DAY, "bank", "food", excludedFromStats = false)),
+        )
+        assertFalse((transactions.findById("tx-1") as Transaction.Expense).excludedFromStats)
+        assertFalse((transactions.findById("tx-2") as Transaction.Refund).excludedFromStats)
+
+        assertEquals(
+            SubmitTransactionResult.Saved("tx-3"),
+            submit(null, TransactionForm.Income(5_000, DAY, "bank", "salary", excludedFromStats = true)),
+        )
+        assertTrue((transactions.findById("tx-3") as Transaction.Income).excludedFromStats)
     }
 
     @Test

@@ -25,6 +25,7 @@ sealed interface TransactionForm {
         override val memo: String = "",
         val cardId: String? = null,
         val tag: PerformanceTag = PerformanceTag.None,
+        val excludedFromStats: Boolean = false,
     ) : TransactionForm
 
     data class Income(
@@ -34,6 +35,7 @@ sealed interface TransactionForm {
         val categoryId: String?,
         override val description: String = "",
         override val memo: String = "",
+        val excludedFromStats: Boolean = false,
     ) : TransactionForm
 
     data class Transfer(

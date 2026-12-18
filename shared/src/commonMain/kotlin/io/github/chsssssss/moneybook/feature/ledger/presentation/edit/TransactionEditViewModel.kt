@@ -69,6 +69,8 @@ data class TransactionEditUiState(
     val categoryId: String? = null,
     val description: String = "",
     val memo: String = "",
+    /** '수입·지출에서 제외'. 지출·수입에서만 고를 수 있다(환불은 원거래를 따른다). */
+    val excludedFromStats: Boolean = false,
     val keypadVisible: Boolean = !isEdit,
     /** 고를 수 있는 계좌: 활성 계좌 + 이 거래에 이미 연결된 비활성 계좌. 최근 사용 순서가 앞. */
     val accounts: List<Account> = emptyList(),
@@ -99,6 +101,7 @@ data class TransactionEditUiState(
     val isReadOnly: Boolean get() = type == EntryType.ADJUSTMENT
     val paidByCard: Boolean get() = type == EntryType.EXPENSE && cardId != null
     val performanceTag: PerformanceTag get() = PerformanceTag(performanceOverride, exclusions)
+    val canExcludeFromStats: Boolean get() = type == EntryType.EXPENSE || type == EntryType.INCOME
 
     companion object {
         /** 유형 탭에 보이는 유형. */
@@ -124,6 +127,7 @@ sealed interface TransactionEditUiEvent {
     data class CategorySelected(val categoryId: String) : TransactionEditUiEvent
     data class DescriptionChanged(val value: String) : TransactionEditUiEvent
     data class MemoChanged(val value: String) : TransactionEditUiEvent
+    data class ExcludedFromStatsChanged(val excluded: Boolean) : TransactionEditUiEvent
     data object Save : TransactionEditUiEvent
     data object Delete : TransactionEditUiEvent
     data object DeleteBlockedDismissed : TransactionEditUiEvent
@@ -224,6 +228,7 @@ class TransactionEditViewModel(
             date = source.date,
             description = source.description,
             memo = source.memo,
+            excludedFromStats = source.excludedFromStats,
         )
         return when (source) {
             is Transaction.Expense -> {
@@ -335,6 +340,7 @@ class TransactionEditViewModel(
             }
             is TransactionEditUiEvent.DescriptionChanged -> _uiState.update { it.copy(description = event.value) }
             is TransactionEditUiEvent.MemoChanged -> _uiState.update { it.copy(memo = event.value) }
+            is TransactionEditUiEvent.ExcludedFromStatsChanged -> _uiState.update { it.copy(excludedFromStats = event.excluded) }
             TransactionEditUiEvent.Save -> save()
             TransactionEditUiEvent.Delete -> delete()
             TransactionEditUiEvent.DeleteBlockedDismissed -> _uiState.update { it.copy(deleteBlockedByRefunds = null) }
@@ -371,8 +377,11 @@ class TransactionEditViewModel(
                 memo = state.memo,
                 cardId = state.cardId,
                 tag = if (state.cardId != null) state.performanceTag else PerformanceTag.None,
+                excludedFromStats = state.excludedFromStats,
             )
-            EntryType.INCOME -> TransactionForm.Income(state.amount, date, state.accountId, state.categoryId, state.description, state.memo)
+            EntryType.INCOME -> TransactionForm.Income(
+                state.amount, date, state.accountId, state.categoryId, state.description, state.memo, state.excludedFromStats,
+            )
             EntryType.TRANSFER -> TransactionForm.Transfer(state.amount, date, state.accountId, state.toAccountId, state.description, state.memo)
             EntryType.REFUND -> {
                 val originalId = state.refundOriginal?.id ?: return

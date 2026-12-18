@@ -24,6 +24,7 @@ import kotlin.math.abs
  * - 거래가 속하는 기간은 거래 날짜로 정한다. 환불은 **환불일** 기간에 원거래 카테고리·결제수단·출처에서 뺀다.
  * - 수입·지출·저축 합계는 [LedgerTotals.of]를 그대로 쓴다(이체·카드 대금·잔액 보정 제외).
  * - 실제 통계는 확정 거래만, 예정 거래는 `planned`로 따로 받아 따로 합산한다.
+ * - '수입·지출에서 제외' 거래([Transaction.excludedFromStats])는 모든 합계·비중에서 뺀다.
  */
 object StatisticsEngine {
 
@@ -117,6 +118,7 @@ object StatisticsEngine {
         var subscription = 0L
         var irregular = 0L
         for (transaction in transactions) {
+            if (transaction.excludedFromStats) continue
             val (origin, amount) = when (transaction) {
                 is Transaction.Expense -> origins[transaction.id] to transaction.amount
                 is Transaction.Refund -> origins[transaction.originalTransactionId] to -transaction.amount
@@ -164,6 +166,7 @@ object StatisticsEngine {
     ): List<AmountShare<K>> {
         val sums = LinkedHashMap<K, Long>()
         for (transaction in transactions) {
+            if (transaction.excludedFromStats) continue
             val (key, amount) = entry(transaction) ?: continue
             sums[key] = (sums[key] ?: 0L) + amount
         }
