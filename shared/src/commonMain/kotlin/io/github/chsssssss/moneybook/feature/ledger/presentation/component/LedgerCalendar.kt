@@ -3,22 +3,25 @@ package io.github.chsssssss.moneybook.feature.ledger.presentation.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.chsssssss.moneybook.core.designsystem.component.shortLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.LedgerPeriod
@@ -37,7 +40,7 @@ private val WEEK = listOf(
 
 /**
  * 가계부 월 달력. 기간 첫날부터 마지막 날까지를 주 단위로 그린다(월 시작일이 1이 아니면 두 달에 걸친다).
- * 날짜 칸에는 수입(파랑)·지출(빨강)·저축(초록) 합계를 표시한다. 예정 거래 합계는 연한 색으로 따로 표시한다.
+ * 날짜 칸에는 수입(파랑, +)·지출(빨강, −)·저축(기본색) 합계를 표시한다. 예정 거래 합계는 연한 색으로 따로 표시한다.
  */
 @Composable
 fun LedgerCalendar(
@@ -97,48 +100,52 @@ private fun DayCell(
 ) {
     val spacing = MoneybookTheme.spacing
     val colors = MoneybookTheme.moneyColors
-    val shape = RoundedCornerShape(spacing.sm)
+    val shape = MaterialTheme.shapes.small
+    // 고른 날은 칸 전체를 연한 포인트 색으로 채우고 테두리를 두른다. 오늘은 숫자만 포인트 색·굵게.
+    val selectedModifier = if (isSelected) {
+        Modifier
+            .background(MaterialTheme.colorScheme.primaryContainer, shape)
+            .border(SELECTED_BORDER, MaterialTheme.colorScheme.primary, shape)
+    } else {
+        Modifier
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(CELL_ASPECT_RATIO)
             .padding(spacing.xxs)
-            .then(if (isSelected) Modifier.border(spacing.xxs / 2, MaterialTheme.colorScheme.primary, shape) else Modifier)
+            .then(selectedModifier)
+            .clip(shape)
             .clickable(onClick = onClick)
-            .padding(spacing.xxs),
+            .padding(vertical = spacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(spacing.xxs / 2),
     ) {
-        Box(
-            modifier = if (isToday) {
-                Modifier.background(MaterialTheme.colorScheme.primary, CircleShape).padding(horizontal = spacing.xs)
-            } else {
-                Modifier.padding(horizontal = spacing.xs)
-            },
-        ) {
-            Text(
-                date.day.toString(),
-                style = MaterialTheme.typography.labelMedium,
-                color = if (isToday) MaterialTheme.colorScheme.onPrimary else weekdayColor(date.dayOfWeek),
-            )
-        }
+        val emphasized = isToday || isSelected
+        Text(
+            date.day.toString(),
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Medium),
+            color = if (emphasized) MaterialTheme.colorScheme.primary else weekdayColor(date.dayOfWeek),
+        )
         if (totals != null) {
-            if (totals.income != 0L) Amount(totals.income, colors.income)
-            if (totals.expense != 0L) Amount(totals.expense, colors.expense)
-            if (totals.saving != 0L) Amount(totals.saving, colors.saving)
+            if (totals.income != 0L) Amount(totals.income, colors.income, PLUS)
+            if (totals.expense != 0L) Amount(totals.expense, colors.expense, MINUS)
+            if (totals.saving != 0L) Amount(totals.saving, colors.saving, "")
         }
         if (scheduled != null) {
-            if (scheduled.income != 0L) Amount(scheduled.income, colors.incomeScheduled)
-            if (scheduled.expense != 0L) Amount(scheduled.expense, colors.expenseScheduled)
-            if (scheduled.saving != 0L) Amount(scheduled.saving, colors.savingScheduled)
+            if (scheduled.income != 0L) Amount(scheduled.income, colors.incomeScheduled, PLUS)
+            if (scheduled.expense != 0L) Amount(scheduled.expense, colors.expenseScheduled, MINUS)
+            if (scheduled.saving != 0L) Amount(scheduled.saving, colors.savingScheduled, "")
         }
     }
 }
 
+/** 칸이 좁아 "원" 없이 숫자만, 수입은 +, 지출은 − 부호로 색 없이도 구분되게 한다. */
 @Composable
-private fun Amount(amount: Long, color: Color) {
+private fun Amount(amount: Long, color: Color, sign: String) {
     Text(
-        MoneyFormatter.formatNumber(amount),
-        style = MaterialTheme.typography.labelSmall,
+        sign + MoneyFormatter.formatNumber(amount),
+        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = (-0.3).sp, fontFeatureSettings = "tnum"),
         color = color,
         maxLines = 1,
         softWrap = false,
@@ -152,6 +159,10 @@ private fun weekdayColor(day: DayOfWeek): Color = when (day) {
     DayOfWeek.SATURDAY -> MoneybookTheme.moneyColors.income
     else -> MaterialTheme.colorScheme.onSurface
 }
+
+private const val PLUS = "+"
+private const val MINUS = "-"
+private val SELECTED_BORDER = 1.5.dp
 
 /** 가로:세로. 금액 세 줄이 들어가도록 세로를 조금 길게 둔다. */
 private const val CELL_ASPECT_RATIO = 0.62f

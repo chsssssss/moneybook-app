@@ -102,6 +102,9 @@ sealed interface LedgerUiEvent {
     data object PreviousPeriod : LedgerUiEvent
     data object NextPeriod : LedgerUiEvent
     data object GoToToday : LedgerUiEvent
+
+    /** 월 선택 창에서 고른 기간으로 바로 이동한다. */
+    data class PeriodSelected(val name: YearMonth) : LedgerUiEvent
     data class DateSelected(val date: LocalDate) : LedgerUiEvent
     data class ModeSelected(val mode: LedgerViewMode) : LedgerUiEvent
     data object LoadMoreHistory : LedgerUiEvent
@@ -213,6 +216,7 @@ class LedgerViewModel(
         when (event) {
             LedgerUiEvent.PreviousPeriod -> current?.let { moveTo(it.previous().name) }
             LedgerUiEvent.NextPeriod -> current?.let { moveTo(it.next().name) }
+            is LedgerUiEvent.PeriodSelected -> moveTo(event.name)
             LedgerUiEvent.GoToToday -> {
                 periodName.value = null
                 selectedDate.value = today

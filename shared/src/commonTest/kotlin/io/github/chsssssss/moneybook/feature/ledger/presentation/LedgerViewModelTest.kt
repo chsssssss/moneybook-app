@@ -205,6 +205,19 @@ class LedgerViewModelTest {
     }
 
     @Test
+    fun pickingMonthJumpsAcrossYears() = runTest {
+        val vm = viewModel()
+        vm.collectIn(this)
+
+        vm.onEvent(LedgerUiEvent.PeriodSelected(YearMonth(2025, 3)))
+        assertEquals(YearMonth(2025, 3), vm.uiState.value.period!!.name)
+        assertEquals(LocalDate(2025, 3, 1), vm.uiState.value.selectedDate)
+
+        vm.onEvent(LedgerUiEvent.PeriodSelected(YearMonth(2026, 12)))
+        assertEquals(YearMonth(2026, 12), vm.uiState.value.period!!.name)
+    }
+
+    @Test
     fun historyLoadsMorePeriodsUntilEarliest() = runTest {
         transactions.insert(income("bank", 1, date = LocalDate(2026, 12, 2), categoryId = "salary", id = "dec"))
         transactions.insert(income("bank", 2, date = LocalDate(2026, 10, 5), categoryId = "salary", id = "oct"))
