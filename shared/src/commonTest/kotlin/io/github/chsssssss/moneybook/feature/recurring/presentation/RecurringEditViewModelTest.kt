@@ -1,9 +1,8 @@
 package io.github.chsssssss.moneybook.feature.recurring.presentation
 
-import io.github.chsssssss.moneybook.core.model.PaymentMethod
-import io.github.chsssssss.moneybook.testing.FakePaymentCardSource
 import io.github.chsssssss.moneybook.core.model.AccountType
 import io.github.chsssssss.moneybook.core.model.CategoryType
+import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.core.util.IdGenerator
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
@@ -11,11 +10,13 @@ import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurrenceFr
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringKind
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringTarget
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RuleStatus
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.ConfirmScheduledUseCase
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.GetRecurringRuleUseCase
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.ObserveRecurringOverviewUseCase
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.RecurringRuleError
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.SaveRecurringRuleUseCase
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.SetRuleStatusUseCase
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.SkipScheduledUseCase
 import io.github.chsssssss.moneybook.feature.recurring.presentation.edit.RecurringEditArgs
 import io.github.chsssssss.moneybook.feature.recurring.presentation.edit.RecurringEditUiEvent
 import io.github.chsssssss.moneybook.feature.recurring.presentation.edit.RecurringEditViewModel
@@ -23,6 +24,7 @@ import io.github.chsssssss.moneybook.feature.recurring.presentation.edit.Recurri
 import io.github.chsssssss.moneybook.feature.recurring.presentation.edit.RecurringType
 import io.github.chsssssss.moneybook.testing.FakeAccountRepository
 import io.github.chsssssss.moneybook.testing.FakeCategoryRepository
+import io.github.chsssssss.moneybook.testing.FakePaymentCardSource
 import io.github.chsssssss.moneybook.testing.FakeRecurringRepository
 import io.github.chsssssss.moneybook.testing.FakeTransactionRepository
 import io.github.chsssssss.moneybook.testing.FakeTransactionRunner
@@ -224,7 +226,11 @@ class RecurringEditViewModelTest {
         subscription(create)
         create.onEvent(RecurringEditUiEvent.Save)
 
-        val vm = RecurringViewModel(ObserveRecurringOverviewUseCase(recurring, clock, tz))
+        val vm = RecurringViewModel(
+            ObserveRecurringOverviewUseCase(recurring, clock, tz),
+            ConfirmScheduledUseCase(recurring, FakeTransactionRepository(), accounts, categories, runner, ids, clock),
+            SkipScheduledUseCase(recurring, runner, clock),
+        )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         val overview = vm.uiState.value.overview!!
         assertEquals(listOf(RecurringKind.SUBSCRIPTION), overview.groups.map { it.kind })
