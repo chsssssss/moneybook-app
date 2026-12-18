@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.component.ActionButton
@@ -44,6 +45,7 @@ import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.AccountEntry
 import io.github.chsssssss.moneybook.feature.asset.presentation.component.label
+import io.github.chsssssss.moneybook.feature.ledger.domain.service.LedgerTotals
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.account_adjust
 import moneybook.shared.generated.resources.account_adjust_actual
@@ -52,6 +54,7 @@ import moneybook.shared.generated.resources.account_adjust_error
 import moneybook.shared.generated.resources.account_adjust_help
 import moneybook.shared.generated.resources.account_adjust_no_change
 import moneybook.shared.generated.resources.account_balance_as_of
+import moneybook.shared.generated.resources.account_balance_small_as_of
 import moneybook.shared.generated.resources.account_edit
 import moneybook.shared.generated.resources.account_entries
 import moneybook.shared.generated.resources.account_entries_empty
@@ -62,6 +65,8 @@ import moneybook.shared.generated.resources.account_open_savings_detail
 import moneybook.shared.generated.resources.account_transfer
 import moneybook.shared.generated.resources.action_cancel
 import moneybook.shared.generated.resources.action_ok
+import moneybook.shared.generated.resources.asset_month_expense
+import moneybook.shared.generated.resources.asset_month_income
 import moneybook.shared.generated.resources.ledger_balance_adjustment
 import moneybook.shared.generated.resources.ledger_card_payment
 import moneybook.shared.generated.resources.ledger_refund_title
@@ -111,16 +116,22 @@ private fun AccountDetailContent(
             else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = spacing.xl)) {
                 item(key = "summary") {
                     DetailHeader(title = detail.account.name, label = stringResource(detail.account.type.label)) {
-                        AmountText(
-                            detail.balance,
-                            if (detail.balance < 0) AmountKind.EXPENSE else AmountKind.NEUTRAL,
-                            style = AmountTextStyles.large,
-                        )
-                        Text(
-                            stringResource(Res.string.account_balance_as_of, monthDayLabel(detail.asOf)),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        val month = state.month
+                        // 저축성 계좌는 수입·지출이 거의 없으므로 잔액을 크게 둔다(ADR-0013).
+                        if (month == null || detail.account.type.isSavings) {
+                            AmountText(
+                                detail.balance,
+                                if (detail.balance < 0) AmountKind.EXPENSE else AmountKind.NEUTRAL,
+                                style = AmountTextStyles.large,
+                            )
+                            Text(
+                                stringResource(Res.string.account_balance_as_of, monthDayLabel(detail.asOf)),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            MonthlyHeader(month, state.monthly, detail.balance, monthDayLabel(detail.asOf))
+                        }
                         if (!detail.account.isActive) {
                             Text(
                                 stringResource(Res.string.account_inactive_notice),
@@ -260,5 +271,30 @@ private fun AdjustDialog(editor: AdjustmentEditor, onEvent: (AccountDetailUiEven
         dismissButton = {
             TextButton(onClick = { onEvent(AccountDetailUiEvent.AdjustDismissed) }) { Text(stringResource(Res.string.action_cancel)) }
         },
+    )
+}
+
+/** 이번 달 지출(크게)·수입과 오늘 기준 잔액(작게). */
+@Composable
+private fun MonthlyHeader(month: Int, totals: LedgerTotals, balance: Long, asOfLabel: String) {
+    val spacing = MoneybookTheme.spacing
+    Text(
+        stringResource(Res.string.asset_month_expense, month),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    AmountText(totals.expense, AmountKind.NEUTRAL, style = AmountTextStyles.large)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+        Text(
+            stringResource(Res.string.asset_month_income),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        AmountText(totals.income, AmountKind.INCOME, style = AmountTextStyles.small.copy(fontWeight = FontWeight.Bold))
+    }
+    Text(
+        stringResource(Res.string.account_balance_small_as_of, asOfLabel, MoneyFormatter.format(balance)),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
