@@ -150,41 +150,45 @@ private fun AccountEditContent(
             }
         }
 
-        val magnitude = AmountInput.parse(state.balanceText) ?: 0L
-        OutlinedTextField(
-            shape = MaterialTheme.shapes.medium,
-            value = state.balanceText,
-            onValueChange = { onEvent(AccountEditUiEvent.BalanceChanged(it)) },
-            label = { Text(stringResource(Res.string.account_initial_balance)) },
-            singleLine = true,
-            isError = state.balanceInvalid,
-            supportingText = {
-                Text(
-                    if (state.balanceInvalid) {
-                        stringResource(Res.string.account_error_balance)
-                    } else {
-                        stringResource(
-                            Res.string.account_initial_balance_help,
-                            MoneyFormatter.format(if (state.isNegative) -magnitude else magnitude),
-                        )
-                    },
-                )
-            },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .toggleable(
-                    value = state.isNegative,
-                    role = Role.Checkbox,
-                    onValueChange = { onEvent(AccountEditUiEvent.NegativeChanged(it)) },
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Checkbox(checked = state.isNegative, onCheckedChange = null)
-            Text(stringResource(Res.string.account_negative_balance), modifier = Modifier.padding(start = spacing.md))
+        // 이 앱은 잔액보다 수입·지출 관리가 목적이라 새 계좌에는 초기 잔액을 묻지 않는다(0원).
+        // 예전에 초기 잔액을 넣은 계좌만 고칠 수 있게 보여 준다.
+        if (state.showsInitialBalance) {
+            val magnitude = AmountInput.parse(state.balanceText) ?: 0L
+            OutlinedTextField(
+                shape = MaterialTheme.shapes.medium,
+                value = state.balanceText,
+                onValueChange = { onEvent(AccountEditUiEvent.BalanceChanged(it)) },
+                label = { Text(stringResource(Res.string.account_initial_balance)) },
+                singleLine = true,
+                isError = state.balanceInvalid,
+                supportingText = {
+                    Text(
+                        if (state.balanceInvalid) {
+                            stringResource(Res.string.account_error_balance)
+                        } else {
+                            stringResource(
+                                Res.string.account_initial_balance_help,
+                                MoneyFormatter.format(if (state.isNegative) -magnitude else magnitude),
+                            )
+                        },
+                    )
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = state.isNegative,
+                        role = Role.Checkbox,
+                        onValueChange = { onEvent(AccountEditUiEvent.NegativeChanged(it)) },
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = state.isNegative, onCheckedChange = null)
+                Text(stringResource(Res.string.account_negative_balance), modifier = Modifier.padding(start = spacing.md))
+            }
         }
 
         Spacer(Modifier.height(spacing.sm))

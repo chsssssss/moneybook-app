@@ -38,7 +38,11 @@ data class AccountEditUiState(
     val isSaving: Boolean = false,
     val confirmDeactivate: Boolean = false,
     val isDone: Boolean = false,
-)
+    /** 불러온 계좌에 초기 잔액이 있었는지. 새 계좌는 초기 잔액을 묻지 않는다. */
+    val hadInitialBalance: Boolean = false,
+) {
+    val showsInitialBalance: Boolean get() = hadInitialBalance
+}
 
 sealed interface AccountEditUiEvent {
     data class NameChanged(val value: String) : AccountEditUiEvent
@@ -78,6 +82,7 @@ class AccountEditViewModel(
                             type = account.type,
                             balanceText = AmountInput.sanitize(account.initialBalance.toString()),
                             isNegative = account.initialBalance < 0,
+                            hadInitialBalance = account.initialBalance != 0L,
                             isActive = account.isActive,
                         )
                     }

@@ -335,7 +335,8 @@ private fun TransactionEditContent(
 @Composable
 private fun TypeTabs(state: TransactionEditUiState, onEvent: (TransactionEditUiEvent) -> Unit) {
     val spacing = MoneybookTheme.spacing
-    val types = if (state.type in TransactionEditUiState.TAB_TYPES) TransactionEditUiState.TAB_TYPES else listOf(state.type)
+    // 새 내역은 지출·수입만 고른다. 이체는 계좌 상세의 '이체' 버튼으로 만들고, 이미 있는 이체는 그 유형 하나만 보인다.
+    val types = if (state.type in ENTRY_TAB_TYPES) ENTRY_TAB_TYPES else listOf(state.type)
     Row(
         Modifier
             .fillMaxWidth()
@@ -698,3 +699,5 @@ private val CATEGORY_ICON_SIZE = 48.dp
 private val SELECTED_BORDER = 2.dp
 private val PRIMARY_BUTTON_HEIGHT = 56.dp
 private const val CATEGORY_COLUMNS = 4
+
+private val ENTRY_TAB_TYPES = listOf(EntryType.EXPENSE, EntryType.INCOME)
