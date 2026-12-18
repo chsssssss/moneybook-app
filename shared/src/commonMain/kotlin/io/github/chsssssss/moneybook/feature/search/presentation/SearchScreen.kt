@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.search.presentation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,8 +15,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -27,6 +26,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
+import io.github.chsssssss.moneybook.core.designsystem.component.FormSectionLabel
+import io.github.chsssssss.moneybook.core.designsystem.component.SearchField
+import io.github.chsssssss.moneybook.core.designsystem.component.SectionBand
+import io.github.chsssssss.moneybook.core.designsystem.component.SectionTitle
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.TransactionType
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
@@ -38,7 +41,6 @@ import moneybook.shared.generated.resources.entry_type_expense
 import moneybook.shared.generated.resources.entry_type_income
 import moneybook.shared.generated.resources.entry_type_refund
 import moneybook.shared.generated.resources.entry_type_transfer
-import moneybook.shared.generated.resources.ic_search
 import moneybook.shared.generated.resources.ledger_balance_adjustment
 import moneybook.shared.generated.resources.ledger_card_payment
 import moneybook.shared.generated.resources.search_account
@@ -63,7 +65,6 @@ import moneybook.shared.generated.resources.search_period_this_year
 import moneybook.shared.generated.resources.search_result_summary
 import moneybook.shared.generated.resources.search_type
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -83,13 +84,11 @@ fun SearchScreen(
     }
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = spacing.xxl)) {
         item(key = "query") {
-            OutlinedTextField(
+            SearchField(
                 value = state.input.query,
                 onValueChange = { onEvent(SearchUiEvent.QueryChanged(it)) },
-                placeholder = { Text(stringResource(Res.string.search_hint)) },
-                leadingIcon = { Icon(painterResource(Res.drawable.ic_search), null) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.lg, vertical = spacing.sm),
+                placeholder = stringResource(Res.string.search_hint),
+                modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm),
             )
         }
         item(key = "filter-toggle") {
@@ -105,7 +104,7 @@ fun SearchScreen(
             }
         }
         if (state.filtersExpanded) item(key = "filters") { Filters(state, onEvent) }
-        item(key = "divider") { HorizontalDivider(Modifier.padding(vertical = spacing.xs)) }
+        item(key = "divider") { SectionBand(Modifier.padding(top = spacing.xs)) }
         when {
             state.isIdle -> item(key = "idle") { Message(stringResource(Res.string.search_idle)) }
             state.error != null -> item(key = "error") {
@@ -122,16 +121,13 @@ fun SearchScreen(
             state.results.isEmpty() -> item(key = "empty") { Message(stringResource(Res.string.search_empty)) }
             else -> {
                 item(key = "summary") {
-                    Text(
+                    SectionTitle(
                         stringResource(
                             Res.string.search_result_summary,
                             state.results.size,
                             MoneyFormatter.format(state.totals.income),
                             MoneyFormatter.format(state.totals.expense),
                         ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm),
                     )
                 }
                 items(state.results, key = { it.transaction.id }) { item ->
@@ -157,7 +153,14 @@ private fun Message(text: String, isError: Boolean = false) {
 private fun Filters(state: SearchUiState, onEvent: (SearchUiEvent) -> Unit) {
     val spacing = MoneybookTheme.spacing
     val input = state.input
-    Column(Modifier.fillMaxWidth().padding(horizontal = spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.lg)
+            .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.large)
+            .padding(start = spacing.lg, end = spacing.lg, bottom = spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
         FilterLabel(Res.string.search_period)
         Chips(SearchPeriod.entries, { it == input.period }, { stringResource(it.label) }) {
             onEvent(SearchUiEvent.PeriodSelected(it))
@@ -175,6 +178,7 @@ private fun Filters(state: SearchUiState, onEvent: (SearchUiEvent) -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
             OutlinedTextField(
                 value = input.minText,
+                shape = MaterialTheme.shapes.medium,
                 onValueChange = { onEvent(SearchUiEvent.MinAmountChanged(it)) },
                 label = { Text(stringResource(Res.string.search_min_amount)) },
                 singleLine = true,
@@ -183,6 +187,7 @@ private fun Filters(state: SearchUiState, onEvent: (SearchUiEvent) -> Unit) {
             )
             OutlinedTextField(
                 value = input.maxText,
+                shape = MaterialTheme.shapes.medium,
                 onValueChange = { onEvent(SearchUiEvent.MaxAmountChanged(it)) },
                 label = { Text(stringResource(Res.string.search_max_amount)) },
                 singleLine = true,
@@ -195,12 +200,7 @@ private fun Filters(state: SearchUiState, onEvent: (SearchUiEvent) -> Unit) {
 
 @Composable
 private fun FilterLabel(text: StringResource) {
-    Text(
-        stringResource(text),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = MoneybookTheme.spacing.sm),
-    )
+    FormSectionLabel(stringResource(text), Modifier.padding(top = MoneybookTheme.spacing.md))
 }
 
 @Composable

@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,10 +28,12 @@ import androidx.compose.ui.unit.dp
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.action_ok
+import moneybook.shared.generated.resources.ic_chevron_right
 import moneybook.shared.generated.resources.settings_licenses
 import moneybook.shared.generated.resources.settings_licenses_help
 import moneybook.shared.generated.resources.settings_section_about
 import moneybook.shared.generated.resources.settings_version
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** 앱 정보: 버전, 오픈소스 라이선스. */
@@ -38,35 +41,40 @@ import org.jetbrains.compose.resources.stringResource
 internal fun AboutSection() {
     val spacing = MoneybookTheme.spacing
     var showLicenses by rememberSaveable { mutableStateOf(false) }
-    Text(
-        text = stringResource(Res.string.settings_section_about),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm),
-    )
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = spacing.lg, vertical = spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(stringResource(Res.string.settings_version), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-        Text(
-            AppInfo.VERSION_NAME,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clickable { showLicenses = true }
-            .padding(horizontal = spacing.lg, vertical = spacing.sm),
-    ) {
-        Text(stringResource(Res.string.settings_licenses), style = MaterialTheme.typography.titleMedium)
-        Text(
-            stringResource(Res.string.settings_licenses_help),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    SettingsSectionHeader(stringResource(Res.string.settings_section_about))
+    SettingsCard {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = spacing.lg, vertical = spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SettingsItemTitle(stringResource(Res.string.settings_version), Modifier.weight(1f))
+            Text(
+                AppInfo.VERSION_NAME,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable { showLicenses = true }
+                .padding(horizontal = spacing.lg, vertical = spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                SettingsItemTitle(stringResource(Res.string.settings_licenses))
+                Text(
+                    stringResource(Res.string.settings_licenses_help),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                painter = painterResource(Res.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
     if (showLicenses) LicensesDialog(onDismiss = { showLicenses = false })
 }
