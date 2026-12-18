@@ -1,28 +1,33 @@
 package io.github.chsssssss.moneybook.feature.savings.presentation.detail
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
+import io.github.chsssssss.moneybook.core.designsystem.component.DetailHeader
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
+import io.github.chsssssss.moneybook.core.designsystem.component.PrimaryActionButton
+import io.github.chsssssss.moneybook.core.designsystem.component.SecondaryActionButton
 import io.github.chsssssss.moneybook.core.designsystem.component.fullDateLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.AmountTextStyles
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
@@ -34,6 +39,7 @@ import io.github.chsssssss.moneybook.feature.savings.presentation.component.Esti
 import io.github.chsssssss.moneybook.feature.savings.presentation.component.LabeledAmount
 import io.github.chsssssss.moneybook.feature.savings.presentation.component.LabeledText
 import io.github.chsssssss.moneybook.feature.savings.presentation.component.Notice
+import io.github.chsssssss.moneybook.feature.savings.presentation.component.SectionLabel
 import io.github.chsssssss.moneybook.feature.savings.presentation.component.closedLabel
 import io.github.chsssssss.moneybook.feature.savings.presentation.component.label
 import moneybook.shared.generated.resources.Res
@@ -91,67 +97,94 @@ private fun DetailContent(summary: SavingsSummary, onMature: () -> Unit, onTermi
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = spacing.lg, vertical = spacing.sm),
+            .padding(bottom = spacing.xl),
         verticalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
-        product.status.closedLabel?.let { Notice("${stringResource(it)} · ${stringResource(Res.string.savings_closed_notice)}") }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                Text(summary.accountName, style = MaterialTheme.typography.titleMedium)
+        product.status.closedLabel?.let {
+            Box(Modifier.padding(start = spacing.lg, end = spacing.lg, top = spacing.md)) {
+                Notice("${stringResource(it)} · ${stringResource(Res.string.savings_closed_notice)}")
+            }
+        }
+        DetailHeader(
+            title = summary.accountName,
+            label = listOfNotNull(stringResource(terms.type.label), product.institution.ifBlank { null }).joinToString(" · "),
+        ) {
+            Text(
+                stringResource(Res.string.savings_detail_balance),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            AmountText(summary.balance, AmountKind.SAVING, style = AmountTextStyles.large)
+            if (summary.progress.totalCount > 0) {
+                LinearProgressIndicator(
+                    progress = { summary.progress.paidCount.toFloat() / summary.progress.totalCount },
+                    modifier = Modifier.fillMaxWidth().padding(top = spacing.xs).height(PROGRESS_HEIGHT)
+                        .clip(MaterialTheme.shapes.extraSmall),
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    strokeCap = StrokeCap.Round,
+                )
                 Text(
-                    listOfNotNull(stringResource(terms.type.label), product.institution.ifBlank { null }).joinToString(" · "),
+                    stringResource(Res.string.savings_detail_progress_value, summary.progress.paidCount, summary.progress.totalCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(stringResource(Res.string.savings_detail_balance), style = MaterialTheme.typography.labelLarge)
-                AmountText(summary.balance, AmountKind.SAVING, style = AmountTextStyles.large)
             }
         }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                Text(stringResource(Res.string.savings_detail_terms), style = MaterialTheme.typography.labelLarge)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.lg)
+                .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.large)
+                .padding(spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            SectionLabel(stringResource(Res.string.savings_detail_terms))
+            LabeledText(
+                stringResource(Res.string.savings_start_date) + " ~ " + stringResource(Res.string.savings_maturity_date),
+                stringResource(Res.string.savings_detail_period, fullDateLabel(terms.startDate), fullDateLabel(terms.maturityDate)),
+            )
+            LabeledText(
+                stringResource(Res.string.savings_interest_method),
+                stringResource(
+                    Res.string.savings_detail_rate,
+                    RateInput.format(terms.annualRateBp) + "%",
+                    stringResource(terms.interestMethod.label),
+                    stringResource(terms.taxType.label),
+                ),
+            )
+            if (terms.initialAmount > 0) LabeledAmount(stringResource(Res.string.savings_initial_amount), terms.initialAmount)
+            if (terms.monthlyAmount > 0) {
                 LabeledText(
-                    stringResource(Res.string.savings_start_date) + " ~ " + stringResource(Res.string.savings_maturity_date),
-                    stringResource(Res.string.savings_detail_period, fullDateLabel(terms.startDate), fullDateLabel(terms.maturityDate)),
+                    stringResource(Res.string.savings_monthly_amount),
+                    stringResource(Res.string.savings_detail_monthly, terms.paymentDay) + " " +
+                        MoneyFormatter.format(terms.monthlyAmount),
                 )
+            }
+            LabeledText(
+                stringResource(Res.string.savings_detail_progress),
+                stringResource(Res.string.savings_detail_progress_value, summary.progress.paidCount, summary.progress.totalCount),
+            )
+            LabeledAmount(stringResource(Res.string.savings_detail_planned), summary.progress.plannedPrincipal)
+            if (product.status == SavingsStatus.ACTIVE) {
                 LabeledText(
-                    stringResource(Res.string.savings_interest_method),
-                    stringResource(
-                        Res.string.savings_detail_rate,
-                        RateInput.format(terms.annualRateBp) + "%",
-                        stringResource(terms.interestMethod.label),
-                        stringResource(terms.taxType.label),
-                    ),
+                    stringResource(Res.string.savings_detail_next),
+                    summary.progress.nextPaymentDate?.let { fullDateLabel(it) } ?: stringResource(Res.string.savings_detail_none),
                 )
-                if (terms.initialAmount > 0) LabeledAmount(stringResource(Res.string.savings_initial_amount), terms.initialAmount)
-                if (terms.monthlyAmount > 0) {
-                    LabeledText(
-                        stringResource(Res.string.savings_monthly_amount),
-                        stringResource(Res.string.savings_detail_monthly, terms.paymentDay) + " " +
-                            MoneyFormatter.format(terms.monthlyAmount),
-                    )
-                }
-                LabeledText(
-                    stringResource(Res.string.savings_detail_progress),
-                    stringResource(Res.string.savings_detail_progress_value, summary.progress.paidCount, summary.progress.totalCount),
-                )
-                LabeledAmount(stringResource(Res.string.savings_detail_planned), summary.progress.plannedPrincipal)
-                if (product.status == SavingsStatus.ACTIVE) {
-                    LabeledText(
-                        stringResource(Res.string.savings_detail_next),
-                        summary.progress.nextPaymentDate?.let { fullDateLabel(it) } ?: stringResource(Res.string.savings_detail_none),
-                    )
-                }
             }
         }
-        EstimateCard(summary.estimate)
+        EstimateCard(summary.estimate, Modifier.padding(horizontal = spacing.lg))
         if (product.status == SavingsStatus.ACTIVE) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                Button(onClick = onMature, modifier = Modifier.weight(1f)) { Text(stringResource(Res.string.savings_mature)) }
-                OutlinedButton(onClick = onTerminate, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(Res.string.savings_terminate))
-                }
+            Column(Modifier.padding(horizontal = spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                PrimaryActionButton(text = stringResource(Res.string.savings_mature), onClick = onMature)
+                SecondaryActionButton(
+                    text = stringResource(Res.string.savings_terminate),
+                    onClick = onTerminate,
+                    modifier = Modifier.fillMaxWidth(),
+                    destructive = true,
+                )
             }
         }
     }
 }
+
+private val PROGRESS_HEIGHT = 8.dp
