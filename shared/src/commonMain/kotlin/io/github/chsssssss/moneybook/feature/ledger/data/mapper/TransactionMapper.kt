@@ -55,6 +55,7 @@ fun Transaction.toEntity(): LedgerTransactionEntity {
         updatedAt = updatedAt,
         performanceOverride = PerformanceColumn.DEFAULT_OVERRIDE,
         exclusionTags = PerformanceColumn.NO_TAGS,
+        excludedFromStats = excludedFromStats,
     )
     return when (this) {
         is Transaction.Income -> base.copy(accountId = accountId, categoryId = categoryId)
@@ -87,11 +88,11 @@ fun LedgerTransactionEntity.toDomain(): Transaction {
     return when (transactionType) {
         TransactionType.INCOME -> Transaction.Income(
             id, amount, date, require(accountId, "account_id"), require(categoryId, "category_id"),
-            description, memo, createdAt, updatedAt,
+            description, memo, createdAt, updatedAt, excludedFromStats,
         )
         TransactionType.EXPENSE -> Transaction.Expense(
             id, amount, date, payment(), require(categoryId, "category_id"),
-            description, memo, createdAt, updatedAt,
+            description, memo, createdAt, updatedAt, excludedFromStats,
         )
         TransactionType.TRANSFER -> Transaction.Transfer(
             id, amount, date, require(accountId, "account_id"), require(destinationAccountId, "destination_account_id"),
@@ -99,7 +100,7 @@ fun LedgerTransactionEntity.toDomain(): Transaction {
         )
         TransactionType.REFUND -> Transaction.Refund(
             id, amount, date, require(originalTransactionId, "original_transaction_id"), payment(),
-            require(categoryId, "category_id"), description, memo, createdAt, updatedAt,
+            require(categoryId, "category_id"), description, memo, createdAt, updatedAt, excludedFromStats,
         )
         TransactionType.CARD_PAYMENT -> Transaction.CardPayment(
             id, amount, date, require(accountId, "account_id"), require(cardId, "card_id"),

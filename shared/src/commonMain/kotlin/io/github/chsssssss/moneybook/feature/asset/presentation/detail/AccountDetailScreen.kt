@@ -64,6 +64,7 @@ import moneybook.shared.generated.resources.action_cancel
 import moneybook.shared.generated.resources.action_ok
 import moneybook.shared.generated.resources.ledger_balance_adjustment
 import moneybook.shared.generated.resources.ledger_card_payment
+import moneybook.shared.generated.resources.ledger_excluded_tag
 import moneybook.shared.generated.resources.ledger_refund_title
 import moneybook.shared.generated.resources.ledger_transfer_title
 import moneybook.shared.generated.resources.ledger_unknown
@@ -198,7 +199,11 @@ private fun EntryRow(entry: AccountEntry, state: AccountDetailUiState, onClick: 
     }
     DetailListRow(
         title = title,
-        subtitle = listOfNotNull(monthDayLabel(transaction.date), transaction.description.takeIf { it.isNotBlank() })
+        subtitle = listOfNotNull(
+            monthDayLabel(transaction.date),
+            stringResource(Res.string.ledger_excluded_tag).takeIf { transaction.excludedFromStats },
+            transaction.description.takeIf { it.isNotBlank() },
+        )
             .joinToString(" · "),
         onClick = onClick,
     ) {

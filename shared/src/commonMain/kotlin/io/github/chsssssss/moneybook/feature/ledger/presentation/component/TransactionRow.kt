@@ -27,6 +27,7 @@ import io.github.chsssssss.moneybook.feature.ledger.presentation.LedgerItem
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.ledger_balance_adjustment
 import moneybook.shared.generated.resources.ledger_card_payment
+import moneybook.shared.generated.resources.ledger_excluded_tag
 import moneybook.shared.generated.resources.ledger_refund_title
 import moneybook.shared.generated.resources.ledger_transfer_title
 import moneybook.shared.generated.resources.ledger_unknown
@@ -46,7 +47,9 @@ fun TransactionRow(item: LedgerItem, onClick: () -> Unit, modifier: Modifier = M
         is Transaction.BalanceAdjustment -> stringResource(Res.string.ledger_balance_adjustment)
         is Transaction.Expense, is Transaction.Income -> item.categoryName ?: unknown
     }
+    val excludedTag = stringResource(Res.string.ledger_excluded_tag)
     val subtitle = listOfNotNull(
+        excludedTag.takeIf { transaction.excludedFromStats },
         transaction.description.takeIf { it.isNotBlank() },
         item.accountName.takeIf { transaction !is Transaction.Transfer },
     ).joinToString(" · ")
@@ -73,7 +76,7 @@ fun TransactionRow(item: LedgerItem, onClick: () -> Unit, modifier: Modifier = M
             }
         }
         // 표시용 부호: 지출은 −, 수입·환불은 그대로. 금액 자체는 항상 양수로 저장된다.
-        val (amount, kind) = when (transaction) {
+        val (amount, rawKind) = when (transaction) {
             is Transaction.Income -> transaction.amount to AmountKind.INCOME
             is Transaction.Expense -> -transaction.amount to AmountKind.EXPENSE
             is Transaction.Refund -> transaction.amount to AmountKind.NEUTRAL
@@ -82,7 +85,9 @@ fun TransactionRow(item: LedgerItem, onClick: () -> Unit, modifier: Modifier = M
                     AmountKind.NEUTRAL
             is Transaction.Transfer, is Transaction.CardPayment -> transaction.amount to AmountKind.NEUTRAL
         }
-        val signStyle = if (kind == AmountKind.INCOME) MoneyFormatter.SignStyle.ALWAYS else MoneyFormatter.SignStyle.NEGATIVE_ONLY
+        // 통계에서 뺀 거래는 수입·지출 색 대신 중립 색으로 보여 준다.
+        val kind = if (transaction.excludedFromStats) AmountKind.NEUTRAL else rawKind
+        val signStyle = if (rawKind == AmountKind.INCOME) MoneyFormatter.SignStyle.ALWAYS else MoneyFormatter.SignStyle.NEGATIVE_ONLY
         AmountText(amount, kind, signStyle = signStyle)
     }
 }

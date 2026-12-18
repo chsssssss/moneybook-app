@@ -95,6 +95,9 @@
     <string name="tx_recent">최근</string>
     <string name="tx_description">내용</string>
     <string name="tx_memo">메모</string>
+    <string name="tx_exclude_from_stats">수입·지출에서 제외</string>
+    <string name="tx_exclude_from_stats_help">계좌 잔액에는 반영되고, 달력 합계와 통계에서는 빠져요</string>
+    <string name="ledger_excluded_tag">통계 제외</string>
     <string name="tx_no_accounts">아직 계좌가 없어요. 계좌를 먼저 추가해 주세요</string>
     <string name="tx_payment_cards">카드</string>
     <string name="tx_card_chip">%1$s · %2$s</string>

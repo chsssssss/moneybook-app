@@ -34,6 +34,7 @@ data class LedgerTotals(
          * - 저축·저축 인출은 이체의 양쪽 계좌 유형([Account.type].isSavings)으로 나눈다. 저축성 ↔ 저축성, 일반 ↔ 일반은 세지 않는다.
          * - [accounts]에 없는 계좌는 저축성이 아닌 것으로 본다.
          * - 카드 대금 상환·잔액 보정은 세지 않는다.
+         * - '수입·지출에서 제외'([Transaction.excludedFromStats]) 거래는 세지 않는다(잔액에는 반영, ACCOUNTING_RULES 6.4).
          */
         fun of(transactions: Iterable<Transaction>, accounts: Map<String, Account>): LedgerTotals {
             var income = 0L
@@ -42,6 +43,7 @@ data class LedgerTotals(
             var withdrawal = 0L
             fun isSavings(id: String) = accounts[id]?.type?.isSavings == true
             for (transaction in transactions) {
+                if (transaction.excludedFromStats) continue
                 when (transaction) {
                     is Transaction.Income -> income += transaction.amount
                     is Transaction.Expense -> expense += transaction.amount

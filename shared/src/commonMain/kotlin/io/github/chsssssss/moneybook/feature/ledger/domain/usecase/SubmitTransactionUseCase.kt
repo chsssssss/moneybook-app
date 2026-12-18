@@ -28,7 +28,7 @@ sealed interface SubmitTransactionResult {
  * 입력 화면의 [TransactionForm]을 [Transaction]으로 만들어 [SaveTransactionUseCase]로 저장한다.
  *
  * - [existingId]가 null이면 새 ID와 createdAt = updatedAt = 지금. 있으면 createdAt은 유지하고 updatedAt만 갱신한다.
- * - 환불은 원거래(지출)의 결제수단·카테고리를 복사한다(ACCOUNTING_RULES 3.2). 원거래가 지출이 아니면 검증기가 거절한다.
+ * - 환불은 원거래(지출)의 결제수단·카테고리·'수입·지출에서 제외' 표시를 복사한다(ACCOUNTING_RULES 3.2, 6.4). 원거래가 지출이 아니면 검증기가 거절한다.
  * - 지출의 카드 결제: 신용카드는 카드만, 체크카드는 카드의 지금 연결 계좌를 거래에 복사한다(C6).
  *   같은 체크카드로 결제한 기존 지출을 고칠 때는 저장돼 있던 계좌를 그대로 둔다(나중에 연결 계좌를 바꿔도 과거 잔액 불변).
  *   카드 지출이면 실적 태그도 함께 저장한다.
@@ -88,10 +88,11 @@ class SubmitTransactionUseCase(
                 memo = memo,
                 createdAt = createdAt,
                 updatedAt = updatedAt,
+                excludedFromStats = form.excludedFromStats,
             )
             is TransactionForm.Income -> Transaction.Income(
                 id, form.amount, form.date, checkNotNull(form.accountId), checkNotNull(form.categoryId),
-                description, memo, createdAt, updatedAt,
+                description, memo, createdAt, updatedAt, form.excludedFromStats,
             )
             is TransactionForm.Transfer -> Transaction.Transfer(
                 id, form.amount, form.date, checkNotNull(form.fromAccountId), checkNotNull(form.toAccountId),
@@ -101,7 +102,7 @@ class SubmitTransactionUseCase(
                 val expense = checkNotNull(original)
                 Transaction.Refund(
                     id, form.amount, form.date, expense.id, expense.payment, expense.categoryId,
-                    description, memo, createdAt, updatedAt,
+                    description, memo, createdAt, updatedAt, expense.excludedFromStats,
                 )
             }
         }

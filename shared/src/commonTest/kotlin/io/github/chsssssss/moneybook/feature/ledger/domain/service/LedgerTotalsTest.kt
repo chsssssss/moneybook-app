@@ -34,6 +34,22 @@ class LedgerTotalsTest {
     }
 
     @Test
+    fun excludedIncomeAndExpenseAreNotCounted() {
+        val shared = expense(PaymentMethod.Account("bank"), 30_000).copy(excludedFromStats = true)
+        val totals = LedgerTotals.of(
+            listOf(
+                income("bank", 100_000),
+                income("bank", 50_000).copy(excludedFromStats = true),
+                expense(PaymentMethod.Account("bank"), 8_000),
+                shared,
+                refund(shared, 10_000).copy(excludedFromStats = true),
+            ),
+            accounts,
+        )
+        assertEquals(LedgerTotals(income = 100_000, expense = 8_000), totals)
+    }
+
+    @Test
     fun savingCountsOnlyNonSavingsToSavingsTransfers() {
         val totals = LedgerTotals.of(
             listOf(

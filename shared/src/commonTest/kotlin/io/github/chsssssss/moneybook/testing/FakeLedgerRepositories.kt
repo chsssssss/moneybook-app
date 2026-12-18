@@ -60,6 +60,11 @@ class FakeTransactionRepository(initial: List<Transaction> = emptyList()) : Tran
             .sumOf { it.amount }
     override suspend fun insert(transaction: Transaction) { state.value += transaction.id to transaction }
     override suspend fun update(transaction: Transaction) { state.value += transaction.id to transaction }
+    override suspend fun setRefundsExcluded(originalId: String, excluded: Boolean) {
+        state.value = state.value.mapValues { (_, t) ->
+            if (t is Transaction.Refund && t.originalTransactionId == originalId) t.copy(excludedFromStats = excluded) else t
+        }
+    }
     override suspend fun delete(id: String) {
         state.value -= id
         tags.value -= id

@@ -41,6 +41,10 @@ interface LedgerTransactionDao {
     @Query("DELETE FROM ledger_transaction WHERE id = :id")
     suspend fun deleteById(id: String)
 
+    /** [originalId]의 환불들에 원거래의 '수입·지출에서 제외' 표시를 맞춘다. */
+    @Query("UPDATE ledger_transaction SET excluded_from_stats = :excluded WHERE type = 'REFUND' AND original_transaction_id = :originalId")
+    suspend fun setRefundsExcluded(originalId: String, excluded: Boolean)
+
     @Query("UPDATE ledger_transaction SET performance_override = :override, exclusion_tags = :tags WHERE id = :id")
     suspend fun updatePerformanceTag(id: String, override: String, tags: String)
 

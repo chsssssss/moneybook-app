@@ -33,5 +33,8 @@ interface TransactionRepository {
     /** 태그가 있는 거래만(ID → 태그). */
     fun observePerformanceTags(): Flow<Map<String, PerformanceTag>>
 
+    /** [originalId]에 연결된 환불의 '수입·지출에서 제외' 표시를 [excluded]로 맞춘다. */
+    suspend fun setRefundsExcluded(originalId: String, excluded: Boolean)
+
     suspend fun delete(id: String)
 }

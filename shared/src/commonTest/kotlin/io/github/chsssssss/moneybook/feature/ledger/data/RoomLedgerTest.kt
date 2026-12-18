@@ -5,6 +5,7 @@ import io.github.chsssssss.moneybook.core.database.RoomTransactionRunner
 import io.github.chsssssss.moneybook.core.model.AccountType
 import io.github.chsssssss.moneybook.core.model.CategoryType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
+import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.feature.asset.data.repository.RoomAccountRepository
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.ObserveAssetSummaryUseCase
 import io.github.chsssssss.moneybook.feature.ledger.data.repository.RoomCategoryRepository
@@ -27,6 +28,8 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -82,6 +85,23 @@ class RoomLedgerTest {
         save(refund(original, 15_000, id = "r2"))
         assertEquals(25_000, transactions.refundTotal("e1"))
         assertEquals(10_000, transactions.refundTotal("e1", excludeRefundId = "r2"))
+    }
+
+    @Test
+    fun excludedFlagIsStoredAndFollowedByRefundsButBalanceUnchanged() = runTest {
+        val original = expense(PaymentMethod.Account("bank"), 50_000, id = "e1").copy(excludedFromStats = true)
+        save(original)
+        save(refund(original, 10_000, id = "r1").copy(excludedFromStats = true))
+        assertTrue((transactions.findById("e1") as Transaction.Expense).excludedFromStats)
+
+        save(original.copy(excludedFromStats = false))
+        assertFalse((transactions.findById("e1") as Transaction.Expense).excludedFromStats)
+        assertFalse((transactions.findById("r1") as Transaction.Refund).excludedFromStats)
+
+        // 잔액은 제외 표시와 상관없이 원본 거래로 계산한다
+        save(original.copy(excludedFromStats = true))
+        val summary = ObserveAssetSummaryUseCase(accounts, transactions, FixedClock(T0), TimeZone.UTC)().first()
+        assertEquals(960_000, summary.accountBalances["bank"])
     }
 
     @Test
