@@ -17,6 +17,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -52,6 +53,7 @@ import moneybook.shared.generated.resources.account_entries_empty
 import moneybook.shared.generated.resources.account_error_not_found
 import moneybook.shared.generated.resources.account_inactive_notice
 import moneybook.shared.generated.resources.account_negative_balance
+import moneybook.shared.generated.resources.account_open_savings_detail
 import moneybook.shared.generated.resources.account_transfer
 import moneybook.shared.generated.resources.action_cancel
 import moneybook.shared.generated.resources.action_ok
@@ -71,11 +73,12 @@ fun AccountDetailScreen(
     onEdit: () -> Unit,
     onTransfer: () -> Unit,
     onTransactionClick: (transactionId: String) -> Unit,
+    onOpenSavings: (productId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AccountDetailViewModel = koinViewModel { parametersOf(AccountDetailArgs(accountId)) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    AccountDetailContent(state, viewModel::onEvent, onEdit, onTransfer, onTransactionClick, modifier)
+    AccountDetailContent(state, viewModel::onEvent, onEdit, onTransfer, onTransactionClick, onOpenSavings, modifier)
 }
 
 data class AccountDetailArgs(val accountId: String)
@@ -87,6 +90,7 @@ private fun AccountDetailContent(
     onEdit: () -> Unit,
     onTransfer: () -> Unit,
     onTransactionClick: (String) -> Unit,
+    onOpenSavings: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = MoneybookTheme.spacing
@@ -123,6 +127,14 @@ private fun AccountDetailContent(
                                 )
                             }
                         }
+                    }
+                }
+                state.savingsProductId?.let { productId ->
+                    item(key = "savings") {
+                        FilledTonalButton(
+                            onClick = { onOpenSavings(productId) },
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.lg).padding(bottom = spacing.sm),
+                        ) { Text(stringResource(Res.string.account_open_savings_detail)) }
                     }
                 }
                 item(key = "actions") {

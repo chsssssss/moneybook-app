@@ -1,0 +1,126 @@
+package io.github.chsssssss.moneybook.feature.settings.presentation
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
+import moneybook.shared.generated.resources.Res
+import moneybook.shared.generated.resources.action_ok
+import moneybook.shared.generated.resources.settings_licenses
+import moneybook.shared.generated.resources.settings_licenses_help
+import moneybook.shared.generated.resources.settings_section_about
+import moneybook.shared.generated.resources.settings_version
+import org.jetbrains.compose.resources.stringResource
+
+/** 앱 정보: 버전, 오픈소스 라이선스. */
+@Composable
+internal fun AboutSection() {
+    val spacing = MoneybookTheme.spacing
+    var showLicenses by rememberSaveable { mutableStateOf(false) }
+    Text(
+        text = stringResource(Res.string.settings_section_about),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm),
+    )
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = spacing.lg, vertical = spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(Res.string.settings_version), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Text(
+            AppInfo.VERSION_NAME,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable { showLicenses = true }
+            .padding(horizontal = spacing.lg, vertical = spacing.sm),
+    ) {
+        Text(stringResource(Res.string.settings_licenses), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(Res.string.settings_licenses_help),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    if (showLicenses) LicensesDialog(onDismiss = { showLicenses = false })
+}
+
+@Composable
+private fun LicensesDialog(onDismiss: () -> Unit) {
+    val spacing = MoneybookTheme.spacing
+    // 글꼴 라이선스(OFL)는 원문을 함께 배포해야 하므로 앱에 넣은 파일을 그대로 보여 준다.
+    val fontLicense by produceState("") { value = Res.readBytes(PRETENDARD_LICENSE_PATH).decodeToString() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.settings_licenses)) },
+        text = {
+            Column(
+                Modifier.heightIn(max = DIALOG_MAX_HEIGHT).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(spacing.sm),
+            ) {
+                OPEN_SOURCE_LIBRARIES.forEach { library ->
+                    Column {
+                        Text(library.name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                        Text(
+                            library.license,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                HorizontalDivider()
+                Text(fontLicense, style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_ok)) } },
+    )
+}
+
+/** 앱 버전 표시값. androidApp versionName·iOS MARKETING_VERSION과 같게 올린다. */
+internal object AppInfo {
+    const val VERSION_NAME = "1.0"
+}
+
+private data class OpenSourceLibrary(val name: String, val license: String)
+
+private const val APACHE_2 = "Apache License 2.0"
+
+/** 앱에 들어가는 오픈소스. 라이브러리를 추가·제거하면 같이 고친다. */
+private val OPEN_SOURCE_LIBRARIES = listOf(
+    OpenSourceLibrary("Pretendard", "SIL Open Font License 1.1"),
+    OpenSourceLibrary("Kotlin, kotlinx.coroutines, kotlinx.datetime, kotlinx.serialization", APACHE_2),
+    OpenSourceLibrary("Compose Multiplatform", APACHE_2),
+    OpenSourceLibrary("AndroidX (Room, SQLite, Lifecycle, Navigation 3, Activity)", APACHE_2),
+    OpenSourceLibrary("Koin", APACHE_2),
+    OpenSourceLibrary("Ktor", APACHE_2),
+    OpenSourceLibrary("OkHttp", APACHE_2),
+)
+
+private const val PRETENDARD_LICENSE_PATH = "files/licenses/pretendard_ofl.txt"
+private val DIALOG_MAX_HEIGHT = 480.dp

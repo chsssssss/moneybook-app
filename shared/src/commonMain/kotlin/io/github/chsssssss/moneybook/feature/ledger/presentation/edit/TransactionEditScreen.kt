@@ -69,6 +69,7 @@ import moneybook.shared.generated.resources.action_copy
 import moneybook.shared.generated.resources.action_delete
 import moneybook.shared.generated.resources.action_ok
 import moneybook.shared.generated.resources.action_save
+import moneybook.shared.generated.resources.asset_add_account
 import moneybook.shared.generated.resources.entry_type_expense
 import moneybook.shared.generated.resources.entry_type_income
 import moneybook.shared.generated.resources.entry_type_refund
@@ -136,6 +137,7 @@ fun TransactionEditScreen(
     onDone: () -> Unit,
     onCopy: (transactionId: String) -> Unit,
     onRefund: (transactionId: String) -> Unit,
+    onAddAccount: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: TransactionEditViewModel = koinViewModel { parametersOf(args) },
 ) {
@@ -146,6 +148,7 @@ fun TransactionEditScreen(
         onEvent = viewModel::onEvent,
         onCopy = { args.transactionId?.let(onCopy) },
         onRefund = { args.transactionId?.let(onRefund) },
+        onAddAccount = onAddAccount,
         modifier = modifier,
     )
 }
@@ -157,6 +160,7 @@ private fun TransactionEditContent(
     onEvent: (TransactionEditUiEvent) -> Unit,
     onCopy: () -> Unit,
     onRefund: () -> Unit,
+    onAddAccount: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = MoneybookTheme.spacing
@@ -212,6 +216,7 @@ private fun TransactionEditContent(
                     enabled = !state.isReadOnly,
                     error = (TransactionFormField.ACCOUNT in state.missing).thenRes(Res.string.tx_missing_account),
                     onSelect = { onEvent(TransactionEditUiEvent.AccountSelected(it)) },
+                    onAddAccount = onAddAccount,
                 )
                 if (state.type == EntryType.EXPENSE && state.cards.isNotEmpty()) {
                     CardChooser(state, onEvent)
@@ -226,6 +231,7 @@ private fun TransactionEditContent(
                     enabled = true,
                     error = (TransactionFormField.TO_ACCOUNT in state.missing).thenRes(Res.string.tx_missing_to_account),
                     onSelect = { onEvent(TransactionEditUiEvent.ToAccountSelected(it)) },
+                    onAddAccount = onAddAccount,
                 )
             }
             if (state.type == EntryType.EXPENSE || state.type == EntryType.INCOME) {
@@ -437,11 +443,14 @@ private fun AccountChooser(
     enabled: Boolean,
     error: StringResource?,
     onSelect: (String) -> Unit,
+    onAddAccount: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.xs)) {
         SectionLabel(label)
         if (state.accounts.isEmpty()) {
+            // 첫 사용: 계좌가 없으면 저장할 수 없으니 여기서 바로 추가하게 한다(추가 후 돌아오면 자동 선택).
             Hint(stringResource(Res.string.tx_no_accounts))
+            OutlinedButton(onClick = onAddAccount, enabled = enabled) { Text(stringResource(Res.string.asset_add_account)) }
         } else {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.sm)) {
                 state.accounts.forEach { account ->
