@@ -1,6 +1,5 @@
 package io.github.chsssssss.moneybook.feature.asset.presentation.detail
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,12 +13,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,9 +27,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chsssssss.moneybook.core.designsystem.component.ActionButton
+import io.github.chsssssss.moneybook.core.designsystem.component.ActionButtonRow
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
+import io.github.chsssssss.moneybook.core.designsystem.component.DetailHeader
+import io.github.chsssssss.moneybook.core.designsystem.component.DetailListRow
+import io.github.chsssssss.moneybook.core.designsystem.component.EmptyListText
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
+import io.github.chsssssss.moneybook.core.designsystem.component.SectionBand
+import io.github.chsssssss.moneybook.core.designsystem.component.SectionTitle
 import io.github.chsssssss.moneybook.core.designsystem.component.monthDayLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.AmountTextStyles
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
@@ -49,6 +53,7 @@ import moneybook.shared.generated.resources.account_adjust_help
 import moneybook.shared.generated.resources.account_adjust_no_change
 import moneybook.shared.generated.resources.account_balance_as_of
 import moneybook.shared.generated.resources.account_edit
+import moneybook.shared.generated.resources.account_entries
 import moneybook.shared.generated.resources.account_entries_empty
 import moneybook.shared.generated.resources.account_error_not_found
 import moneybook.shared.generated.resources.account_inactive_notice
@@ -105,62 +110,53 @@ private fun AccountDetailContent(
             )
             else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = spacing.xl)) {
                 item(key = "summary") {
-                    Card(Modifier.fillMaxWidth().padding(spacing.lg)) {
-                        Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                    DetailHeader(title = detail.account.name, label = stringResource(detail.account.type.label)) {
+                        AmountText(
+                            detail.balance,
+                            if (detail.balance < 0) AmountKind.EXPENSE else AmountKind.NEUTRAL,
+                            style = AmountTextStyles.large,
+                        )
+                        Text(
+                            stringResource(Res.string.account_balance_as_of, monthDayLabel(detail.asOf)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (!detail.account.isActive) {
                             Text(
-                                stringResource(detail.account.type.label),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(detail.account.name, style = MaterialTheme.typography.titleMedium)
-                            AmountText(detail.balance, AmountKind.NEUTRAL, style = AmountTextStyles.large)
-                            Text(
-                                stringResource(Res.string.account_balance_as_of, monthDayLabel(detail.asOf)),
+                                stringResource(Res.string.account_inactive_notice),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            if (!detail.account.isActive) {
-                                Text(
-                                    stringResource(Res.string.account_inactive_notice),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
                         }
+                    }
+                }
+                item(key = "actions") {
+                    ActionButtonRow {
+                        // 비활성 계좌는 새 거래에 쓸 수 없으므로 이체·보정을 숨긴다.
+                        if (detail.account.isActive) {
+                            ActionButton(stringResource(Res.string.account_transfer), onTransfer)
+                            ActionButton(stringResource(Res.string.account_adjust), { onEvent(AccountDetailUiEvent.AdjustClicked) })
+                        }
+                        ActionButton(stringResource(Res.string.account_edit), onEdit)
                     }
                 }
                 state.savingsProductId?.let { productId ->
                     item(key = "savings") {
                         FilledTonalButton(
                             onClick = { onOpenSavings(productId) },
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.lg).padding(bottom = spacing.sm),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.lg, vertical = spacing.xs),
+                            shape = MaterialTheme.shapes.medium,
                         ) { Text(stringResource(Res.string.account_open_savings_detail)) }
                     }
                 }
-                item(key = "actions") {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = spacing.lg),
-                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                    ) {
-                        // 비활성 계좌는 새 거래에 쓸 수 없으므로 이체·보정을 숨긴다.
-                        if (detail.account.isActive) {
-                            OutlinedButton(onClick = onTransfer) { Text(stringResource(Res.string.account_transfer)) }
-                            OutlinedButton(onClick = { onEvent(AccountDetailUiEvent.AdjustClicked) }) {
-                                Text(stringResource(Res.string.account_adjust))
-                            }
-                        }
-                        OutlinedButton(onClick = onEdit) { Text(stringResource(Res.string.account_edit)) }
+                item(key = "entries-header") {
+                    Column {
+                        SectionBand(Modifier.padding(top = spacing.sm))
+                        SectionTitle(stringResource(Res.string.account_entries))
                     }
                 }
                 if (detail.entries.isEmpty()) {
-                    item(key = "empty") {
-                        Text(
-                            stringResource(Res.string.account_entries_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(spacing.lg),
-                        )
-                    }
+                    item(key = "empty") { EmptyListText(stringResource(Res.string.account_entries_empty)) }
                 } else {
                     items(detail.entries, key = { it.transaction.id }) { entry ->
                         EntryRow(entry, state, onClick = { onTransactionClick(entry.transaction.id) })
@@ -200,19 +196,12 @@ private fun EntryRow(entry: AccountEntry, state: AccountDetailUiState, onClick: 
         is Transaction.CardPayment -> stringResource(Res.string.ledger_card_payment)
         is Transaction.BalanceAdjustment -> stringResource(Res.string.ledger_balance_adjustment)
     }
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = spacing.lg, vertical = spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
+    DetailListRow(
+        title = title,
+        subtitle = listOfNotNull(monthDayLabel(transaction.date), transaction.description.takeIf { it.isNotBlank() })
+            .joinToString(" · "),
+        onClick = onClick,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                listOfNotNull(monthDayLabel(transaction.date), transaction.description.takeIf { it.isNotBlank() })
-                    .joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
         AmountText(
             entry.delta,
             if (entry.delta >= 0) AmountKind.INCOME else AmountKind.EXPENSE,
