@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.ledger.domain.usecase
 
+import io.github.chsssssss.moneybook.core.model.CategoryIcon
 import io.github.chsssssss.moneybook.core.model.CategoryType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.DefaultCategory
@@ -41,6 +42,8 @@ class DeleteAndSeedUseCaseTest {
         val food = all.single { it.id == DefaultCategory.EXPENSE_FOOD.id }
         assertEquals("name-EXPENSE_FOOD", food.name)
         assertEquals(0, food.sortOrder)
+        assertEquals(CategoryIcon.RESTAURANT, food.icon)
+        assertTrue(all.all { it.icon != null }) // 기본 카테고리는 모두 아이콘이 있다
         assertEquals(0, all.single { it.id == DefaultCategory.INCOME_SALARY.id }.sortOrder)
         assertEquals(DefaultCategory.entries.map { it.id }.toSet().size, DefaultCategory.entries.size)
     }

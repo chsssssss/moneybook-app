@@ -1,5 +1,11 @@
 package io.github.chsssssss.moneybook.feature.ledger.presentation.edit
 
+import io.github.chsssssss.moneybook.core.model.Category
+import io.github.chsssssss.moneybook.core.model.CategoryIcon
+import io.github.chsssssss.moneybook.feature.ledger.presentation.component.CategoryBadge
+import io.github.chsssssss.moneybook.feature.ledger.presentation.component.CategoryEditorDialog
+import moneybook.shared.generated.resources.tx_category_add
+import moneybook.shared.generated.resources.ic_add
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
@@ -663,15 +669,25 @@ private fun CategoryChooser(state: TransactionEditUiState, onEvent: (Transaction
         }
         // FlowRow의 fillMaxWidth(비율)는 줄에 남은 폭 기준이라 열 수가 줄어든다. 줄마다 Row + weight로 같은 폭을 준다.
         Column(verticalArrangement = Arrangement.spacedBy(spacing.md)) {
-            state.categories.chunked(CATEGORY_COLUMNS).forEach { row ->
+            // 마지막 칸(null)은 '+ 추가'.
+            val tiles: List<Category?> = state.categories + if (state.canAddCategory) listOf(null) else emptyList()
+            tiles.chunked(CATEGORY_COLUMNS).forEach { row ->
                 Row(Modifier.fillMaxWidth()) {
                     row.forEach { category ->
-                        CategoryTile(
-                            name = category.name,
-                            selected = category.id == state.categoryId,
-                            onClick = { onEvent(TransactionEditUiEvent.CategorySelected(category.id)) },
-                            modifier = Modifier.weight(1f),
-                        )
+                        if (category != null) {
+                            CategoryTile(
+                                name = category.name,
+                                icon = category.icon,
+                                selected = category.id == state.categoryId,
+                                onClick = { onEvent(TransactionEditUiEvent.CategorySelected(category.id)) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        } else {
+                            AddCategoryTile(
+                                onClick = { onEvent(TransactionEditUiEvent.AddCategoryClicked) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
                     repeat(CATEGORY_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
                 }
@@ -679,11 +695,55 @@ private fun CategoryChooser(state: TransactionEditUiState, onEvent: (Transaction
         }
         if (TransactionFormField.CATEGORY in state.missing) ErrorText(stringResource(Res.string.tx_missing_category))
     }
+    state.newCategory?.let { editor ->
+        CategoryEditorDialog(
+            isNew = true,
+            name = editor.name,
+            icon = editor.icon,
+            error = editor.error,
+            isSaving = editor.isSaving,
+            onNameChange = { onEvent(TransactionEditUiEvent.NewCategoryNameChanged(it)) },
+            onIconChange = { onEvent(TransactionEditUiEvent.NewCategoryIconChanged(it)) },
+            onSave = { onEvent(TransactionEditUiEvent.NewCategorySave) },
+            onDismiss = { onEvent(TransactionEditUiEvent.NewCategoryDismissed) },
+        )
+    }
 }
 
-/** 카테고리 한 칸: 첫 글자를 담은 둥근 네모 + 이름. 고르면 연한 포인트 색과 테두리. */
+/** 카테고리 목록 끝의 '+ 추가' 칸. 누르면 이름·아이콘 입력 창을 연다. */
 @Composable
-private fun CategoryTile(name: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun AddCategoryTile(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val spacing = MoneybookTheme.spacing
+    val shape = MaterialTheme.shapes.medium
+    val label = stringResource(Res.string.tx_category_add)
+    Column(
+        modifier
+            .clip(shape)
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+            .padding(vertical = spacing.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+        Box(
+            Modifier
+                .size(CATEGORY_ICON_SIZE)
+                .border(SELECTED_BORDER / 2, MaterialTheme.colorScheme.outlineVariant, shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(painterResource(Res.drawable.ic_add), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+    }
+}
+
+/** 카테고리 한 칸: 아이콘(없으면 첫 글자)을 담은 둥근 네모 + 이름. 고르면 연한 포인트 색과 테두리. */
+@Composable
+private fun CategoryTile(name: String, icon: CategoryIcon?, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val spacing = MoneybookTheme.spacing
     val shape = MaterialTheme.shapes.medium
     Column(
@@ -694,22 +754,15 @@ private fun CategoryTile(name: String, selected: Boolean, onClick: () -> Unit, m
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
-        Box(
-            Modifier
-                .size(CATEGORY_ICON_SIZE)
-                .background(
-                    if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-                    shape,
-                )
-                .then(if (selected) Modifier.border(SELECTED_BORDER, MaterialTheme.colorScheme.primary, shape) else Modifier),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                name.take(1),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        CategoryBadge(
+            name = name,
+            icon = icon,
+            size = CATEGORY_ICON_SIZE,
+            shape = shape,
+            containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = if (selected) Modifier.border(SELECTED_BORDER, MaterialTheme.colorScheme.primary, shape) else Modifier,
+        )
         Text(
             name,
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),

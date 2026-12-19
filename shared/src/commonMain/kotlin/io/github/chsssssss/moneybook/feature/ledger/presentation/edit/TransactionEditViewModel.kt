@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.chsssssss.moneybook.core.model.Account
 import io.github.chsssssss.moneybook.core.model.AdjustmentDirection
 import io.github.chsssssss.moneybook.core.model.Category
+import io.github.chsssssss.moneybook.core.model.CategoryIcon
 import io.github.chsssssss.moneybook.core.model.CategoryType
 import io.github.chsssssss.moneybook.core.model.ExclusionType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
@@ -26,6 +27,10 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.LedgerReferen
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SubmitTransactionResult
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SubmitTransactionUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.CategoryInput
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveCategoryResult
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveCategoryUseCase
+import io.github.chsssssss.moneybook.feature.ledger.presentation.category.CategoryEditor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -95,6 +100,8 @@ data class TransactionEditUiState(
     val notFound: Boolean = false,
     val isSaving: Boolean = false,
     val isDone: Boolean = false,
+    /** 입력 화면에서 바로 여는 카테고리 추가 창. null이면 닫힘. */
+    val newCategory: CategoryEditor? = null,
 ) {
     val amount: Long get() = AmountInput.parse(amountText) ?: 0L
     val canChangeType: Boolean get() = type in TAB_TYPES && !isEdit
@@ -102,6 +109,8 @@ data class TransactionEditUiState(
     val paidByCard: Boolean get() = type == EntryType.EXPENSE && cardId != null
     val performanceTag: PerformanceTag get() = PerformanceTag(performanceOverride, exclusions)
     val canExcludeFromStats: Boolean get() = type == EntryType.EXPENSE || type == EntryType.INCOME
+    /** 지출·수입이면 입력 화면에서 카테고리를 바로 추가할 수 있다. */
+    val canAddCategory: Boolean get() = type.categoryType != null && !isReadOnly && type != EntryType.REFUND
 
     companion object {
         /** 유형 탭에 보이는 유형. */
@@ -128,6 +137,12 @@ sealed interface TransactionEditUiEvent {
     data class DescriptionChanged(val value: String) : TransactionEditUiEvent
     data class MemoChanged(val value: String) : TransactionEditUiEvent
     data class ExcludedFromStatsChanged(val excluded: Boolean) : TransactionEditUiEvent
+    /** 카테고리 목록 끝 '+ 추가' 칸. 저장하면 새 카테고리를 바로 고른다. */
+    data object AddCategoryClicked : TransactionEditUiEvent
+    data class NewCategoryNameChanged(val name: String) : TransactionEditUiEvent
+    data class NewCategoryIconChanged(val icon: CategoryIcon) : TransactionEditUiEvent
+    data object NewCategorySave : TransactionEditUiEvent
+    data object NewCategoryDismissed : TransactionEditUiEvent
     data object Save : TransactionEditUiEvent
     data object Delete : TransactionEditUiEvent
     data object DeleteBlockedDismissed : TransactionEditUiEvent
@@ -142,6 +157,7 @@ class TransactionEditViewModel(
     private val observeReferenceData: ObserveLedgerReferenceDataUseCase,
     private val submitTransaction: SubmitTransactionUseCase,
     private val deleteTransaction: DeleteTransactionUseCase,
+    private val saveCategory: SaveCategoryUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TransactionEditUiState(isEdit = args.transactionId != null))
@@ -341,6 +357,15 @@ class TransactionEditViewModel(
             is TransactionEditUiEvent.DescriptionChanged -> _uiState.update { it.copy(description = event.value) }
             is TransactionEditUiEvent.MemoChanged -> _uiState.update { it.copy(memo = event.value) }
             is TransactionEditUiEvent.ExcludedFromStatsChanged -> _uiState.update { it.copy(excludedFromStats = event.excluded) }
+            TransactionEditUiEvent.AddCategoryClicked -> _uiState.update {
+                if (it.canAddCategory) it.copy(newCategory = CategoryEditor(categoryId = null, name = "")) else it
+            }
+            is TransactionEditUiEvent.NewCategoryNameChanged ->
+                _uiState.update { it.copy(newCategory = it.newCategory?.copy(name = event.name, error = null)) }
+            is TransactionEditUiEvent.NewCategoryIconChanged ->
+                _uiState.update { it.copy(newCategory = it.newCategory?.copy(icon = event.icon)) }
+            TransactionEditUiEvent.NewCategorySave -> saveNewCategory()
+            TransactionEditUiEvent.NewCategoryDismissed -> _uiState.update { it.copy(newCategory = null) }
             TransactionEditUiEvent.Save -> save()
             TransactionEditUiEvent.Delete -> delete()
             TransactionEditUiEvent.DeleteBlockedDismissed -> _uiState.update { it.copy(deleteBlockedByRefunds = null) }
@@ -361,6 +386,30 @@ class TransactionEditViewModel(
             errors = emptyList(),
         )
         _uiState.value = reference?.let { applyReference(next, it) } ?: next
+    }
+
+    private fun saveNewCategory() {
+        val state = _uiState.value
+        val editor = state.newCategory ?: return
+        val type = state.type.categoryType ?: return
+        if (editor.isSaving) return
+        _uiState.update { it.copy(newCategory = editor.copy(isSaving = true)) }
+        viewModelScope.launch {
+            val result = saveCategory(CategoryInput(id = null, name = editor.name, type = type, icon = editor.icon))
+            _uiState.update {
+                when (result) {
+                    // 목록은 참조 데이터가 바뀌면 다시 채워진다. 새 카테고리를 바로 고른다.
+                    is SaveCategoryResult.Saved -> it.copy(
+                        newCategory = null,
+                        categoryId = result.categoryId,
+                        keypadVisible = false,
+                        missing = it.missing - TransactionFormField.CATEGORY,
+                    )
+                    is SaveCategoryResult.Invalid -> it.copy(newCategory = editor.copy(error = result.error, isSaving = false))
+                    SaveCategoryResult.NotFound -> it.copy(newCategory = null)
+                }
+            }
+        }
     }
 
     private fun save() {

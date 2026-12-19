@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.ledger.domain.usecase
 
+import io.github.chsssssss.moneybook.core.model.CategoryIcon
 import io.github.chsssssss.moneybook.core.model.CategoryType
 import io.github.chsssssss.moneybook.testing.FakeCategoryRepository
 import io.github.chsssssss.moneybook.testing.FakeTransactionRunner
@@ -71,6 +72,19 @@ class CategoryUseCasesTest {
 
         assertEquals(SaveCategoryResult.Saved("cafe"), save(CategoryInput("cafe", "카페", CategoryType.EXPENSE)))
         assertEquals(SaveCategoryResult.NotFound, save(CategoryInput("missing", "x", CategoryType.EXPENSE)))
+    }
+
+    @Test
+    fun iconIsSavedOnAddAndChangedOnEdit() = runTest {
+        save(CategoryInput(null, "반려동물", CategoryType.EXPENSE, CategoryIcon.PET))
+        assertEquals(CategoryIcon.PET, repository.findOrNull("cat-1").icon)
+
+        clock.current = T0 + 1.hours
+        // 이름은 그대로 두고 아이콘만 바꿔도 저장된다
+        assertEquals(SaveCategoryResult.Saved("food"), save(CategoryInput("food", "식비", CategoryType.EXPENSE, CategoryIcon.RESTAURANT)))
+        val food = repository.findOrNull("food")
+        assertEquals(CategoryIcon.RESTAURANT, food.icon)
+        assertEquals(T0 + 1.hours, food.updatedAt)
     }
 
     @Test

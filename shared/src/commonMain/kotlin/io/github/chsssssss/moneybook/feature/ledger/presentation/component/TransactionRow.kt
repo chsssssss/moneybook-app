@@ -58,17 +58,8 @@ fun TransactionRow(item: LedgerItem, onClick: () -> Unit, modifier: Modifier = M
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
-        // 카테고리 첫 글자를 담은 원. 카테고리 아이콘이 생기기 전까지의 표시.
-        Box(
-            Modifier.size(LEADING_SIZE).background(MaterialTheme.colorScheme.surfaceContainer, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                title.take(1),
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        // 카테고리 아이콘(없으면 첫 글자)을 담은 원.
+        CategoryBadge(name = title, icon = item.categoryIcon, size = LEADING_SIZE)
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
             if (subtitle.isNotEmpty()) {

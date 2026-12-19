@@ -1,5 +1,7 @@
 package io.github.chsssssss.moneybook.feature.ledger.presentation.category
 
+import io.github.chsssssss.moneybook.feature.ledger.presentation.component.CategoryBadge
+import io.github.chsssssss.moneybook.feature.ledger.presentation.component.CategoryEditorDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,15 +15,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -35,27 +34,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.component.AddFab
 import io.github.chsssssss.moneybook.core.designsystem.component.ConfirmDialog
-import io.github.chsssssss.moneybook.core.designsystem.component.InitialBadge
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.Category
 import io.github.chsssssss.moneybook.core.model.CategoryType
-import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.CategoryInputError
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.MoveDirection
-import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveCategoryUseCase
 import moneybook.shared.generated.resources.Res
-import moneybook.shared.generated.resources.action_cancel
 import moneybook.shared.generated.resources.action_ok
-import moneybook.shared.generated.resources.action_save
 import moneybook.shared.generated.resources.category_add
-import moneybook.shared.generated.resources.category_edit
-import moneybook.shared.generated.resources.category_error_blank
-import moneybook.shared.generated.resources.category_error_duplicate
-import moneybook.shared.generated.resources.category_error_too_long
 import moneybook.shared.generated.resources.category_last_active_body
 import moneybook.shared.generated.resources.category_last_active_title
 import moneybook.shared.generated.resources.category_move_down
 import moneybook.shared.generated.resources.category_move_up
-import moneybook.shared.generated.resources.category_name
 import moneybook.shared.generated.resources.entry_type_expense
 import moneybook.shared.generated.resources.entry_type_income
 import moneybook.shared.generated.resources.ic_chevron_left
@@ -63,7 +52,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** 카테고리 관리: 지출·수입별 목록, 추가·이름 변경, 사용 여부(비활성화), 순서 변경. */
+/** 카테고리 관리: 지출·수입별 목록, 추가·이름·아이콘 변경, 사용 여부(비활성화), 순서 변경. */
 @Composable
 fun CategoryManageScreen(
     modifier: Modifier = Modifier,
@@ -140,7 +129,7 @@ private fun CategoryRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
-            InitialBadge(category.name)
+            CategoryBadge(category.name, category.icon)
             Text(category.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
         }
         IconButton(onClick = { onEvent(CategoryManageUiEvent.Moved(category.id, MoveDirection.UP)) }, enabled = canMoveUp) {
@@ -209,38 +198,17 @@ private fun TypeToggle(selected: CategoryType, onEvent: (CategoryManageUiEvent) 
 
 @Composable
 private fun EditorDialog(editor: CategoryEditor, onEvent: (CategoryManageUiEvent) -> Unit) {
-    AlertDialog(
-        onDismissRequest = { onEvent(CategoryManageUiEvent.EditorDismissed) },
-        title = { Text(stringResource(if (editor.categoryId == null) Res.string.category_add else Res.string.category_edit)) },
-        text = {
-            OutlinedTextField(
-                value = editor.name,
-                onValueChange = { onEvent(CategoryManageUiEvent.NameChanged(it)) },
-                label = { Text(stringResource(Res.string.category_name)) },
-                singleLine = true,
-                shape = MaterialTheme.shapes.medium,
-                isError = editor.error != null,
-                supportingText = editor.error?.let { error -> { Text(error.message()) } },
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onEvent(CategoryManageUiEvent.EditorSave) }, enabled = !editor.isSaving) {
-                Text(stringResource(Res.string.action_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = { onEvent(CategoryManageUiEvent.EditorDismissed) }) {
-                Text(stringResource(Res.string.action_cancel))
-            }
-        },
+    CategoryEditorDialog(
+        isNew = editor.categoryId == null,
+        name = editor.name,
+        icon = editor.icon,
+        error = editor.error,
+        isSaving = editor.isSaving,
+        onNameChange = { onEvent(CategoryManageUiEvent.NameChanged(it)) },
+        onIconChange = { onEvent(CategoryManageUiEvent.IconChanged(it)) },
+        onSave = { onEvent(CategoryManageUiEvent.EditorSave) },
+        onDismiss = { onEvent(CategoryManageUiEvent.EditorDismissed) },
     )
-}
-
-@Composable
-private fun CategoryInputError.message(): String = when (this) {
-    CategoryInputError.NameBlank -> stringResource(Res.string.category_error_blank)
-    CategoryInputError.NameTooLong -> stringResource(Res.string.category_error_too_long, SaveCategoryUseCase.MAX_NAME_LENGTH)
-    CategoryInputError.DuplicateName -> stringResource(Res.string.category_error_duplicate)
 }
 
 private const val INACTIVE_ALPHA = 0.5f

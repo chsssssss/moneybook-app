@@ -122,7 +122,7 @@ class RoomBackupStore(private val database: AppDatabase) : BackupStore {
 
     companion object {
         /** AppDatabase.version과 같게 올린다(RoomBackupStoreTest가 확인). */
-        const val SCHEMA_VERSION: Int = 7
+        const val SCHEMA_VERSION: Int = 8
 
         /**
          * 백업 대상 테이블. 부모가 자식보다 먼저 오게 둔다(넣을 때 이 순서, 지울 때 반대 순서).
