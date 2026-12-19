@@ -86,11 +86,13 @@ fun SavingsCloseScreen(
             stringResource(Res.string.savings_close_principal),
             { onEvent(SavingsCloseUiEvent.PrincipalChanged(it)) },
             isError = state.amountInvalid,
+            amount = true,
         )
         NumberField(
             state.interestText,
             stringResource(Res.string.savings_close_interest),
             { onEvent(SavingsCloseUiEvent.InterestChanged(it)) },
+            amount = true,
         )
         Hint(stringResource(Res.string.savings_close_interest_help))
         if (kind == SavingsCloseKind.EARLY_TERMINATION) Hint(stringResource(Res.string.savings_close_termination_help))

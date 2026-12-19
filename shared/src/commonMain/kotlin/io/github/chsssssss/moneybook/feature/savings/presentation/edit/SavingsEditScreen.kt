@@ -60,8 +60,8 @@ import moneybook.shared.generated.resources.savings_error_term_too_long
 import moneybook.shared.generated.resources.savings_error_withdrawal_required
 import moneybook.shared.generated.resources.savings_initial_amount
 import moneybook.shared.generated.resources.savings_institution
+import moneybook.shared.generated.resources.savings_first_payment_help
 import moneybook.shared.generated.resources.savings_interest_method
-import moneybook.shared.generated.resources.savings_maturity_account
 import moneybook.shared.generated.resources.savings_maturity_date
 import moneybook.shared.generated.resources.savings_monthly_amount
 import moneybook.shared.generated.resources.savings_name
@@ -139,19 +139,24 @@ private fun SavingsEditContent(
             onEvent(SavingsEditUiEvent.TermSelected(it))
         }
 
-        NumberField(
-            state.initialAmountText,
-            stringResource(Res.string.savings_initial_amount),
-            { onEvent(SavingsEditUiEvent.InitialAmountChanged(it)) },
-            isError = SavingsField.INITIAL_AMOUNT in state.invalidFields,
-        )
+        if (state.hasInitialAmountField) {
+            NumberField(
+                state.initialAmountText,
+                stringResource(Res.string.savings_initial_amount),
+                { onEvent(SavingsEditUiEvent.InitialAmountChanged(it)) },
+                isError = SavingsField.INITIAL_AMOUNT in state.invalidFields,
+                amount = true,
+            )
+        }
         if (state.hasMonthlyPayment) {
             NumberField(
                 state.monthlyAmountText,
                 stringResource(Res.string.savings_monthly_amount),
                 { onEvent(SavingsEditUiEvent.MonthlyAmountChanged(it)) },
                 isError = SavingsField.MONTHLY_AMOUNT in state.invalidFields,
+                amount = true,
             )
+            Hint(stringResource(Res.string.savings_first_payment_help))
             NumberField(
                 state.paymentDayText,
                 stringResource(Res.string.savings_payment_day),
@@ -180,15 +185,10 @@ private fun SavingsEditContent(
             stringResource(Res.string.savings_opening_balance),
             { onEvent(SavingsEditUiEvent.OpeningBalanceChanged(it)) },
             isError = SavingsField.OPENING_BALANCE in state.invalidFields,
+            amount = true,
         )
         Hint(stringResource(Res.string.savings_opening_balance_help))
 
-        AccountChooser(stringResource(Res.string.savings_withdrawal_account), state.accounts, state.withdrawalAccountId) {
-            onEvent(SavingsEditUiEvent.WithdrawalAccountSelected(it))
-        }
-        AccountChooser(stringResource(Res.string.savings_maturity_account), state.accounts, state.maturityAccountId) {
-            onEvent(SavingsEditUiEvent.MaturityAccountSelected(it))
-        }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(Res.string.savings_record_initial), style = MaterialTheme.typography.bodyLarge)
@@ -198,6 +198,11 @@ private fun SavingsEditContent(
                 checked = state.recordInitialTransfer,
                 onCheckedChange = { onEvent(SavingsEditUiEvent.RecordInitialTransferChanged(it)) },
             )
+        }
+        if (state.needsPaymentAccount) {
+            AccountChooser(stringResource(Res.string.savings_withdrawal_account), state.accounts, state.withdrawalAccountId) {
+                onEvent(SavingsEditUiEvent.WithdrawalAccountSelected(it))
+            }
         }
 
         EstimateCard(state.estimate)

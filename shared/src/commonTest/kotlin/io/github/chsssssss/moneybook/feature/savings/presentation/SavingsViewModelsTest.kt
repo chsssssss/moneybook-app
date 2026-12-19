@@ -47,6 +47,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -87,8 +88,7 @@ class SavingsViewModelsTest {
 
     private fun SavingsEditViewModel.fillInstallment() {
         onEvent(SavingsEditUiEvent.NameChanged("가상 적금"))
-        onEvent(SavingsEditUiEvent.InitialAmountChanged("500,000"))
-        onEvent(SavingsEditUiEvent.MonthlyAmountChanged("500000"))
+        onEvent(SavingsEditUiEvent.MonthlyAmountChanged("500,000"))
         onEvent(SavingsEditUiEvent.RateChanged("3"))
     }
 
@@ -101,7 +101,45 @@ class SavingsViewModelsTest {
         assertEquals("5", state.paymentDayText)
         assertEquals(listOf("bank"), state.accounts.map { it.id })
         assertEquals("bank", state.withdrawalAccountId)
-        assertEquals("bank", state.maturityAccountId)
+        assertTrue(state.needsPaymentAccount)
+        assertFalse(state.hasInitialAmountField)
+    }
+
+    @Test
+    fun installmentUsesMonthlyAmountAsFirstPaymentAndIgnoresInitialField() = runTest {
+        val vm = editViewModel()
+        vm.onEvent(SavingsEditUiEvent.InitialAmountChanged("9999"))
+        vm.fillInstallment()
+        vm.onEvent(SavingsEditUiEvent.Save)
+
+        val product = savings.products.value.values.single()
+        assertEquals(500_000, product.terms.initialAmount)
+        assertEquals(500_000, product.terms.monthlyAmount)
+        assertEquals("bank", product.withdrawalAccountId)
+        assertNull(product.maturityAccountId)
+    }
+
+    @Test
+    fun paymentDayFollowsStartDateAndCapsAt28() {
+        val vm = editViewModel()
+        vm.onEvent(SavingsEditUiEvent.StartDateSelected(LocalDate(2026, 1, 20)))
+        assertEquals("20", vm.uiState.value.paymentDayText)
+        vm.onEvent(SavingsEditUiEvent.StartDateSelected(LocalDate(2026, 1, 31)))
+        assertEquals("28", vm.uiState.value.paymentDayText)
+    }
+
+    @Test
+    fun fixedDepositNeedsPaymentAccountOnlyWhenRecordingTransfer() = runTest {
+        val vm = editViewModel()
+        vm.onEvent(SavingsEditUiEvent.TypeSelected(SavingsType.FIXED_DEPOSIT))
+        assertTrue(vm.uiState.value.hasInitialAmountField)
+        assertFalse(vm.uiState.value.needsPaymentAccount)
+        vm.onEvent(SavingsEditUiEvent.NameChanged("가상 예금"))
+        vm.onEvent(SavingsEditUiEvent.InitialAmountChanged("1000000"))
+        vm.onEvent(SavingsEditUiEvent.RateChanged("3"))
+        vm.onEvent(SavingsEditUiEvent.Save)
+
+        assertNull(savings.products.value.values.single().withdrawalAccountId)
     }
 
     @Test

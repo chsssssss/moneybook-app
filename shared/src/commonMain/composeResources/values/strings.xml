@@ -26,6 +26,12 @@
     <string name="action_cancel">취소</string>
     <string name="action_done">완료</string>
     <string name="action_ok">확인</string>
+    <string name="date_picker_previous_month">이전 달</string>
+    <string name="date_picker_next_month">다음 달</string>
+    <string name="date_picker_previous_year">이전 해</string>
+    <string name="date_picker_next_year">다음 해</string>
+    <string name="date_picker_choose_month">연도와 월 고르기</string>
+    <string name="date_picker_today">오늘</string>
     <string name="action_delete">삭제</string>
     <string name="action_delete_digit">한 자리 지우기</string>
     <string name="weekday_mon">월</string>
@@ -515,11 +521,11 @@
     <string name="savings_tax_free">비과세</string>
     <string name="savings_opening_balance">현재 납입 원금</string>
     <string name="savings_opening_balance_help">앱에 등록하기 전에 이미 넣은 금액이에요. 계좌의 시작 잔액이 됩니다.</string>
-    <string name="savings_withdrawal_account">출금 계좌</string>
-    <string name="savings_maturity_account">만기 입금 계좌</string>
+    <string name="savings_withdrawal_account">납입 계좌</string>
     <string name="savings_no_accounts">고를 수 있는 입출금 계좌가 없어요. 자산 탭에서 계좌를 먼저 추가해 주세요.</string>
-    <string name="savings_record_initial">가입 금액 이체 기록</string>
-    <string name="savings_record_initial_help">출금 계좌에서 가입 금액을 옮긴 이체를 가입일에 남겨요. 현재 납입 원금에 넣지 않았을 때만 켜세요.</string>
+    <string name="savings_record_initial">가입일 입금 이체 기록</string>
+    <string name="savings_record_initial_help">납입 계좌에서 가입일에 넣은 돈(적금은 첫 회 납입액)을 이체로 남겨요. 현재 납입 원금에 넣지 않았을 때만 켜세요.</string>
+    <string name="savings_first_payment_help">첫 회는 가입일에 낸 것으로 계산해요. 그다음부터 매달 납입일에 내요.</string>
     <string name="savings_payment_rule_help">월 납입은 고정 지출 탭에 이체 예정으로 등록돼요. 오늘 이후 납입부터 만들어요.</string>
     <string name="savings_estimate_title">만기 예상(참고용)</string>
     <string name="savings_estimate_principal">원금</string>
@@ -541,7 +547,7 @@
     <string name="savings_error_maturity">만기일은 가입일보다 뒤여야 해요</string>
     <string name="savings_error_term_too_long">기간은 50년 이하로 정해 주세요</string>
     <string name="savings_error_rate">연이율은 0~100% 사이로 입력해 주세요</string>
-    <string name="savings_error_withdrawal_required">출금 계좌를 골라 주세요</string>
+    <string name="savings_error_withdrawal_required">납입 계좌를 골라 주세요</string>
     <string name="savings_error_account">선택한 계좌를 쓸 수 없어요</string>
     <string name="savings_error_initial_future">가입일이 오늘 이후면 가입 금액 이체를 기록할 수 없어요</string>
     <string name="savings_error_initial_without_amount">가입 금액 이체를 기록하려면 가입 금액을 입력해 주세요</string>
@@ -602,7 +608,6 @@
     <string name="statistics_payment_card">%1$s · %2$s</string>
     <string name="statistics_origin_title">정기·비정기 지출</string>
     <string name="statistics_origin_regular">정기 지출</string>
-    <string name="statistics_origin_subscription">그중 구독</string>
     <string name="statistics_origin_irregular">비정기 지출</string>
     <string name="statistics_negative_note">음수는 지난 기간 결제를 이번 기간에 환불한 금액이에요</string>
     <string name="statistics_chart_category">카테고리별 지출 비중 차트</string>

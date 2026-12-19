@@ -11,23 +11,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import io.github.chsssssss.moneybook.core.datetime.UtcDateMillis
+import androidx.compose.ui.text.input.VisualTransformation
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
+import io.github.chsssssss.moneybook.core.designsystem.component.AmountVisualTransformation
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
+import io.github.chsssssss.moneybook.core.designsystem.component.AppDatePickerDialog
 import io.github.chsssssss.moneybook.core.designsystem.component.FormSectionLabel
 import io.github.chsssssss.moneybook.core.designsystem.component.NoticeBox
 import io.github.chsssssss.moneybook.core.designsystem.component.fullDateLabel
@@ -41,8 +39,6 @@ import io.github.chsssssss.moneybook.feature.savings.domain.model.SavingsType
 import io.github.chsssssss.moneybook.feature.savings.domain.model.TaxType
 import kotlinx.datetime.LocalDate
 import moneybook.shared.generated.resources.Res
-import moneybook.shared.generated.resources.action_cancel
-import moneybook.shared.generated.resources.action_ok
 import moneybook.shared.generated.resources.savings_error_number
 import moneybook.shared.generated.resources.savings_estimate_net
 import moneybook.shared.generated.resources.savings_estimate_notice
@@ -179,6 +175,7 @@ internal fun NumberField(
     onChange: (String) -> Unit,
     isError: Boolean = false,
     decimal: Boolean = false,
+    amount: Boolean = false,
     modifier: Modifier = Modifier.fillMaxWidth(),
 ) {
     OutlinedTextField(
@@ -193,6 +190,7 @@ internal fun NumberField(
         } else {
             null
         },
+        visualTransformation = if (amount) AmountVisualTransformation else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number),
         modifier = modifier,
     )
@@ -212,21 +210,10 @@ internal fun DateRow(label: String, date: LocalDate?, onClick: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** 예적금 화면의 날짜 선택. 앱 공통 [AppDatePickerDialog]를 쓴다. */
 @Composable
 internal fun DateDialog(initial: LocalDate?, onDismiss: () -> Unit, onConfirm: (LocalDate) -> Unit) {
-    val pickerState = rememberDatePickerState(initialSelectedDateMillis = initial?.let(UtcDateMillis::fromDate))
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = {
-                pickerState.selectedDateMillis?.let { onConfirm(UtcDateMillis.toDate(it)) } ?: onDismiss()
-            }) { Text(stringResource(Res.string.action_ok)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
-    ) {
-        DatePicker(state = pickerState)
-    }
+    AppDatePickerDialog(initial = initial, onDismiss = onDismiss, onConfirm = onConfirm)
 }
 
 @Composable

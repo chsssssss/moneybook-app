@@ -63,6 +63,7 @@ fun ScheduledConfirmDialog(
                     label = { Text(stringResource(Res.string.recurring_amount)) },
                     singleLine = true,
                     isError = amountInvalid,
+                    visualTransformation = AmountVisualTransformation,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
                 if (amountInvalid) {
