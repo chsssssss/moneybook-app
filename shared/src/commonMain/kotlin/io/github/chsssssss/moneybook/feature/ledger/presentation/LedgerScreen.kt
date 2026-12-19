@@ -146,6 +146,7 @@ private fun LazyListScope.calendarSection(
             dailyTotals = state.dailyTotals,
             onDateClick = { onEvent(LedgerUiEvent.DateSelected(it)) },
             scheduledTotals = state.scheduledDailyTotals,
+            excludedDates = state.excludedDates,
         )
     }
     val day = state.selectedDay ?: return
