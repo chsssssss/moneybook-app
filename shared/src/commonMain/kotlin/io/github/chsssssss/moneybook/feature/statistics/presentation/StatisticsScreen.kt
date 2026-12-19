@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -38,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
+import io.github.chsssssss.moneybook.core.designsystem.component.label
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.LedgerPeriod
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
@@ -64,7 +67,10 @@ import moneybook.shared.generated.resources.ledger_period_title
 import moneybook.shared.generated.resources.ledger_saving
 import moneybook.shared.generated.resources.ledger_unknown
 import moneybook.shared.generated.resources.statistics_category_title
+import moneybook.shared.generated.resources.statistics_change_down
+import moneybook.shared.generated.resources.statistics_change_same
 import moneybook.shared.generated.resources.statistics_change_title
+import moneybook.shared.generated.resources.statistics_change_up
 import moneybook.shared.generated.resources.statistics_change_with_rate
 import moneybook.shared.generated.resources.statistics_chart_category
 import moneybook.shared.generated.resources.statistics_chart_month_trend
@@ -72,6 +78,7 @@ import moneybook.shared.generated.resources.statistics_chart_monthly
 import moneybook.shared.generated.resources.statistics_empty
 import moneybook.shared.generated.resources.statistics_mode_month
 import moneybook.shared.generated.resources.statistics_mode_year
+import moneybook.shared.generated.resources.statistics_month_amount
 import moneybook.shared.generated.resources.statistics_month_short
 import moneybook.shared.generated.resources.statistics_month_trend_title
 import moneybook.shared.generated.resources.statistics_monthly_title
@@ -348,9 +355,12 @@ private fun ChangeCard(statistics: MonthlyStatistics) {
 
 @Composable
 private fun changeText(change: Change): String {
-    val amount = MoneyFormatter.format(change.difference, MoneyFormatter.SignStyle.ALWAYS)
-    val rate = change.rateBp ?: return amount
-    return stringResource(Res.string.statistics_change_with_rate, amount, PercentFormatter.format(rate, MoneyFormatter.SignStyle.ALWAYS))
+    // 지출에 "+"가 붙으면 수입처럼 읽히므로 부호 대신 "늘었어요/줄었어요"로 쓴다.
+    if (change.difference == 0L) return stringResource(Res.string.statistics_change_same)
+    val amount = MoneyFormatter.format(if (change.difference < 0) -change.difference else change.difference)
+    val text = stringResource(if (change.difference > 0) Res.string.statistics_change_up else Res.string.statistics_change_down, amount)
+    val rate = change.rateBp ?: return text
+    return stringResource(Res.string.statistics_change_with_rate, text, PercentFormatter.format(if (rate < 0) -rate else rate))
 }
 
 @Composable
@@ -391,17 +401,23 @@ private fun ShareList(rows: List<ShareRow>, palette: List<Color>, unknown: Strin
         val name = row.name ?: unknown
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
             Box(Modifier.size(10.dp).background(color, CircleShape))
+            val kind = row.cardKind?.let { stringResource(it.label) }
             Text(
-                if (cardFormat && row.isCard) stringResource(Res.string.statistics_payment_card, name) else name,
+                if (cardFormat && kind != null) stringResource(Res.string.statistics_payment_card, name, kind) else name,
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                 modifier = Modifier.weight(1f),
             )
-            row.shareBp?.let {
-                Text(PercentFormatter.format(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
             Text(
                 MoneyFormatter.format(row.amount),
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+            )
+            // 비율은 맨 오른쪽 고정 폭 칸에 둬서 금액 길이와 상관없이 줄을 맞춘다.
+            Text(
+                row.shareBp?.let { PercentFormatter.format(it) }.orEmpty(),
+                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+                modifier = Modifier.width(PERCENT_WIDTH),
             )
         }
     }
@@ -444,8 +460,15 @@ private fun MonthlyChartCard(statistics: YearlyStatistics) {
             groups = statistics.months.map { BarGroup(listOf(it.totals.income, it.totals.expense, it.totals.saving)) },
             colors = listOf(colors.income, colors.expense, colors.saving),
             description = stringResource(Res.string.statistics_chart_monthly),
-            modifier = Modifier.fillMaxWidth().height(160.dp).padding(vertical = spacing.sm),
+            modifier = Modifier.fillMaxWidth().height(160.dp).padding(top = spacing.sm),
         )
+        MonthLabels(statistics.months.map { it.period.name.month.number }, selectedIndex = -1)
+        Row(Modifier.fillMaxWidth().padding(top = spacing.sm), horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+            Spacer(Modifier.weight(0.6f))
+            ColumnHeader(stringResource(Res.string.ledger_income))
+            ColumnHeader(stringResource(Res.string.ledger_expense))
+            ColumnHeader(stringResource(Res.string.ledger_saving))
+        }
         statistics.months.forEach { month ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
                 Text(
@@ -468,6 +491,18 @@ private fun MonthTrendCard(months: List<MonthTotals>, selected: LedgerPeriod) {
     val selectedIndex = months.indexOfFirst { it.period.name == selected.name }
     SectionCard(stringResource(Res.string.statistics_month_trend_title)) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+            // 축 대신 고른 달의 금액을 위에 적는다.
+            months.getOrNull(selectedIndex)?.let { month ->
+                Text(
+                    stringResource(
+                        Res.string.statistics_month_amount,
+                        month.period.name.month.number,
+                        MoneyFormatter.format(month.totals.expense),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MoneybookTheme.moneyColors.expense,
+                )
+            }
             HighlightBarChart(
                 values = months.map { it.totals.expense },
                 highlightIndex = selectedIndex,
@@ -476,23 +511,40 @@ private fun MonthTrendCard(months: List<MonthTotals>, selected: LedgerPeriod) {
                 description = stringResource(Res.string.statistics_chart_month_trend, selected.name.year),
                 modifier = Modifier.fillMaxWidth().height(TREND_CHART_HEIGHT),
             )
-            Row(Modifier.fillMaxWidth()) {
-                months.forEachIndexed { index, month ->
-                    val isSelected = index == selectedIndex
-                    Text(
-                        month.period.name.month.number.toString(),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                        ),
-                        color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+            MonthLabels(months.map { it.period.name.month.number }, selectedIndex)
         }
     }
 }
+
+/** 막대 차트 아래 월 숫자. [selectedIndex] 달은 굵게. 막대와 같은 폭으로 나눈다. */
+@Composable
+private fun MonthLabels(months: List<Int>, selectedIndex: Int) {
+    Row(Modifier.fillMaxWidth()) {
+        months.forEachIndexed { index, month ->
+            val isSelected = index == selectedIndex
+            Text(
+                month.toString(),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal),
+                color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RowScope.ColumnHeader(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.End,
+        modifier = Modifier.weight(1f),
+    )
+}
+
+private val PERCENT_WIDTH = 48.dp
 
 private val TREND_CHART_HEIGHT = 120.dp
 
