@@ -368,7 +368,7 @@ private fun TypeTabs(state: TransactionEditUiState, onEvent: (TransactionEditUiE
                     .weight(1f)
                     .height(TAB_HEIGHT)
                     .clip(MaterialTheme.shapes.small)
-                    .background(if (selected) MaterialTheme.colorScheme.surface else Color.Transparent)
+                    .background(if (selected) MaterialTheme.colorScheme.surfaceBright else Color.Transparent)
                     .selectable(selected = selected, enabled = enabled, role = Role.Tab) {
                         onEvent(TransactionEditUiEvent.TypeSelected(type))
                     },

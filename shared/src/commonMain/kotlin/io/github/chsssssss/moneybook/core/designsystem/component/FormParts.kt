@@ -99,7 +99,8 @@ fun ChoiceRow(
             .background(if (selected) colors.primaryContainer else Color.Transparent)
             .border(if (selected) SELECTED_BORDER else UNSELECTED_BORDER, if (selected) colors.primary else colors.outlineVariant, shape)
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            // 바꿀 수 없게 고정된 선택값은 흐리게 하지 않는다(비활성처럼 보이지 않게).
+            .alpha(if (enabled || selected) 1f else DISABLED_ALPHA)
             .padding(horizontal = MoneybookTheme.spacing.lg, vertical = MoneybookTheme.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.sm),

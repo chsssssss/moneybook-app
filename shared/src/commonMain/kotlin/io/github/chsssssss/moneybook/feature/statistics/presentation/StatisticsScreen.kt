@@ -571,4 +571,7 @@ private fun SubscriptionCard(statistics: YearlyStatistics) {
 
 /** 회색 바탕 위에 올리는 흰 카드(그림자 없음). */
 @Composable
-private fun whiteCardColors() = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+private fun whiteCardColors() = CardDefaults.cardColors(
+    containerColor = MaterialTheme.colorScheme.surface,
+    contentColor = MaterialTheme.colorScheme.onSurface,
+)

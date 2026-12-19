@@ -55,7 +55,7 @@ fun MonthPickerSheet(
 ) {
     val spacing = MoneybookTheme.spacing
     var year by rememberSaveable(current) { mutableIntStateOf(current.year) }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceBright) {
         Column(
             Modifier.fillMaxWidth().padding(start = spacing.xl, end = spacing.xl, bottom = spacing.xl),
             verticalArrangement = Arrangement.spacedBy(spacing.lg),
