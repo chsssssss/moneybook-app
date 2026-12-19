@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.recurring.presentation.edit
 
+import io.github.chsssssss.moneybook.core.util.shouldAppendCardKind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -221,7 +222,10 @@ private fun RecurringEditContent(
             ChipRow(
                 state.cards,
                 state.cards.firstOrNull { it.id == state.cardId },
-                { stringResource(Res.string.tx_card_chip, it.name, stringResource(it.kind.label)) },
+                {
+                    val kind = stringResource(it.kind.label)
+                    if (shouldAppendCardKind(it.name, kind)) stringResource(Res.string.tx_card_chip, it.name, kind) else it.name
+                },
                 enabled,
             ) { onEvent(RecurringEditUiEvent.CardSelected(it.id)) }
         }
