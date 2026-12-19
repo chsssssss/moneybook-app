@@ -246,7 +246,10 @@ private fun SubscriptionSummary(overview: RecurringOverview) {
     Card(
         Modifier.fillMaxWidth().padding(horizontal = spacing.lg, vertical = spacing.sm),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
     ) {
         Column(Modifier.padding(spacing.xl - spacing.xs), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
             Text(
