@@ -281,7 +281,7 @@ private fun SectionCard(title: String, content: @Composable ColumnScope.() -> Un
 @Composable
 private fun TotalsRow(totals: LedgerTotals) {
     val colors = MoneybookTheme.moneyColors
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.sm)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.lg)) {
         TotalCell(stringResource(Res.string.ledger_income), totals.income, colors.income, Modifier.weight(1f))
         TotalCell(stringResource(Res.string.ledger_expense), totals.expense, colors.expense, Modifier.weight(1f))
         TotalCell(stringResource(Res.string.ledger_saving), totals.saving, colors.saving, Modifier.weight(1f))

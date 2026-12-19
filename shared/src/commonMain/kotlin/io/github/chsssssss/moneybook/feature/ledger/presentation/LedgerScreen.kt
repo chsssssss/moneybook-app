@@ -243,7 +243,7 @@ private fun PeriodHeader(
         }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = spacing.xs, vertical = spacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(spacing.lg),
         ) {
             TotalCell(stringResource(Res.string.ledger_income), totals.income, colors.income, Modifier.weight(1f))
             TotalCell(stringResource(Res.string.ledger_expense), totals.expense, colors.expense, Modifier.weight(1f))

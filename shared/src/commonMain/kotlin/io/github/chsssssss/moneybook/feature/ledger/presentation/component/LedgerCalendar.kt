@@ -157,6 +157,8 @@ private fun Amount(amount: Long, color: Color, sign: String) {
         style = MaterialTheme.typography.labelSmall.copy(letterSpacing = (-0.3).sp, fontFeatureSettings = "tnum"),
         color = color,
         minFontSize = 7.sp,
+        // 선택 칸 테두리에 글자가 닿지 않게 양옆을 조금 비운다(그만큼 글자가 줄어든다).
+        modifier = Modifier.padding(horizontal = CELL_AMOUNT_INSET),
     )
 }
 
@@ -174,3 +176,5 @@ private val EXCLUDED_DOT = 4.dp
 
 /** 가로:세로. 금액 세 줄이 들어가도록 세로를 조금 길게 둔다. */
 private const val CELL_ASPECT_RATIO = 0.62f
+
+private val CELL_AMOUNT_INSET = 3.dp
