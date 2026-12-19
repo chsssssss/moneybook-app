@@ -64,4 +64,15 @@ class MoneyFormatterTest {
         assertEquals("922경 3,372조 368억 5,477만 5,807원", MoneyFormatter.formatKorean(Long.MAX_VALUE))
         assertEquals("-922경 3,372조 368억 5,477만 5,808원", MoneyFormatter.formatKorean(Long.MIN_VALUE))
     }
+
+    @Test
+    fun compactKeepsSmallAmountsAndShortensFromOneMillion() {
+        assertEquals("980,000", MoneyFormatter.formatCompact(980_000))
+        assertEquals("999,999", MoneyFormatter.formatCompact(999_999))
+        assertEquals("100만", MoneyFormatter.formatCompact(1_000_000))
+        assertEquals("300만", MoneyFormatter.formatCompact(3_000_000))
+        assertEquals("1,234만", MoneyFormatter.formatCompact(12_345_678))
+        assertEquals("-250만", MoneyFormatter.formatCompact(-2_509_999))
+        assertEquals("0", MoneyFormatter.formatCompact(0))
+    }
 }
