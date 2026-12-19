@@ -6,6 +6,7 @@ import io.github.chsssssss.moneybook.feature.ledger.presentation.component.Categ
 import io.github.chsssssss.moneybook.feature.ledger.presentation.component.CategoryEditorDialog
 import moneybook.shared.generated.resources.tx_category_add
 import moneybook.shared.generated.resources.ic_add
+import io.github.chsssssss.moneybook.core.util.shouldAppendCardKind
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
@@ -68,6 +69,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.component.AppDatePickerDialog
 import io.github.chsssssss.moneybook.core.designsystem.component.ConfirmDialog
+import io.github.chsssssss.moneybook.core.navigation.BackGuard
 import io.github.chsssssss.moneybook.core.designsystem.component.FitText
 import io.github.chsssssss.moneybook.core.designsystem.component.FormSectionLabel
 import io.github.chsssssss.moneybook.core.designsystem.component.NumberKeypad
@@ -106,6 +108,11 @@ import moneybook.shared.generated.resources.tx_amount_question_income
 import moneybook.shared.generated.resources.tx_amount_question_refund
 import moneybook.shared.generated.resources.tx_amount_question_transfer
 import moneybook.shared.generated.resources.tx_card_chip
+import moneybook.shared.generated.resources.tx_discard_body
+import moneybook.shared.generated.resources.tx_discard_confirm
+import moneybook.shared.generated.resources.tx_discard_edit_title
+import moneybook.shared.generated.resources.tx_discard_keep
+import moneybook.shared.generated.resources.tx_discard_new_title
 import moneybook.shared.generated.resources.tx_category
 import moneybook.shared.generated.resources.tx_date
 import moneybook.shared.generated.resources.tx_copy_action
@@ -181,6 +188,7 @@ fun TransactionEditScreen(
         onRefund = { args.transactionId?.let(onRefund) },
         onAddAccount = onAddAccount,
         onAddCard = onAddCard,
+        onDiscard = onDone,
         topBarKey = topBarKey,
         modifier = modifier,
     )
@@ -195,6 +203,7 @@ private fun TransactionEditContent(
     onRefund: () -> Unit,
     onAddAccount: () -> Unit,
     onAddCard: () -> Unit,
+    onDiscard: () -> Unit,
     topBarKey: Any?,
     modifier: Modifier = Modifier,
 ) {
@@ -207,6 +216,12 @@ private fun TransactionEditContent(
 
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+
+    // 입력한 내용이 있으면 뒤로 가기 전에 버릴지 묻는다.
+    if (topBarKey != null) {
+        BackGuard(owner = topBarKey, enabled = state.hasUnsavedChanges) { confirmDiscard = true }
+    }
 
     // 삭제는 탑바 오른쪽 휴지통 아이콘으로(저장 버튼과 멀리 두어 잘못 누르지 않게).
     if (state.isEdit && topBarKey != null) {
@@ -364,6 +379,20 @@ private fun TransactionEditContent(
                 onEvent(TransactionEditUiEvent.Delete)
             },
             onDismiss = { confirmDelete = false },
+        )
+    }
+    if (confirmDiscard) {
+        ConfirmDialog(
+            title = stringResource(if (state.isEdit) Res.string.tx_discard_edit_title else Res.string.tx_discard_new_title),
+            body = stringResource(Res.string.tx_discard_body),
+            confirmLabel = stringResource(Res.string.tx_discard_confirm),
+            dismissLabel = stringResource(Res.string.tx_discard_keep),
+            destructive = true,
+            onConfirm = {
+                confirmDiscard = false
+                onDiscard()
+            },
+            onDismiss = { confirmDiscard = false },
         )
     }
     state.deleteBlockedByRefunds?.let { refunded ->
@@ -601,7 +630,10 @@ private fun CardChooser(
                     FilterChip(
                         selected = card.id == state.cardId,
                         onClick = { onEvent(TransactionEditUiEvent.CardSelected(card.id)) },
-                        label = { Text(stringResource(Res.string.tx_card_chip, card.name, stringResource(card.kind.label))) },
+                        label = {
+                            val kind = stringResource(card.kind.label)
+                            Text(if (shouldAppendCardKind(card.name, kind)) stringResource(Res.string.tx_card_chip, card.name, kind) else card.name)
+                        },
                     )
                 }
             }

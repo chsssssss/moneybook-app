@@ -102,6 +102,8 @@ data class TransactionEditUiState(
     val isDone: Boolean = false,
     /** 입력 화면에서 바로 여는 카테고리 추가 창. null이면 닫힘. */
     val newCategory: CategoryEditor? = null,
+    /** 화면을 연 뒤 사용자가 입력 값을 하나라도 바꿨는지. 뒤로 갈 때 '버릴까요?'를 물을지 정한다. */
+    val isDirty: Boolean = false,
 ) {
     val amount: Long get() = AmountInput.parse(amountText) ?: 0L
     val canChangeType: Boolean get() = type in TAB_TYPES && !isEdit
@@ -111,6 +113,8 @@ data class TransactionEditUiState(
     val canExcludeFromStats: Boolean get() = type == EntryType.EXPENSE || type == EntryType.INCOME
     /** 지출·수입이면 입력 화면에서 카테고리를 바로 추가할 수 있다. */
     val canAddCategory: Boolean get() = type.categoryType != null && !isReadOnly && type != EntryType.REFUND
+    /** 저장하지 않은 입력이 있어 그냥 닫으면 잃는 상태. */
+    val hasUnsavedChanges: Boolean get() = isDirty && !isDone && !isReadOnly && !notFound
 
     companion object {
         /** 유형 탭에 보이는 유형. */
@@ -314,6 +318,7 @@ class TransactionEditViewModel(
     }
 
     fun onEvent(event: TransactionEditUiEvent) {
+        if (event.changesForm) _uiState.update { it.copy(isDirty = true) }
         when (event) {
             is TransactionEditUiEvent.TypeSelected -> changeType(event.type)
             is TransactionEditUiEvent.Digits -> _uiState.update {
@@ -401,6 +406,7 @@ class TransactionEditViewModel(
                     // 목록은 참조 데이터가 바뀌면 다시 채워진다. 새 카테고리를 바로 고른다.
                     is SaveCategoryResult.Saved -> it.copy(
                         newCategory = null,
+                        isDirty = true,
                         categoryId = result.categoryId,
                         keypadVisible = false,
                         missing = it.missing - TransactionFormField.CATEGORY,
@@ -474,4 +480,35 @@ val EntryType.categoryType: CategoryType?
         EntryType.EXPENSE -> CategoryType.EXPENSE
         EntryType.INCOME -> CategoryType.INCOME
         EntryType.TRANSFER, EntryType.REFUND, EntryType.ADJUSTMENT -> null
+    }
+
+/** 입력 값을 바꾸는 이벤트인지. 키패드 열고 닫기·저장·삭제·안내 닫기는 입력이 아니다. */
+private val TransactionEditUiEvent.changesForm: Boolean
+    get() = when (this) {
+        TransactionEditUiEvent.AmountClicked,
+        TransactionEditUiEvent.KeypadDone,
+        TransactionEditUiEvent.Save,
+        TransactionEditUiEvent.Delete,
+        TransactionEditUiEvent.DeleteBlockedDismissed,
+        TransactionEditUiEvent.AddCategoryClicked,
+        is TransactionEditUiEvent.NewCategoryNameChanged,
+        is TransactionEditUiEvent.NewCategoryIconChanged,
+        TransactionEditUiEvent.NewCategorySave,
+        TransactionEditUiEvent.NewCategoryDismissed,
+        -> false
+        is TransactionEditUiEvent.TypeSelected,
+        is TransactionEditUiEvent.Digits,
+        TransactionEditUiEvent.Backspace,
+        is TransactionEditUiEvent.QuickAdd,
+        is TransactionEditUiEvent.DateSelected,
+        is TransactionEditUiEvent.AccountSelected,
+        is TransactionEditUiEvent.CardSelected,
+        is TransactionEditUiEvent.OverrideSelected,
+        is TransactionEditUiEvent.ExclusionToggled,
+        is TransactionEditUiEvent.ToAccountSelected,
+        is TransactionEditUiEvent.CategorySelected,
+        is TransactionEditUiEvent.DescriptionChanged,
+        is TransactionEditUiEvent.MemoChanged,
+        is TransactionEditUiEvent.ExcludedFromStatsChanged,
+        -> true
     }

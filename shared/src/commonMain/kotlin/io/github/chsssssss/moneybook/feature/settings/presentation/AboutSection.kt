@@ -122,6 +122,7 @@ private const val APACHE_2 = "Apache License 2.0"
 /** 앱에 들어가는 오픈소스. 라이브러리를 추가·제거하면 같이 고친다. */
 private val OPEN_SOURCE_LIBRARIES = listOf(
     OpenSourceLibrary("Pretendard", "SIL Open Font License 1.1"),
+    OpenSourceLibrary("Material Symbols (카테고리 아이콘)", APACHE_2),
     OpenSourceLibrary("Kotlin, kotlinx.coroutines, kotlinx.datetime, kotlinx.serialization", APACHE_2),
     OpenSourceLibrary("Compose Multiplatform", APACHE_2),
     OpenSourceLibrary("AndroidX (Room, SQLite, Lifecycle, Navigation 3, Activity)", APACHE_2),

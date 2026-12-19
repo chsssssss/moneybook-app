@@ -274,7 +274,7 @@ val cardModule = module {
     viewModelOf(::CardViewModel)
     viewModel { (args: CardEditArgs) -> CardEditViewModel(args, get(), get(), get(), get(), get()) }
     factoryOf(::GetCardPoliciesUseCase)
-    viewModel { (args: CardDetailArgs) -> CardDetailViewModel(args, get(), get(), get(), get(), get()) }
+    viewModel { (args: CardDetailArgs) -> CardDetailViewModel(args, get(), get(), get(), get(), get(), get()) }
     viewModel { (args: CardPolicyArgs) -> CardPolicyViewModel(args, get(), get(), get()) }
 }
 
