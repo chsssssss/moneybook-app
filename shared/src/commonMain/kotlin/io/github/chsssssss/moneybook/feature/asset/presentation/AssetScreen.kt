@@ -35,30 +35,25 @@ import io.github.chsssssss.moneybook.core.designsystem.component.SectionBand
 import io.github.chsssssss.moneybook.core.designsystem.component.SectionTitle
 import io.github.chsssssss.moneybook.core.designsystem.theme.AmountTextStyles
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
-import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.feature.asset.domain.model.AccountBalance
 import io.github.chsssssss.moneybook.feature.asset.domain.model.AccountOverview
-import io.github.chsssssss.moneybook.feature.asset.domain.model.MonthlyFlow
 import io.github.chsssssss.moneybook.feature.asset.presentation.component.label
-import io.github.chsssssss.moneybook.feature.ledger.domain.service.LedgerTotals
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.asset_add_account
-import moneybook.shared.generated.resources.asset_balance_small
 import moneybook.shared.generated.resources.asset_empty_body
 import moneybook.shared.generated.resources.asset_empty_title
 import moneybook.shared.generated.resources.asset_inactive_section
 import moneybook.shared.generated.resources.asset_maturity
-import moneybook.shared.generated.resources.asset_month_expense
-import moneybook.shared.generated.resources.asset_month_income
-import moneybook.shared.generated.resources.asset_month_saving
-import moneybook.shared.generated.resources.asset_no_flow
+import moneybook.shared.generated.resources.asset_net_worth
 import moneybook.shared.generated.resources.asset_open_savings
+import moneybook.shared.generated.resources.asset_total_assets
+import moneybook.shared.generated.resources.asset_total_liabilities
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** 자산 탭: 이번 달 수입·지출 요약과 유형별 계좌의 이번 달 수입·지출(잔액은 작게). */
+/** 자산 탭: 순자산·자산·카드 대금 합계와 유형별 계좌 잔액(ADR-0014). 수입·지출은 가계부·통계 탭에서 본다. */
 @Composable
 fun AssetScreen(
     onAccountClick: (accountId: String) -> Unit,
@@ -87,7 +82,7 @@ private fun AssetContent(
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
             overview.isEmpty -> AssetEmpty(onAddAccount, Modifier.align(Alignment.Center))
             else -> {
-                AccountList(overview, state.monthlyFlow, state.maturities, onAccountClick, onOpenSavings)
+                AccountList(overview, state.maturities, onAccountClick, onOpenSavings)
                 AddFab(
                     label = stringResource(Res.string.asset_add_account),
                     onClick = onAddAccount,
@@ -121,19 +116,17 @@ private fun AssetEmpty(onAddAccount: () -> Unit, modifier: Modifier = Modifier) 
 @Composable
 private fun AccountList(
     overview: AccountOverview,
-    flow: MonthlyFlow?,
     maturities: Map<String, LocalDate>,
     onAccountClick: (String) -> Unit,
     onOpenSavings: () -> Unit,
 ) {
-    val none = LedgerTotals()
     val spacing = MoneybookTheme.spacing
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         // FAB에 마지막 항목이 가려지지 않게 아래 여백을 둔다.
         contentPadding = PaddingValues(top = spacing.sm, bottom = spacing.xxl + spacing.xxl + spacing.xl),
     ) {
-        if (flow != null) item(key = "summary") { SummaryCard(flow) }
+        item(key = "summary") { SummaryCard(overview) }
         item(key = "savings") {
             TextButton(onClick = onOpenSavings, modifier = Modifier.padding(horizontal = spacing.sm)) {
                 Text(stringResource(Res.string.asset_open_savings))
@@ -141,49 +134,38 @@ private fun AccountList(
         }
         overview.groups.forEach { group ->
             item(key = "header-${group.type}") {
-                SectionHeader(stringResource(group.type.label))
+                SectionHeader(stringResource(group.type.label), group.total)
             }
-            items(group.accounts, key = { it.account.id }) {
-                AccountRow(it, flow?.of(it.account.id) ?: none, maturities[it.account.id], onAccountClick)
-            }
+            items(group.accounts, key = { it.account.id }) { AccountRow(it, maturities[it.account.id], onAccountClick) }
         }
         if (overview.inactive.isNotEmpty()) {
             item(key = "header-inactive") {
-                SectionHeader(stringResource(Res.string.asset_inactive_section))
+                SectionHeader(stringResource(Res.string.asset_inactive_section), total = null)
             }
             items(overview.inactive, key = { it.account.id }) {
-                AccountRow(
-                    it,
-                    flow?.of(it.account.id) ?: none,
-                    maturities[it.account.id],
-                    onAccountClick,
-                    Modifier.alpha(0.6f),
-                )
+                AccountRow(it, maturities[it.account.id], onAccountClick, Modifier.alpha(0.6f))
             }
         }
     }
 }
 
-/** 이번 가계부 월의 지출(크게)과 수입·저축. 신용카드 지출도 들어간다. */
+/** 순자산(크게)과 자산·카드 대금(미상환 신용카드 사용액). 오늘 기준, 확정 거래만. */
 @Composable
-private fun SummaryCard(flow: MonthlyFlow) {
+private fun SummaryCard(overview: AccountOverview) {
     val spacing = MoneybookTheme.spacing
-    val totals = flow.totals
     Column(
         Modifier.fillMaxWidth().padding(horizontal = spacing.xl, vertical = spacing.md),
         verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
         Text(
-            stringResource(Res.string.asset_month_expense, flow.period.name.month.number),
+            stringResource(Res.string.asset_net_worth),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        AmountText(totals.expense, AmountKind.NEUTRAL, style = AmountTextStyles.large)
+        AmountText(overview.netWorth, AmountKind.NEUTRAL, style = AmountTextStyles.large)
         Row(horizontalArrangement = Arrangement.spacedBy(spacing.lg), modifier = Modifier.padding(top = spacing.xs)) {
-            LabeledAmount(stringResource(Res.string.asset_month_income), totals.income, AmountKind.INCOME)
-            if (totals.saving != 0L) {
-                LabeledAmount(stringResource(Res.string.asset_month_saving), totals.saving, AmountKind.SAVING)
-            }
+            LabeledAmount(stringResource(Res.string.asset_total_assets), overview.totalAssets, AmountKind.NEUTRAL)
+            LabeledAmount(stringResource(Res.string.asset_total_liabilities), overview.totalLiabilities, AmountKind.EXPENSE)
         }
     }
 }
@@ -197,17 +179,18 @@ private fun LabeledAmount(label: String, amount: Long, kind: AmountKind) {
 }
 
 @Composable
-private fun SectionHeader(title: String) {
+private fun SectionHeader(title: String, total: Long?) {
     Column {
         SectionBand(Modifier.padding(top = MoneybookTheme.spacing.sm))
-        SectionTitle(title)
+        SectionTitle(title) {
+            if (total != null) AmountText(total, AmountKind.NEUTRAL, style = AmountTextStyles.small)
+        }
     }
 }
 
 @Composable
 private fun AccountRow(
     item: AccountBalance,
-    totals: LedgerTotals,
     maturity: LocalDate?,
     onClick: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -223,11 +206,6 @@ private fun AccountRow(
         InitialBadge(item.account.name, shape = MaterialTheme.shapes.medium)
         Column(Modifier.weight(1f).padding(start = spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
             Text(item.account.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
-            Text(
-                stringResource(Res.string.asset_balance_small, MoneyFormatter.format(item.balance)),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             maturity?.let {
                 Text(
                     stringResource(Res.string.asset_maturity, dotDate(it)),
@@ -236,27 +214,7 @@ private fun AccountRow(
                 )
             }
         }
-        MonthlyAmounts(totals)
-    }
-}
-
-/** 계좌의 이번 달 지출(−)과 수입(+). 둘 다 없으면 "내역 없음". */
-@Composable
-private fun MonthlyAmounts(totals: LedgerTotals) {
-    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.xxs)) {
-        if (totals.expense != 0L) {
-            AmountText(-totals.expense, AmountKind.EXPENSE, signStyle = MoneyFormatter.SignStyle.ALWAYS)
-        }
-        if (totals.income != 0L) {
-            AmountText(totals.income, AmountKind.INCOME, signStyle = MoneyFormatter.SignStyle.ALWAYS)
-        }
-        if (totals.expense == 0L && totals.income == 0L) {
-            Text(
-                stringResource(Res.string.asset_no_flow),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        AmountText(item.balance, if (item.balance < 0) AmountKind.EXPENSE else AmountKind.NEUTRAL)
     }
 }
 

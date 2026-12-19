@@ -324,6 +324,7 @@ private fun moneybookEntryProvider(
                     navigator.navigate(TransactionEditRoute(refundOfId = it))
                 },
                 onAddAccount = { navigator.navigate(AccountEditRoute()) },
+                onAddCard = { navigator.navigate(CatalogSearchRoute) },
                 topBarKey = route,
             )
         }

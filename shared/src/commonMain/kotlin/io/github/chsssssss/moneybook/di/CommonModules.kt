@@ -79,6 +79,9 @@ import io.github.chsssssss.moneybook.feature.card.domain.usecase.ObserveCardDeta
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.ObserveCardOverviewUseCase
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.SaveCardPolicyUseCase
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.SaveCardUseCase
+import io.github.chsssssss.moneybook.feature.card.domain.usecase.EnsureDefaultCardsUseCase
+import io.github.chsssssss.moneybook.feature.card.domain.model.DefaultCardNames
+import io.github.chsssssss.moneybook.feature.card.presentation.ResourceDefaultCardNames
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.SetCardActiveUseCase
 import io.github.chsssssss.moneybook.feature.ledger.data.repository.RoomCategoryRepository
 import io.github.chsssssss.moneybook.feature.ledger.data.repository.RoomTransactionRepository
@@ -258,6 +261,8 @@ val cardModule = module {
     singleOf(::RoomCardRepository) bind CardRepository::class
     singleOf(::CardPaymentSource) bind PaymentCardSource::class
     factoryOf(::SaveCardUseCase)
+    single<DefaultCardNames> { ResourceDefaultCardNames() }
+    factoryOf(::EnsureDefaultCardsUseCase)
     factoryOf(::SetCardActiveUseCase)
     factoryOf(::SaveCardPolicyUseCase)
     factoryOf(::AddPerformanceAdjustmentUseCase)
