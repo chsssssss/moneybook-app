@@ -15,7 +15,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chsssssss.moneybook.core.designsystem.component.AddFab
 import io.github.chsssssss.moneybook.core.designsystem.component.InitialBadge
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.Category
@@ -57,7 +57,6 @@ import moneybook.shared.generated.resources.category_move_up
 import moneybook.shared.generated.resources.category_name
 import moneybook.shared.generated.resources.entry_type_expense
 import moneybook.shared.generated.resources.entry_type_income
-import moneybook.shared.generated.resources.ic_add
 import moneybook.shared.generated.resources.ic_chevron_left
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -101,10 +100,9 @@ private fun CategoryManageContent(
                 )
             }
         }
-        ExtendedFloatingActionButton(
+        AddFab(
+            label = stringResource(Res.string.category_add),
             onClick = { onEvent(CategoryManageUiEvent.AddClicked) },
-            icon = { Icon(painterResource(Res.drawable.ic_add), contentDescription = null) },
-            text = { Text(stringResource(Res.string.category_add)) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(spacing.lg),
         )
     }

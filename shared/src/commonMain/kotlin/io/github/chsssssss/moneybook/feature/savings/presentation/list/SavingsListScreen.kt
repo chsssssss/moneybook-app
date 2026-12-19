@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,7 +19,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chsssssss.moneybook.core.designsystem.component.AddFab
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
 import io.github.chsssssss.moneybook.core.designsystem.component.DetailListRow
@@ -64,6 +65,7 @@ fun SavingsListScreen(
                     stringResource(Res.string.savings_empty_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(spacing.sm))
                 Button(onClick = onAddSavings, shape = MaterialTheme.shapes.medium) { Text(stringResource(Res.string.savings_add)) }
@@ -75,10 +77,11 @@ fun SavingsListScreen(
                 ) {
                     items(state.items, key = { it.product.id }) { SavingsRow(it, onSavingsClick) }
                 }
-                ExtendedFloatingActionButton(
+                AddFab(
+                    label = stringResource(Res.string.savings_add),
                     onClick = onAddSavings,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(spacing.lg),
-                ) { Text(stringResource(Res.string.savings_add)) }
+                )
             }
         }
     }

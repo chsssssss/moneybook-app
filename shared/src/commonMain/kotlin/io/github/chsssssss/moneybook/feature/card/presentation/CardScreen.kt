@@ -18,7 +18,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,8 +29,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chsssssss.moneybook.core.designsystem.component.AddFab
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
 import io.github.chsssssss.moneybook.core.designsystem.component.label
 import io.github.chsssssss.moneybook.core.designsystem.component.monthDayLabel
@@ -77,10 +78,11 @@ fun CardScreen(
             state.cards.isEmpty() -> CardEmpty(onAddCard, Modifier.align(Alignment.Center))
             else -> {
                 CardList(state.cards, onCardClick)
-                ExtendedFloatingActionButton(
+                AddFab(
+                    label = stringResource(Res.string.card_add),
                     onClick = onAddCard,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(MoneybookTheme.spacing.lg),
-                ) { Text(stringResource(Res.string.card_add)) }
+                )
             }
         }
     }
@@ -99,6 +101,7 @@ private fun CardEmpty(onAddCard: () -> Unit, modifier: Modifier = Modifier) {
             stringResource(Res.string.card_empty_body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(spacing.sm))
         Button(onClick = onAddCard) { Text(stringResource(Res.string.card_add)) }

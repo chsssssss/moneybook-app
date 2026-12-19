@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,7 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chsssssss.moneybook.core.designsystem.component.AddFab
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
@@ -87,10 +88,11 @@ private fun AssetContent(
             overview.isEmpty -> AssetEmpty(onAddAccount, Modifier.align(Alignment.Center))
             else -> {
                 AccountList(overview, state.monthlyFlow, state.maturities, onAccountClick, onOpenSavings)
-                ExtendedFloatingActionButton(
+                AddFab(
+                    label = stringResource(Res.string.asset_add_account),
                     onClick = onAddAccount,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(MoneybookTheme.spacing.lg),
-                ) { Text(stringResource(Res.string.asset_add_account)) }
+                )
             }
         }
     }
@@ -109,6 +111,7 @@ private fun AssetEmpty(onAddAccount: () -> Unit, modifier: Modifier = Modifier) 
             stringResource(Res.string.asset_empty_body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(spacing.sm))
         Button(onClick = onAddAccount) { Text(stringResource(Res.string.asset_add_account)) }

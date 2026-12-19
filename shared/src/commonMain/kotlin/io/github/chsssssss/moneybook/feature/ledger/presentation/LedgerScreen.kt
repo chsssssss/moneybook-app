@@ -14,12 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,6 +32,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chsssssss.moneybook.core.designsystem.component.AddFab
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
@@ -51,7 +49,6 @@ import io.github.chsssssss.moneybook.feature.ledger.presentation.component.Trans
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 import moneybook.shared.generated.resources.Res
-import moneybook.shared.generated.resources.ic_add
 import moneybook.shared.generated.resources.ic_chevron_right
 import moneybook.shared.generated.resources.label_scheduled
 import moneybook.shared.generated.resources.ledger_add
@@ -120,15 +117,11 @@ private fun LedgerContent(
             }
         }
         state.scheduledAction?.let { ScheduledActionDialog(it, onEvent) }
-        FloatingActionButton(
+        AddFab(
+            label = stringResource(Res.string.ledger_add),
             onClick = { onAddTransaction(state.selectedDate.takeIf { state.mode == LedgerViewMode.CALENDAR }) },
-            shape = CircleShape,
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.align(Alignment.BottomEnd).padding(spacing.lg),
-        ) {
-            Icon(painterResource(Res.drawable.ic_add), contentDescription = stringResource(Res.string.ledger_add))
-        }
+        )
     }
 }
 
