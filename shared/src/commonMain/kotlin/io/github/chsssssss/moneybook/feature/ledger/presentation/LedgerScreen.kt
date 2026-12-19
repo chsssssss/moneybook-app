@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -38,6 +39,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
 import io.github.chsssssss.moneybook.core.designsystem.component.FitText
 import io.github.chsssssss.moneybook.core.designsystem.component.ScheduledConfirmDialog
+import io.github.chsssssss.moneybook.core.designsystem.component.rememberFabVisible
 import io.github.chsssssss.moneybook.core.designsystem.component.fullDateLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.LedgerPeriod
@@ -99,6 +101,8 @@ private fun LedgerContent(
 ) {
     val spacing = MoneybookTheme.spacing
     val period = state.period
+    val listState = rememberLazyListState()
+    val fabVisible = rememberFabVisible(listState)
     Box(modifier.fillMaxSize()) {
         if (state.isError) {
             ErrorContent(Modifier.align(Alignment.Center))
@@ -110,6 +114,7 @@ private fun LedgerContent(
         }
         LazyColumn(
             Modifier.fillMaxSize(),
+            state = listState,
             contentPadding = PaddingValues(bottom = spacing.xxl + spacing.xxl + spacing.xl),
         ) {
             item(key = "header") { PeriodHeader(period, state.totals, state.scheduledTotals, state.mode, state.recordedPeriods, onEvent) }
@@ -123,6 +128,7 @@ private fun LedgerContent(
             label = stringResource(Res.string.ledger_add),
             onClick = { onAddTransaction(state.selectedDate.takeIf { state.mode == LedgerViewMode.CALENDAR }) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(spacing.lg),
+            visible = fabVisible,
         )
     }
 }

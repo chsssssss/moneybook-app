@@ -46,6 +46,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.monthDayLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.AmountTextStyles
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
+import io.github.chsssssss.moneybook.core.util.keepWordsTogether
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringKind
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringTarget
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RuleStatus
@@ -130,13 +131,13 @@ private fun RecurringEmpty(onAddRule: () -> Unit, modifier: Modifier = Modifier)
         verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
         Text(
-            stringResource(Res.string.recurring_intro_title),
+            stringResource(Res.string.recurring_intro_title).keepWordsTogether(),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
         Text(
-            stringResource(Res.string.recurring_intro_body),
+            stringResource(Res.string.recurring_intro_body).keepWordsTogether(),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -158,11 +159,11 @@ private fun IntroCard() {
     ) {
         Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
             Text(
-                stringResource(Res.string.recurring_intro_title),
+                stringResource(Res.string.recurring_intro_title).keepWordsTogether(),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
-            Text(stringResource(Res.string.recurring_intro_body), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(Res.string.recurring_intro_body).keepWordsTogether(), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

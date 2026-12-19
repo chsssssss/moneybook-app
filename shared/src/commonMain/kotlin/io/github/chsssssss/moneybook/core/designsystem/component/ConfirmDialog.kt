@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
+import io.github.chsssssss.moneybook.core.util.keepWordsTogether
 
 /**
  * 확인 대화상자. 아래에 꽉 찬 큰 버튼을 둔다(왼쪽 취소, 오른쪽 확인).
@@ -42,10 +43,10 @@ fun ConfirmDialog(
         Surface(shape = MaterialTheme.shapes.extraLarge, color = colors.surfaceBright) {
             Column(Modifier.fillMaxWidth().padding(spacing.xl)) {
                 if (title != null) {
-                    Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(title.keepWordsTogether(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(spacing.sm))
                 }
-                Text(body, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+                Text(body.keepWordsTogether(), style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
                 Spacer(Modifier.height(spacing.xl))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
                     if (dismissLabel != null) {

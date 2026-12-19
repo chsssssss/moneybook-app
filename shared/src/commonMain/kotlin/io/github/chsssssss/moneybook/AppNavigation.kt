@@ -186,19 +186,22 @@ fun MoneybookNavigation(modifier: Modifier = Modifier) {
                 )
             },
             bottomBar = {
-                // 기본 높이(80dp)는 iOS 홈 표시줄 여백까지 더해지면 두꺼워 보여 줄인다. 아래 여백 부분도 같은 색으로 칠한다.
-                Surface(color = NavigationBarDefaults.containerColor) {
-                    NavigationBar(
-                        windowInsets = WindowInsets(0, 0, 0, 0),
-                        modifier = Modifier.navigationBarsPadding().height(NAVIGATION_BAR_HEIGHT),
-                    ) {
-                        TopLevelDestination.entries.forEach { tab ->
-                            NavigationBarItem(
-                                selected = tab == currentTab,
-                                onClick = { navigator.selectTab(tab) },
-                                icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                                label = { Text(stringResource(tab.label)) },
-                            )
+                // 입력·수정 화면에서는 탭바를 숨겨 키패드·폼 자리를 넓힌다(뒤로 가기로 돌아간다).
+                if (!isFormRoute(currentKey)) {
+                    // 기본 높이(80dp)는 iOS 홈 표시줄 여백까지 더해지면 두꺼워 보여 줄인다. 아래 여백 부분도 같은 색으로 칠한다.
+                    Surface(color = NavigationBarDefaults.containerColor) {
+                        NavigationBar(
+                            windowInsets = WindowInsets(0, 0, 0, 0),
+                            modifier = Modifier.navigationBarsPadding().height(NAVIGATION_BAR_HEIGHT),
+                        ) {
+                            TopLevelDestination.entries.forEach { tab ->
+                                NavigationBarItem(
+                                    selected = tab == currentTab,
+                                    onClick = { navigator.selectTab(tab) },
+                                    icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                                    label = { Text(stringResource(tab.label)) },
+                                )
+                            }
                         }
                     }
                 }
@@ -341,6 +344,14 @@ private fun moneybookEntryProvider(
             AccountEditScreen(accountId = route.accountId, onDone = { navigator.goBack() })
         }
     }
+
+/** 탭바를 숨기는 입력·수정 화면. */
+private fun isFormRoute(key: NavKey): Boolean = when (key) {
+    is TransactionEditRoute, is AccountEditRoute, is CardEditRoute, is RecurringEditRoute,
+    SavingsEditRoute, is SavingsCloseRoute,
+    -> true
+    else -> false
+}
 
 private fun titleOf(key: NavKey, tab: TopLevelDestination): StringResource = when (val route = key as Route) {
     SearchRoute -> Res.string.title_search
