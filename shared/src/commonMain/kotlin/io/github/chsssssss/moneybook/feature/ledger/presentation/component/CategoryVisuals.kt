@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -165,7 +167,8 @@ fun CategoryEditorDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (isNew) Res.string.category_add else Res.string.category_edit)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.md)) {
+            // 키보드가 올라와 높이가 줄면 아이콘 격자가 겹치지 않고 스크롤되게 한다.
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = onNameChange,
