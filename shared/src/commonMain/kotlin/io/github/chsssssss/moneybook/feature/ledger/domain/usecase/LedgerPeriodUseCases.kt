@@ -7,7 +7,9 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.repository.Transactio
 import io.github.chsssssss.moneybook.feature.ledger.domain.service.LedgerTotals
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 
 /**
  * 가계부 월 하나의 확정 거래와 합계.
@@ -72,6 +74,21 @@ class ObserveTransactionHistoryUseCase(
     private companion object {
         val LAST_DATE = LocalDate(9999, 12, 31)
     }
+}
+
+/**
+ * 확정 거래가 있는 가계부 월 이름. 기간 선택 시트에서 기록이 있는 달·연도를 표시할 때 쓴다.
+ *
+ * 월 시작일이 1이 아니면 날짜가 속하는 기간([LedgerPeriod.containing])의 이름으로 센다.
+ * 예: 시작일 25, 2027-01-10 거래 → 2026-12.
+ */
+class ObserveRecordedPeriodsUseCase(
+    private val transactions: TransactionRepository,
+) {
+    operator fun invoke(startDay: Int): Flow<Set<YearMonth>> =
+        transactions.observeTransactionDates().map { dates ->
+            dates.mapTo(mutableSetOf()) { LedgerPeriod.containing(it, startDay).name }
+        }
 }
 
 private val newestFirst: Comparator<Transaction> =

@@ -21,9 +21,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.chsssssss.moneybook.core.designsystem.component.FitText
 import io.github.chsssssss.moneybook.core.designsystem.component.shortLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.LedgerPeriod
@@ -152,13 +152,11 @@ private fun DayCell(
 /** 칸이 좁아 "원" 없이 숫자만, 수입은 +, 지출은 − 부호로 색 없이도 구분되게 한다. */
 @Composable
 private fun Amount(amount: Long, color: Color, sign: String) {
-    Text(
+    FitText(
         sign + MoneyFormatter.formatCompact(amount),
         style = MaterialTheme.typography.labelSmall.copy(letterSpacing = (-0.3).sp, fontFeatureSettings = "tnum"),
         color = color,
-        maxLines = 1,
-        softWrap = false,
-        overflow = TextOverflow.Clip,
+        minFontSize = 7.sp,
     )
 }
 

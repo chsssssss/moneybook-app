@@ -33,6 +33,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.ActionButtonRow
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountVisualTransformation
+import io.github.chsssssss.moneybook.core.designsystem.component.ConfirmDialog
 import io.github.chsssssss.moneybook.core.designsystem.component.DetailHeader
 import io.github.chsssssss.moneybook.core.designsystem.component.DetailListRow
 import io.github.chsssssss.moneybook.core.designsystem.component.EmptyListText
@@ -181,12 +182,11 @@ private fun AccountDetailContent(
 
     state.editor?.let { AdjustDialog(it, onEvent) }
     if (state.showNoChange) {
-        AlertDialog(
-            onDismissRequest = { onEvent(AccountDetailUiEvent.NoChangeDismissed) },
-            text = { Text(stringResource(Res.string.account_adjust_no_change)) },
-            confirmButton = {
-                TextButton(onClick = { onEvent(AccountDetailUiEvent.NoChangeDismissed) }) { Text(stringResource(Res.string.action_ok)) }
-            },
+        ConfirmDialog(
+            body = stringResource(Res.string.account_adjust_no_change),
+            confirmLabel = stringResource(Res.string.action_ok),
+            onConfirm = { onEvent(AccountDetailUiEvent.NoChangeDismissed) },
+            onDismiss = { onEvent(AccountDetailUiEvent.NoChangeDismissed) },
         )
     }
 }

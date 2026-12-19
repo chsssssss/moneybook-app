@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -81,16 +81,18 @@ fun SectionTitle(
 }
 
 /**
- * 탭 화면의 추가 버튼. 모든 탭에서 같은 모양(포인트 색, + 아이콘과 글자)으로 쓴다.
+ * 탭 화면의 추가 버튼. 모든 탭에서 같은 모양(포인트 색 원형, + 아이콘만)으로 쓴다.
+ * [label]은 화면에 보이지 않고 스크린 리더가 읽는다(예: "카드 등록").
  */
 @Composable
 fun AddFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    ExtendedFloatingActionButton(
+    FloatingActionButton(
         onClick = onClick,
-        icon = { Icon(painterResource(Res.drawable.ic_add), contentDescription = null) },
-        text = { Text(label, style = MaterialTheme.typography.titleSmall) },
+        shape = CircleShape,
         containerColor = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
         modifier = modifier,
-    )
+    ) {
+        Icon(painterResource(Res.drawable.ic_add), contentDescription = label)
+    }
 }

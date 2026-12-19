@@ -15,6 +15,9 @@ interface TransactionRepository {
     /** 가장 이른 거래 날짜. 거래가 없으면 null. */
     fun observeEarliestDate(): Flow<LocalDate?>
 
+    /** 확정 거래가 하나라도 있는 날짜. */
+    fun observeTransactionDates(): Flow<Set<LocalDate>>
+
     suspend fun findById(id: String): Transaction?
 
     /** [originalId]에 연결된 환불 금액 합계. [excludeRefundId]인 환불은 뺀다. */

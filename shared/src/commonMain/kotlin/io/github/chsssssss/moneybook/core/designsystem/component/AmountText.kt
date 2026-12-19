@@ -43,7 +43,7 @@ fun AmountText(
             )
             Spacer(Modifier.width(MoneybookTheme.spacing.xs))
         }
-        Text(text = MoneyFormatter.format(amount, signStyle), style = style, color = color)
+        FitText(text = MoneyFormatter.format(amount, signStyle), style = style, color = color)
     }
 }
 

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -16,6 +17,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.action_delete_digit
@@ -48,7 +50,12 @@ fun NumberKeypad(
                     Icon(painterResource(Res.drawable.ic_backspace), stringResource(Res.string.action_delete_digit))
                 }
             }
-            TextButton(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
+            // 완료는 포인트 색 큰 버튼으로: 숫자 키와 구분되고 바로 눈에 띄게.
+            Button(
+                onClick = onDone,
+                modifier = Modifier.fillMaxWidth().padding(top = spacing.xs).height(DONE_BUTTON_HEIGHT),
+                shape = MaterialTheme.shapes.medium,
+            ) {
                 Text(stringResource(Res.string.action_done), style = MaterialTheme.typography.titleMedium)
             }
         }
@@ -80,3 +87,5 @@ private fun RowScope.KeyButton(onClick: () -> Unit, content: @Composable () -> U
         Box(contentAlignment = Alignment.Center) { content() }
     }
 }
+
+private val DONE_BUTTON_HEIGHT = 52.dp

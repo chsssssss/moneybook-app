@@ -6,7 +6,7 @@
     <string name="tab_statistics">통계</string>
     <string name="tab_asset">자산</string>
     <string name="tab_card">카드</string>
-    <string name="tab_recurring">정기관리</string>
+    <string name="tab_recurring">고정 지출</string>
 
     <!-- 상단 -->
     <string name="title_search">검색</string>
@@ -26,7 +26,6 @@
     <string name="action_cancel">취소</string>
     <string name="action_done">완료</string>
     <string name="action_ok">확인</string>
-    <string name="action_copy">복사</string>
     <string name="action_delete">삭제</string>
     <string name="action_delete_digit">한 자리 지우기</string>
     <string name="weekday_mon">월</string>
@@ -54,6 +53,12 @@
     <string name="ledger_previous_year">이전 해</string>
     <string name="ledger_next_year">다음 해</string>
     <string name="ledger_this_month">이번 달로 이동</string>
+    <string name="ledger_year_range">%1$d년 – %2$d년</string>
+    <string name="ledger_previous_years">이전 연도</string>
+    <string name="ledger_next_years">다음 연도</string>
+    <string name="ledger_choose_year">연도 선택</string>
+    <string name="ledger_has_records">기록 있음</string>
+    <string name="ledger_picker_legend">점이 있는 곳은 기록이 있어요</string>
     <string name="ledger_income">수입</string>
     <string name="ledger_expense">지출</string>
     <string name="ledger_saving">저축</string>
@@ -61,7 +66,7 @@
     <string name="ledger_mode_list">전체 내역</string>
     <string name="ledger_day_empty">이 날은 거래가 없어요</string>
     <string name="ledger_load_more">이전 기간 더 보기</string>
-    <string name="ledger_add">거래 입력</string>
+    <string name="ledger_add">기록하기</string>
     <string name="ledger_transfer_title">%1$s → %2$s</string>
     <string name="ledger_refund_title">%1$s 환불</string>
     <string name="ledger_card_payment">카드 대금 상환</string>
@@ -72,17 +77,21 @@
     <string name="ledger_scheduled_confirm">확정</string>
     <string name="ledger_scheduled_skip">건너뛰기</string>
     <string name="ledger_scheduled_variable_help">금액이 달라지는 일정이에요. 실제 금액을 확인하고 확정해 주세요</string>
-    <string name="ledger_scheduled_confirm_failed">확정하지 못했어요. 정기 거래의 계좌·카테고리가 사용 중인지 확인해 주세요</string>
+    <string name="ledger_scheduled_confirm_failed">확정하지 못했어요. 고정 지출의 계좌·카테고리가 사용 중인지 확인해 주세요</string>
 
     <!-- 거래 입력 -->
-    <string name="title_transaction_add">거래 입력</string>
-    <string name="title_transaction_edit">거래 수정</string>
+    <string name="title_transaction_add">새 기록</string>
+    <string name="title_transaction_edit">기록 수정</string>
     <string name="title_refund_add">환불 등록</string>
     <string name="entry_type_expense">지출</string>
     <string name="entry_type_income">수입</string>
     <string name="entry_type_transfer">이체</string>
     <string name="entry_type_refund">환불</string>
-    <string name="tx_amount">금액</string>
+    <string name="tx_amount_question_expense">얼마를 썼나요?</string>
+    <string name="tx_amount_question_income">얼마를 받았나요?</string>
+    <string name="tx_amount_question_transfer">얼마를 옮기나요?</string>
+    <string name="tx_amount_question_refund">얼마를 돌려받았나요?</string>
+    <string name="tx_amount_question_adjustment">잔액을 얼마나 바꿀까요?</string>
     <string name="tx_quick_add_man">+%1$d만</string>
     <string name="tx_quick_add_description">금액에 %1$d만 원 더하기</string>
     <string name="tx_date">날짜</string>
@@ -127,7 +136,8 @@
     <string name="tx_error_refund_exceeds">환불할 수 있는 금액은 %1$s예요</string>
     <string name="tx_error_below_refunds">이미 환불된 %1$s보다 작게 바꿀 수 없어요</string>
     <string name="tx_error_blocked_by_refunds">환불이 있는 거래는 유형·결제수단·카테고리를 바꿀 수 없어요</string>
-    <string name="tx_delete_confirm_title">거래를 삭제할까요?</string>
+    <string name="tx_copy_action">같은 내용으로 새로 기록</string>
+    <string name="tx_delete_confirm_title">이 기록을 삭제할까요?</string>
     <string name="tx_delete_confirm_body">삭제하면 되돌릴 수 없어요. 계좌 잔액도 다시 계산돼요.</string>
     <string name="tx_delete_blocked_title">환불이 연결된 거래예요</string>
     <string name="tx_delete_blocked_body">연결된 환불 %1$s을 먼저 삭제해 주세요</string>
@@ -234,7 +244,7 @@
     <string name="settings_csv_export_help">확정된 거래를 표 형식 파일로 저장해요. 엑셀에서 열 수 있어요.</string>
     <string name="settings_data_working">처리하는 중…</string>
     <string name="settings_restore_confirm_title">백업에서 복구할까요?</string>
-    <string name="settings_restore_confirm_text">지금 앱에 있는 계좌·거래·카드·정기 거래·예적금 기록이 모두 백업 파일 내용으로 바뀌어요. 되돌릴 수 없어요.</string>
+    <string name="settings_restore_confirm_text">지금 앱에 있는 계좌·거래·카드·고정 지출·예적금 기록이 모두 백업 파일 내용으로 바뀌어요. 되돌릴 수 없어요.</string>
     <string name="settings_restore_confirm">파일 고르기</string>
     <string name="settings_saved">파일을 저장했어요</string>
     <string name="settings_save_failed">파일을 저장하지 못했어요</string>
@@ -273,9 +283,9 @@
     <string name="category_default_income_allowance">용돈</string>
     <string name="category_default_income_interest">이자·배당</string>
     <string name="category_default_income_other">기타</string>
-    <!-- 정기관리 -->
-    <string name="title_recurring_add">정기 거래 등록</string>
-    <string name="title_recurring_edit">정기 거래 수정</string>
+    <!-- 고정 지출(반복 거래) -->
+    <string name="title_recurring_add">고정 지출 등록</string>
+    <string name="title_recurring_edit">고정 지출 수정</string>
     <string name="recurring_kind_income">정기 수입</string>
     <string name="recurring_kind_fixed_expense">고정 지출</string>
     <string name="recurring_kind_subscription">구독</string>
@@ -293,9 +303,9 @@
     <string name="recurring_every_n_weeks">%1$d주마다</string>
     <string name="recurring_every_n_months">%1$d개월마다</string>
     <string name="recurring_every_n_years">%1$d년마다</string>
-    <string name="recurring_add">정기 거래 추가</string>
-    <string name="recurring_empty_title">등록한 정기 거래가 없어요</string>
-    <string name="recurring_empty_body">월세·급여·구독을 등록하면 앞으로 12개월 일정을 미리 보여 드려요</string>
+    <string name="recurring_add">고정 지출 추가</string>
+    <string name="recurring_intro_title">매달 나가는 돈, 한 번만 등록하세요</string>
+    <string name="recurring_intro_body">월세·통신비·구독료처럼 정해진 날 나가는 돈을 등록하면 그날 가계부에 자동으로 올라가고, 여기서 한눈에 볼 수 있어요</string>
     <string name="recurring_subscription_summary">구독 합계</string>
     <string name="recurring_monthly_cost">월 %1$s</string>
     <string name="recurring_annual_cost">연 %1$s</string>
@@ -334,16 +344,16 @@
     <string name="recurring_pause">일시정지</string>
     <string name="recurring_resume">다시 시작</string>
     <string name="recurring_end">종료</string>
-    <string name="recurring_end_confirm_title">정기 거래를 종료할까요?</string>
+    <string name="recurring_end_confirm_title">고정 지출을 종료할까요?</string>
     <string name="recurring_end_confirm_body">오늘 이후 예정된 일정이 모두 취소돼요. 이미 확정한 거래는 그대로이고, 종료한 규칙은 다시 시작할 수 없어요</string>
-    <string name="recurring_ended_notice">종료된 정기 거래예요. 내용을 바꿀 수 없어요</string>
+    <string name="recurring_ended_notice">종료된 고정 지출이에요. 내용을 바꿀 수 없어요</string>
     <string name="recurring_paused_notice">일시정지 중이에요. 다시 시작하면 오늘 이후 일정이 다시 생겨요</string>
-    <string name="recurring_not_found">정기 거래를 찾을 수 없어요</string>
+    <string name="recurring_not_found">고정 지출을 찾을 수 없어요</string>
     <string name="recurring_error_name_blank">이름을 입력해 주세요</string>
     <string name="recurring_error_name_too_long">이름은 30자까지 쓸 수 있어요</string>
     <string name="recurring_error_interval">간격은 1~99 사이로 입력해 주세요</string>
     <string name="recurring_error_end_before_start">종료일은 시작일과 같거나 뒤여야 해요</string>
-    <string name="recurring_error_rule_ended">종료된 정기 거래는 바꿀 수 없어요</string>
+    <string name="recurring_error_rule_ended">종료된 고정 지출은 바꿀 수 없어요</string>
     <string name="recurring_error_change_before_settled">%1$s에 처리한 일정이 있어서 그 이후 날짜부터 일정을 바꿀 수 있어요</string>
     <string name="title_card_add">카드 등록</string>
     <string name="title_card_edit">카드 수정</string>
@@ -510,7 +520,7 @@
     <string name="savings_no_accounts">고를 수 있는 입출금 계좌가 없어요. 자산 탭에서 계좌를 먼저 추가해 주세요.</string>
     <string name="savings_record_initial">가입 금액 이체 기록</string>
     <string name="savings_record_initial_help">출금 계좌에서 가입 금액을 옮긴 이체를 가입일에 남겨요. 현재 납입 원금에 넣지 않았을 때만 켜세요.</string>
-    <string name="savings_payment_rule_help">월 납입은 정기관리에 이체 예정으로 등록돼요. 오늘 이후 납입부터 만들어요.</string>
+    <string name="savings_payment_rule_help">월 납입은 고정 지출 탭에 이체 예정으로 등록돼요. 오늘 이후 납입부터 만들어요.</string>
     <string name="savings_estimate_title">만기 예상(참고용)</string>
     <string name="savings_estimate_principal">원금</string>
     <string name="savings_estimate_pre_tax">세전 이자</string>

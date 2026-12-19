@@ -94,6 +94,7 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedger
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.MoveCategoryUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveCategoriesUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerMonthUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveRecordedPeriodsUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveCategoryUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SetCategoryActiveUseCase
 import io.github.chsssssss.moneybook.feature.ledger.presentation.category.CategoryManageViewModel
@@ -211,6 +212,7 @@ val ledgerModule = module {
     factoryOf(::GetRefundableAmountUseCase)
     factoryOf(::ObserveLedgerReferenceDataUseCase)
     factoryOf(::ObserveLedgerMonthUseCase)
+    factoryOf(::ObserveRecordedPeriodsUseCase)
     factoryOf(::ObserveTransactionHistoryUseCase)
     viewModelOf(::LedgerViewModel)
     factoryOf(::ObserveCategoriesUseCase)

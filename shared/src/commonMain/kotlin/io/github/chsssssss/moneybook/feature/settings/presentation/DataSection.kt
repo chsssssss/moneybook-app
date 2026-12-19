@@ -4,14 +4,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chsssssss.moneybook.core.designsystem.component.ConfirmDialog
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.action_cancel
@@ -77,20 +76,14 @@ private fun DataSectionContent(state: DataUiState, onEvent: (DataUiEvent) -> Uni
         }
     }
     if (state.isConfirmingRestore) {
-        AlertDialog(
-            onDismissRequest = { onEvent(DataUiEvent.DismissRestore) },
-            title = { Text(stringResource(Res.string.settings_restore_confirm_title)) },
-            text = { Text(stringResource(Res.string.settings_restore_confirm_text)) },
-            confirmButton = {
-                TextButton(onClick = { onEvent(DataUiEvent.ConfirmRestore) }) {
-                    Text(stringResource(Res.string.settings_restore_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { onEvent(DataUiEvent.DismissRestore) }) {
-                    Text(stringResource(Res.string.action_cancel))
-                }
-            },
+        ConfirmDialog(
+            title = stringResource(Res.string.settings_restore_confirm_title),
+            body = stringResource(Res.string.settings_restore_confirm_text),
+            confirmLabel = stringResource(Res.string.settings_restore_confirm),
+            dismissLabel = stringResource(Res.string.action_cancel),
+            destructive = true,
+            onConfirm = { onEvent(DataUiEvent.ConfirmRestore) },
+            onDismiss = { onEvent(DataUiEvent.DismissRestore) },
         )
     }
 }

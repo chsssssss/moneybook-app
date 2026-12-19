@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
+import io.github.chsssssss.moneybook.core.designsystem.component.FitText
 import io.github.chsssssss.moneybook.core.designsystem.component.label
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.LedgerPeriod
@@ -291,11 +292,10 @@ private fun TotalsRow(totals: LedgerTotals) {
 private fun TotalCell(label: String, amount: Long, color: Color, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.xxs)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
+        FitText(
             MoneyFormatter.format(amount),
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
             color = color,
-            maxLines = 1,
         )
     }
 }
@@ -550,11 +550,10 @@ private val TREND_CHART_HEIGHT = 120.dp
 
 @Composable
 private fun RowScope.MonthAmount(amount: Long, color: Color) {
-    Text(
+    FitText(
         MoneyFormatter.format(amount),
-        style = MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.bodySmall.copy(textAlign = TextAlign.End),
         color = color,
-        textAlign = TextAlign.End,
         modifier = Modifier.weight(1f),
     )
 }

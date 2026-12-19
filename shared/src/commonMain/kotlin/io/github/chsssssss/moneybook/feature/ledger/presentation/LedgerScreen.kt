@@ -36,6 +36,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.AddFab
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
+import io.github.chsssssss.moneybook.core.designsystem.component.FitText
 import io.github.chsssssss.moneybook.core.designsystem.component.ScheduledConfirmDialog
 import io.github.chsssssss.moneybook.core.designsystem.component.fullDateLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
@@ -47,6 +48,7 @@ import io.github.chsssssss.moneybook.feature.ledger.presentation.component.Ledge
 import io.github.chsssssss.moneybook.feature.ledger.presentation.component.MonthPickerSheet
 import io.github.chsssssss.moneybook.feature.ledger.presentation.component.TransactionRow
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import kotlinx.datetime.number
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.ic_chevron_right
@@ -110,7 +112,7 @@ private fun LedgerContent(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = spacing.xxl + spacing.xxl + spacing.xl),
         ) {
-            item(key = "header") { PeriodHeader(period, state.totals, state.scheduledTotals, state.mode, onEvent) }
+            item(key = "header") { PeriodHeader(period, state.totals, state.scheduledTotals, state.mode, state.recordedPeriods, onEvent) }
             when (state.mode) {
                 LedgerViewMode.CALENDAR -> calendarSection(state, period, onEvent, onTransactionClick)
                 LedgerViewMode.LIST -> historySection(state, onEvent, onTransactionClick)
@@ -196,6 +198,7 @@ private fun PeriodHeader(
     totals: LedgerTotals,
     scheduledTotals: LedgerTotals,
     mode: LedgerViewMode,
+    recorded: Set<YearMonth>,
     onEvent: (LedgerUiEvent) -> Unit,
 ) {
     val spacing = MoneybookTheme.spacing
@@ -281,6 +284,7 @@ private fun PeriodHeader(
     if (showMonthPicker) {
         MonthPickerSheet(
             current = period.name,
+            recorded = recorded,
             onSelect = {
                 showMonthPicker = false
                 onEvent(LedgerUiEvent.PeriodSelected(it))
@@ -298,11 +302,10 @@ private fun PeriodHeader(
 private fun TotalCell(label: String, amount: Long, color: Color, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.xxs)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
+        FitText(
             MoneyFormatter.format(amount),
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
             color = color,
-            maxLines = 1,
         )
     }
 }
