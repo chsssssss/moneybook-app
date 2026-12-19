@@ -151,5 +151,17 @@ class RoomLedgerTest {
     @Test
     fun earliestDateIsNullWithoutTransactions() = runTest {
         assertEquals(null, transactions.observeEarliestDate().first())
+        assertEquals(emptySet(), transactions.observeTransactionDates().first())
+    }
+
+    @Test
+    fun transactionDatesAreDistinct() = runTest {
+        listOf(
+            income("bank", 1, date = LocalDate(2026, 12, 1), id = "a"),
+            income("bank", 2, date = LocalDate(2026, 12, 1), id = "b"),
+            income("bank", 3, date = LocalDate(2027, 1, 5), id = "c"),
+        ).forEach { assertEquals(SaveTransactionResult.Saved, save(it)) }
+
+        assertEquals(setOf(LocalDate(2026, 12, 1), LocalDate(2027, 1, 5)), transactions.observeTransactionDates().first())
     }
 }

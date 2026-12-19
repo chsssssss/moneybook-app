@@ -22,6 +22,9 @@ class RoomTransactionRepository(private val dao: LedgerTransactionDao) : Transac
     override fun observeEarliestDate(): Flow<LocalDate?> =
         dao.observeEarliestDate().map { it?.let(LocalDate::parse) }
 
+    override fun observeTransactionDates(): Flow<Set<LocalDate>> =
+        dao.observeDistinctDates().map { list -> list.mapTo(mutableSetOf(), LocalDate::parse) }
+
     override suspend fun findById(id: String): Transaction? = dao.findById(id)?.toDomain()
 
     override suspend fun refundTotal(originalId: String, excludeRefundId: String): Long =

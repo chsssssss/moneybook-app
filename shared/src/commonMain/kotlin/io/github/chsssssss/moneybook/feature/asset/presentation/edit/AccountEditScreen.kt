@@ -15,13 +15,11 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +30,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountVisualTransformation
+import io.github.chsssssss.moneybook.core.designsystem.component.ConfirmDialog
 import io.github.chsssssss.moneybook.core.designsystem.component.FormSectionLabel
 import io.github.chsssssss.moneybook.core.designsystem.component.PrimaryActionButton
 import io.github.chsssssss.moneybook.core.designsystem.component.SecondaryActionButton
@@ -215,27 +214,16 @@ private fun AccountEditContent(
     }
 
     if (state.confirmDeactivate) {
-        AlertDialog(
-            onDismissRequest = { onEvent(AccountEditUiEvent.DeactivateDismissed) },
-            title = { Text(stringResource(Res.string.account_deactivate_confirm_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        Res.string.account_deactivate_confirm_body,
-                        MoneyFormatter.format(state.currentBalance ?: 0L),
-                    ),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { onEvent(AccountEditUiEvent.DeactivateConfirmed) }) {
-                    Text(stringResource(Res.string.account_deactivate))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { onEvent(AccountEditUiEvent.DeactivateDismissed) }) {
-                    Text(stringResource(Res.string.action_cancel))
-                }
-            },
+        ConfirmDialog(
+            title = stringResource(Res.string.account_deactivate_confirm_title),
+            body = stringResource(
+                Res.string.account_deactivate_confirm_body,
+                MoneyFormatter.format(state.currentBalance ?: 0L),
+            ),
+            confirmLabel = stringResource(Res.string.account_deactivate),
+            dismissLabel = stringResource(Res.string.action_cancel),
+            onConfirm = { onEvent(AccountEditUiEvent.DeactivateConfirmed) },
+            onDismiss = { onEvent(AccountEditUiEvent.DeactivateDismissed) },
         )
     }
 }

@@ -22,6 +22,10 @@ interface LedgerTransactionDao {
     @Query("SELECT MIN(date) FROM ledger_transaction")
     fun observeEarliestDate(): Flow<String?>
 
+    /** 거래가 있는 날짜(ISO-8601, 중복 없음). 기간 선택에서 기록이 있는 달을 표시할 때 쓴다. */
+    @Query("SELECT DISTINCT date FROM ledger_transaction")
+    fun observeDistinctDates(): Flow<List<String>>
+
     @Query("SELECT * FROM ledger_transaction WHERE id = :id")
     suspend fun findById(id: String): LedgerTransactionEntity?
 

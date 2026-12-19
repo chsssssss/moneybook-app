@@ -21,6 +21,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,6 +37,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.AddFab
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
+import io.github.chsssssss.moneybook.core.designsystem.component.FitText
 import io.github.chsssssss.moneybook.core.designsystem.component.InitialBadge
 import io.github.chsssssss.moneybook.core.designsystem.component.ScheduledConfirmDialog
 import io.github.chsssssss.moneybook.core.designsystem.component.SectionBand
@@ -44,6 +46,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.monthDayLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.AmountTextStyles
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
+import io.github.chsssssss.moneybook.core.util.keepWordsTogether
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringKind
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringTarget
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RuleStatus
@@ -58,8 +61,8 @@ import moneybook.shared.generated.resources.recurring_add
 import moneybook.shared.generated.resources.recurring_annual_cost
 import moneybook.shared.generated.resources.recurring_d_day
 import moneybook.shared.generated.resources.recurring_d_day_today
-import moneybook.shared.generated.resources.recurring_empty_body
-import moneybook.shared.generated.resources.recurring_empty_title
+import moneybook.shared.generated.resources.recurring_intro_body
+import moneybook.shared.generated.resources.recurring_intro_title
 import moneybook.shared.generated.resources.recurring_monthly_cost
 import moneybook.shared.generated.resources.recurring_next
 import moneybook.shared.generated.resources.recurring_no_next
@@ -77,7 +80,7 @@ import moneybook.shared.generated.resources.recurring_variable
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** 정기관리 탭: 정기 수입·고정 지출·구독·자동이체 목록. */
+/** 고정 지출 탭: 정기 수입·고정 지출·구독·자동이체 목록. 맨 위에 탭 설명을 둔다. */
 @Composable
 fun RecurringScreen(
     onRuleClick: (ruleId: String) -> Unit,
@@ -127,15 +130,41 @@ private fun RecurringEmpty(onAddRule: () -> Unit, modifier: Modifier = Modifier)
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
-        Text(stringResource(Res.string.recurring_empty_title), style = MaterialTheme.typography.titleMedium)
         Text(
-            stringResource(Res.string.recurring_empty_body),
-            style = MaterialTheme.typography.bodyMedium,
+            stringResource(Res.string.recurring_intro_title).keepWordsTogether(),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            stringResource(Res.string.recurring_intro_body).keepWordsTogether(),
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(spacing.sm))
         Button(onClick = onAddRule) { Text(stringResource(Res.string.recurring_add)) }
+    }
+}
+
+/** 탭이 무엇을 하는지 알려 주는 안내 카드(목록 맨 위). */
+@Composable
+private fun IntroCard() {
+    val spacing = MoneybookTheme.spacing
+    Surface(
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.lg, vertical = spacing.sm),
+    ) {
+        Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+            Text(
+                stringResource(Res.string.recurring_intro_title).keepWordsTogether(),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(stringResource(Res.string.recurring_intro_body).keepWordsTogether(), style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
 
@@ -151,6 +180,7 @@ private fun RuleList(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = spacing.sm, bottom = spacing.xxl + spacing.xxl + spacing.xl),
     ) {
+        item(key = "intro") { IntroCard() }
         if (overview.overdueCount > 0) {
             item(key = "overdue") { OverdueBanner(overview.overdueCount, overdueExpanded) { onEvent(RecurringUiEvent.OverdueToggled) } }
             if (overdueExpanded) {
@@ -259,9 +289,10 @@ private fun SubscriptionSummary(overview: RecurringOverview) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(
+            FitText(
                 stringResource(Res.string.recurring_monthly_cost, MoneyFormatter.format(overview.subscriptionMonthly)),
                 style = AmountTextStyles.large,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 stringResource(Res.string.recurring_annual_cost, MoneyFormatter.format(overview.subscriptionAnnual)),

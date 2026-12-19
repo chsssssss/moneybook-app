@@ -12,6 +12,7 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.LedgerMonth
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.LedgerReferenceData
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerMonthUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveRecordedPeriodsUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveTransactionHistoryUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.TransactionHistory
 import io.github.chsssssss.moneybook.core.util.AmountInput
@@ -98,6 +99,8 @@ data class LedgerUiState(
     val scheduledTotals: LedgerTotals = LedgerTotals(),
     val scheduledDailyTotals: Map<LocalDate, LedgerTotals> = emptyMap(),
     val scheduledAction: ScheduledAction? = null,
+    /** 확정 거래가 있는 가계부 월(기간 선택에서 표시). */
+    val recordedPeriods: Set<YearMonth> = emptySet(),
 )
 
 sealed interface LedgerUiEvent {
@@ -132,6 +135,7 @@ class LedgerViewModel(
     private val observeScheduledPeriod: ObserveScheduledPeriodUseCase,
     private val confirmScheduled: ConfirmScheduledUseCase,
     private val skipScheduled: SkipScheduledUseCase,
+    observeRecordedPeriods: ObserveRecordedPeriodsUseCase,
 ) : ViewModel() {
 
     private val today = getToday()
@@ -158,14 +162,18 @@ class LedgerViewModel(
         (0 until extra).fold(p) { acc, _ -> acc.previous() }.start
     }.flatMapLatest { observeHistory(it) }
 
+    private val recordedPeriods = observeMonthStartDay().flatMapLatest { observeRecordedPeriods(it) }
+
     val uiState: StateFlow<LedgerUiState> =
         combine(
             month,
             history,
             observeReferenceData(),
             combine(selectedDate, mode, scheduledAction) { selected, mode, action -> Triple(selected, mode, action) },
-        ) { (month, scheduled), history, reference, (selected, mode, action) ->
-            buildState(month, scheduled, history, reference, selected, mode).copy(scheduledAction = action)
+            recordedPeriods,
+        ) { (month, scheduled), history, reference, (selected, mode, action), recorded ->
+            buildState(month, scheduled, history, reference, selected, mode)
+                .copy(scheduledAction = action, recordedPeriods = recorded)
         }
             .catch { emit(LedgerUiState(isLoading = false, isError = true)) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LedgerUiState())

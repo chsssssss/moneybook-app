@@ -1,5 +1,9 @@
 package io.github.chsssssss.moneybook.feature.ledger.presentation.edit
 
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,11 +21,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -29,6 +33,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -45,6 +51,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -53,10 +60,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.datetime.UtcDateMillis
+import io.github.chsssssss.moneybook.core.designsystem.component.ConfirmDialog
+import io.github.chsssssss.moneybook.core.designsystem.component.FitText
 import io.github.chsssssss.moneybook.core.designsystem.component.FormSectionLabel
 import io.github.chsssssss.moneybook.core.designsystem.component.NumberKeypad
 import io.github.chsssssss.moneybook.core.designsystem.component.fullDateLabel
@@ -67,11 +77,12 @@ import io.github.chsssssss.moneybook.core.model.AdjustmentDirection
 import io.github.chsssssss.moneybook.core.model.ExclusionType
 import io.github.chsssssss.moneybook.core.model.PerformanceOverride
 import io.github.chsssssss.moneybook.core.model.TransactionValidationError
+import io.github.chsssssss.moneybook.core.navigation.TopBarActions
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionFormField
 import moneybook.shared.generated.resources.Res
+import moneybook.shared.generated.resources.ic_delete
 import moneybook.shared.generated.resources.action_cancel
-import moneybook.shared.generated.resources.action_copy
 import moneybook.shared.generated.resources.action_delete
 import moneybook.shared.generated.resources.action_ok
 import moneybook.shared.generated.resources.action_save
@@ -86,10 +97,15 @@ import moneybook.shared.generated.resources.tx_account_expense
 import moneybook.shared.generated.resources.tx_account_from
 import moneybook.shared.generated.resources.tx_account_income
 import moneybook.shared.generated.resources.tx_account_to
-import moneybook.shared.generated.resources.tx_amount
+import moneybook.shared.generated.resources.tx_amount_question_adjustment
+import moneybook.shared.generated.resources.tx_amount_question_expense
+import moneybook.shared.generated.resources.tx_amount_question_income
+import moneybook.shared.generated.resources.tx_amount_question_refund
+import moneybook.shared.generated.resources.tx_amount_question_transfer
 import moneybook.shared.generated.resources.tx_card_chip
 import moneybook.shared.generated.resources.tx_category
 import moneybook.shared.generated.resources.tx_date
+import moneybook.shared.generated.resources.tx_copy_action
 import moneybook.shared.generated.resources.tx_delete_blocked_body
 import moneybook.shared.generated.resources.tx_delete_blocked_title
 import moneybook.shared.generated.resources.tx_delete_confirm_body
@@ -130,6 +146,7 @@ import moneybook.shared.generated.resources.tx_refund_action
 import moneybook.shared.generated.resources.tx_refund_original
 import moneybook.shared.generated.resources.tx_refundable
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -147,6 +164,8 @@ fun TransactionEditScreen(
     onRefund: (transactionId: String) -> Unit,
     onAddAccount: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 탑바에 삭제 버튼을 올릴 때 쓰는 화면 키(내비게이션 키). null이면 탑바 버튼 없음. */
+    topBarKey: Any? = null,
     viewModel: TransactionEditViewModel = koinViewModel { parametersOf(args) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -157,6 +176,7 @@ fun TransactionEditScreen(
         onCopy = { args.transactionId?.let(onCopy) },
         onRefund = { args.transactionId?.let(onRefund) },
         onAddAccount = onAddAccount,
+        topBarKey = topBarKey,
         modifier = modifier,
     )
 }
@@ -169,6 +189,7 @@ private fun TransactionEditContent(
     onCopy: () -> Unit,
     onRefund: () -> Unit,
     onAddAccount: () -> Unit,
+    topBarKey: Any?,
     modifier: Modifier = Modifier,
 ) {
     val spacing = MoneybookTheme.spacing
@@ -180,6 +201,15 @@ private fun TransactionEditContent(
 
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+
+    // 삭제는 탑바 오른쪽 휴지통 아이콘으로(저장 버튼과 멀리 두어 잘못 누르지 않게).
+    if (state.isEdit && topBarKey != null) {
+        TopBarActions(owner = topBarKey) {
+            IconButton(onClick = { confirmDelete = true }) {
+                Icon(painterResource(Res.drawable.ic_delete), contentDescription = stringResource(Res.string.action_delete))
+            }
+        }
+    }
 
     Column(modifier.fillMaxSize().imePadding()) {
         Column(
@@ -281,12 +311,11 @@ private fun TransactionEditContent(
             if (state.isEdit) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
                     if (!state.isReadOnly) {
-                        OutlinedButton(onClick = onCopy) { Text(stringResource(Res.string.action_copy)) }
+                        OutlinedButton(onClick = onCopy) { Text(stringResource(Res.string.tx_copy_action)) }
                     }
                     if (state.type == EntryType.EXPENSE) {
                         OutlinedButton(onClick = onRefund) { Text(stringResource(Res.string.tx_refund_action)) }
                     }
-                    OutlinedButton(onClick = { confirmDelete = true }) { Text(stringResource(Res.string.action_delete)) }
                 }
             }
         }
@@ -318,31 +347,26 @@ private fun TransactionEditContent(
         )
     }
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(Res.string.tx_delete_confirm_title)) },
-            text = { Text(stringResource(Res.string.tx_delete_confirm_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    onEvent(TransactionEditUiEvent.Delete)
-                }) { Text(stringResource(Res.string.action_delete)) }
+        ConfirmDialog(
+            title = stringResource(Res.string.tx_delete_confirm_title),
+            body = stringResource(Res.string.tx_delete_confirm_body),
+            confirmLabel = stringResource(Res.string.action_delete),
+            dismissLabel = stringResource(Res.string.action_cancel),
+            destructive = true,
+            onConfirm = {
+                confirmDelete = false
+                onEvent(TransactionEditUiEvent.Delete)
             },
-            dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text(stringResource(Res.string.action_cancel)) }
-            },
+            onDismiss = { confirmDelete = false },
         )
     }
     state.deleteBlockedByRefunds?.let { refunded ->
-        AlertDialog(
-            onDismissRequest = { onEvent(TransactionEditUiEvent.DeleteBlockedDismissed) },
-            title = { Text(stringResource(Res.string.tx_delete_blocked_title)) },
-            text = { Text(stringResource(Res.string.tx_delete_blocked_body, MoneyFormatter.format(refunded))) },
-            confirmButton = {
-                TextButton(onClick = { onEvent(TransactionEditUiEvent.DeleteBlockedDismissed) }) {
-                    Text(stringResource(Res.string.action_ok))
-                }
-            },
+        ConfirmDialog(
+            title = stringResource(Res.string.tx_delete_blocked_title),
+            body = stringResource(Res.string.tx_delete_blocked_body, MoneyFormatter.format(refunded)),
+            confirmLabel = stringResource(Res.string.action_ok),
+            onConfirm = { onEvent(TransactionEditUiEvent.DeleteBlockedDismissed) },
+            onDismiss = { onEvent(TransactionEditUiEvent.DeleteBlockedDismissed) },
         )
     }
 }
@@ -389,44 +413,111 @@ private fun TypeTabs(state: TransactionEditUiState, onEvent: (TransactionEditUiE
     }
 }
 
+/**
+ * 금액 칸. 키패드가 열려 있으면 입력 중임을 보여 준다:
+ * 포인트 색 숫자 + 깜빡이는 커서 + 포인트 색 밑줄. 0원이면 흐린 "0"을 자리 표시로 둔다.
+ * 위 라벨은 유형별 질문("얼마를 썼나요?")이다.
+ */
 @Composable
 private fun AmountField(state: TransactionEditUiState, onEvent: (TransactionEditUiEvent) -> Unit) {
     val missing = TransactionFormField.AMOUNT in state.missing
+    val colors = MaterialTheme.colorScheme
+    val active = state.keypadVisible && !state.isReadOnly
+    val spacing = MoneybookTheme.spacing
     Column(
         Modifier
             .fillMaxWidth()
             .clickable(enabled = !state.isReadOnly) { onEvent(TransactionEditUiEvent.AmountClicked) }
-            .padding(vertical = MoneybookTheme.spacing.sm),
+            .padding(vertical = spacing.sm),
     ) {
         Text(
-            stringResource(Res.string.tx_amount),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            stringResource(amountQuestion(state.type)),
+            style = MaterialTheme.typography.titleSmall,
+            color = if (active) colors.primary else colors.onSurfaceVariant,
         )
+        Spacer(Modifier.height(spacing.xs))
         // 잔액 보정은 방향을 부호로 보여 준다(금액 자체는 양수로 저장).
         val shown = if (state.adjustmentDirection == AdjustmentDirection.DECREASE) -state.amount else state.amount
-        Text(
-            MoneyFormatter.format(
-                shown,
-                if (state.adjustmentDirection != null) MoneyFormatter.SignStyle.ALWAYS else MoneyFormatter.SignStyle.NEGATIVE_ONLY,
-            ),
-            style = AmountTextStyles.large.copy(fontSize = AMOUNT_FONT_SIZE),
-            color = when {
-                missing -> MaterialTheme.colorScheme.error
-                state.keypadVisible -> MaterialTheme.colorScheme.primary
-                else -> MaterialTheme.colorScheme.onSurface
-            },
+        val amountColor = when {
+            missing -> colors.error
+            active -> colors.primary
+            else -> colors.onSurface
+        }
+        val amountStyle = AmountTextStyles.large.copy(fontSize = AMOUNT_FONT_SIZE)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // 큰 금액은 글자를 줄여 한 줄에 다 보이게 한다(잘림·말줄임 없음). 커서 자리는 남긴다.
+            FitText(
+                MoneyFormatter.format(
+                    shown,
+                    if (state.adjustmentDirection != null) MoneyFormatter.SignStyle.ALWAYS else MoneyFormatter.SignStyle.NEGATIVE_ONLY,
+                ),
+                style = amountStyle,
+                // 아직 입력 전(0원)이면 흐리게: 자리 표시처럼 보이게 한다.
+                color = if (state.amount == 0L && !missing) colors.onSurfaceVariant.copy(alpha = PLACEHOLDER_ALPHA) else amountColor,
+                minFontSize = AMOUNT_MIN_FONT_SIZE,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (active) BlinkingCursor(color = colors.primary, height = AMOUNT_CURSOR_HEIGHT)
+        }
+        Spacer(Modifier.height(spacing.xs))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(if (active || missing) 2.dp else 1.dp)
+                .background(
+                    when {
+                        missing -> colors.error
+                        active -> colors.primary
+                        else -> colors.outlineVariant
+                    },
+                ),
         )
         // 큰 금액은 만·억 단위로 한 번 더 읽어 준다(예: 1만 2,000원).
         if (state.amount >= KOREAN_READING_MIN) {
             Text(
                 MoneyFormatter.formatKorean(state.amount),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(top = spacing.xs),
             )
         }
         if (missing) ErrorText(stringResource(Res.string.tx_missing_amount))
     }
+}
+
+/** 입력 중인 칸 끝의 깜빡이는 세로 막대(0.5초 보임, 0.5초 숨김). */
+@Composable
+private fun BlinkingCursor(color: Color, height: Dp) {
+    val transition = rememberInfiniteTransition()
+    val alpha by transition.animateFloat(
+        initialValue = 1f,
+        targetValue = 0f,
+        animationSpec = infiniteRepeatable(
+            animation = keyframes {
+                durationMillis = CURSOR_BLINK_MILLIS
+                1f at 0
+                1f at CURSOR_BLINK_MILLIS / 2 - 1
+                0f at CURSOR_BLINK_MILLIS / 2
+                0f at CURSOR_BLINK_MILLIS
+            },
+        ),
+    )
+    Box(
+        Modifier
+            .padding(start = MoneybookTheme.spacing.xxs)
+            .width(2.dp)
+            .height(height)
+            .alpha(alpha)
+            .background(color),
+    )
+}
+
+private fun amountQuestion(type: EntryType): StringResource = when (type) {
+    EntryType.EXPENSE -> Res.string.tx_amount_question_expense
+    EntryType.INCOME -> Res.string.tx_amount_question_income
+    EntryType.TRANSFER -> Res.string.tx_amount_question_transfer
+    EntryType.REFUND -> Res.string.tx_amount_question_refund
+    EntryType.ADJUSTMENT -> Res.string.tx_amount_question_adjustment
 }
 
 /** 키패드 위 빠른 입력 버튼: 지금 금액에 만 원 단위를 더한다. */
@@ -739,7 +830,11 @@ private fun TransactionValidationError.message(): String = when (this) {
 }
 
 private val TAB_HEIGHT = 40.dp
-private val AMOUNT_FONT_SIZE = 32.sp
+private val AMOUNT_FONT_SIZE = 36.sp
+private val AMOUNT_CURSOR_HEIGHT = 36.dp
+private val AMOUNT_MIN_FONT_SIZE = 16.sp
+private const val PLACEHOLDER_ALPHA = 0.5f
+private const val CURSOR_BLINK_MILLIS = 1_000
 private val CATEGORY_ICON_SIZE = 48.dp
 private val SELECTED_BORDER = 2.dp
 private val PRIMARY_BUTTON_HEIGHT = 56.dp

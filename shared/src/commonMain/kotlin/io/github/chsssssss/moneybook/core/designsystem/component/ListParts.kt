@@ -1,5 +1,10 @@
 package io.github.chsssssss.moneybook.core.designsystem.component
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -7,12 +12,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -81,16 +93,48 @@ fun SectionTitle(
 }
 
 /**
- * 탭 화면의 추가 버튼. 모든 탭에서 같은 모양(포인트 색, + 아이콘과 글자)으로 쓴다.
+ * 탭 화면의 추가 버튼. 모든 탭에서 같은 모양(포인트 색 원형, + 아이콘만)으로 쓴다.
+ * [label]은 화면에 보이지 않고 스크린 리더가 읽는다(예: "카드 등록").
  */
 @Composable
-fun AddFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    ExtendedFloatingActionButton(
-        onClick = onClick,
-        icon = { Icon(painterResource(Res.drawable.ic_add), contentDescription = null) },
-        text = { Text(label, style = MaterialTheme.typography.titleSmall) },
-        containerColor = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-        modifier = modifier,
-    )
+fun AddFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, visible: Boolean = true) {
+    AnimatedVisibility(visible = visible, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut(), modifier = modifier) {
+        FloatingActionButton(
+            onClick = onClick,
+            shape = CircleShape,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+        ) {
+            Icon(painterResource(Res.drawable.ic_add), contentDescription = label)
+        }
+    }
+}
+
+/**
+ * 목록을 아래로 내리는 동안에는 추가 버튼을 숨겨 내용을 가리지 않게 한다.
+ * 위로 올리거나, 맨 위·맨 아래에 닿으면 다시 보인다(맨 아래는 목록 아래 여백이 버튼 자리를 비워 둔다).
+ */
+@Composable
+fun rememberFabVisible(listState: LazyListState): Boolean {
+    var visible by remember { mutableStateOf(true) }
+    LaunchedEffect(listState) {
+        var lastIndex = listState.firstVisibleItemIndex
+        var lastOffset = listState.firstVisibleItemScrollOffset
+        snapshotFlow {
+            Triple(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, listState.canScrollForward)
+        }.collect { (index, offset, canScrollForward) ->
+            val down = index > lastIndex || (index == lastIndex && offset > lastOffset)
+            val up = index < lastIndex || (index == lastIndex && offset < lastOffset)
+            visible = when {
+                index == 0 && offset == 0 -> true
+                !canScrollForward -> true
+                down -> false
+                up -> true
+                else -> visible
+            }
+            lastIndex = index
+            lastOffset = offset
+        }
+    }
+    return visible
 }

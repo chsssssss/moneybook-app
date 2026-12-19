@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.component.AddFab
+import io.github.chsssssss.moneybook.core.designsystem.component.ConfirmDialog
 import io.github.chsssssss.moneybook.core.designsystem.component.InitialBadge
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.Category
@@ -109,15 +110,12 @@ private fun CategoryManageContent(
 
     state.editor?.let { EditorDialog(it, onEvent) }
     if (state.showLastActiveMessage) {
-        AlertDialog(
-            onDismissRequest = { onEvent(CategoryManageUiEvent.MessageDismissed) },
-            title = { Text(stringResource(Res.string.category_last_active_title)) },
-            text = { Text(stringResource(Res.string.category_last_active_body)) },
-            confirmButton = {
-                TextButton(onClick = { onEvent(CategoryManageUiEvent.MessageDismissed) }) {
-                    Text(stringResource(Res.string.action_ok))
-                }
-            },
+        ConfirmDialog(
+            title = stringResource(Res.string.category_last_active_title),
+            body = stringResource(Res.string.category_last_active_body),
+            confirmLabel = stringResource(Res.string.action_ok),
+            onConfirm = { onEvent(CategoryManageUiEvent.MessageDismissed) },
+            onDismiss = { onEvent(CategoryManageUiEvent.MessageDismissed) },
         )
     }
 }

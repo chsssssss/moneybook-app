@@ -7,6 +7,7 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.service.LedgerTotals
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerMonthUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveRecordedPeriodsUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveTransactionHistoryUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ObserveMonthStartDayUseCase
 import io.github.chsssssss.moneybook.core.util.IdGenerator
@@ -79,6 +80,7 @@ class LedgerViewModelTest {
         observeScheduledPeriod = ObserveScheduledPeriodUseCase(recurring, accounts),
         confirmScheduled = ConfirmScheduledUseCase(recurring, transactions, accounts, categories, runner, ids, clock),
         skipScheduled = SkipScheduledUseCase(recurring, runner, clock),
+        observeRecordedPeriods = ObserveRecordedPeriodsUseCase(transactions),
     )
 
     /** 매월 [day]일 지출 규칙(12월부터 회차 생성). */

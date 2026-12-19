@@ -53,6 +53,7 @@ class FakeTransactionRepository(initial: List<Transaction> = emptyList()) : Tran
     override fun observeBetween(start: LocalDate, endInclusive: LocalDate): Flow<List<Transaction>> =
         state.map { map -> map.values.filter { it.date in start..endInclusive }.sortedWith(compareBy({ it.date }, { it.createdAt })) }
     override fun observeEarliestDate(): Flow<LocalDate?> = state.map { map -> map.values.minOfOrNull { it.date } }
+    override fun observeTransactionDates(): Flow<Set<LocalDate>> = state.map { map -> map.values.mapTo(mutableSetOf()) { it.date } }
     override suspend fun findById(id: String): Transaction? = state.value[id]
     override suspend fun refundTotal(originalId: String, excludeRefundId: String): Long =
         state.value.values.filterIsInstance<Transaction.Refund>()

@@ -17,6 +17,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,7 @@ import io.github.chsssssss.moneybook.core.navigation.CardRoute
 import io.github.chsssssss.moneybook.core.navigation.CatalogSearchRoute
 import io.github.chsssssss.moneybook.core.navigation.CategoryManageRoute
 import io.github.chsssssss.moneybook.core.navigation.LedgerRoute
+import io.github.chsssssss.moneybook.core.navigation.LocalTopBarActions
 import io.github.chsssssss.moneybook.core.navigation.RecurringEditRoute
 import io.github.chsssssss.moneybook.core.navigation.RecurringRoute
 import io.github.chsssssss.moneybook.core.navigation.Route
@@ -54,6 +56,7 @@ import io.github.chsssssss.moneybook.core.navigation.SavingsRoute
 import io.github.chsssssss.moneybook.core.navigation.SearchRoute
 import io.github.chsssssss.moneybook.core.navigation.SettingsRoute
 import io.github.chsssssss.moneybook.core.navigation.StatisticsRoute
+import io.github.chsssssss.moneybook.core.navigation.TopBarActionsState
 import io.github.chsssssss.moneybook.core.navigation.TopLevelBackStacks
 import io.github.chsssssss.moneybook.core.navigation.TransactionEditRoute
 import io.github.chsssssss.moneybook.core.navigation.navSavedStateConfiguration
@@ -152,54 +155,64 @@ fun MoneybookNavigation(modifier: Modifier = Modifier) {
     val currentKey = navigator.currentStack.last()
     val isTabRoot = navigator.currentStack.size == 1
 
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(stringResource(titleOf(currentKey, currentTab))) },
-                navigationIcon = {
-                    if (!isTabRoot) {
-                        IconButton(onClick = { navigator.goBack() }) {
-                            Icon(painterResource(Res.drawable.ic_arrow_back), stringResource(Res.string.action_back))
+    val topBarActions = remember { TopBarActionsState() }
+
+    CompositionLocalProvider(LocalTopBarActions provides topBarActions) {
+        Scaffold(
+            modifier = modifier,
+            topBar = {
+                CenterAlignedTopAppBar(
+                    title = { Text(stringResource(titleOf(currentKey, currentTab))) },
+                    navigationIcon = {
+                        if (!isTabRoot) {
+                            IconButton(onClick = { navigator.goBack() }) {
+                                Icon(painterResource(Res.drawable.ic_arrow_back), stringResource(Res.string.action_back))
+                            }
                         }
-                    }
-                },
-                actions = {
-                    if (isTabRoot) {
-                        IconButton(onClick = { navigator.navigate(SearchRoute) }) {
-                            Icon(painterResource(Res.drawable.ic_search), stringResource(Res.string.action_search))
+                    },
+                    actions = {
+                        if (!isTabRoot && topBarActions.owner == currentKey) {
+                            topBarActions.content?.invoke(this)
                         }
-                        IconButton(onClick = { navigator.navigate(SettingsRoute) }) {
-                            Icon(painterResource(Res.drawable.ic_settings), stringResource(Res.string.action_settings))
+                        if (isTabRoot) {
+                            IconButton(onClick = { navigator.navigate(SearchRoute) }) {
+                                Icon(painterResource(Res.drawable.ic_search), stringResource(Res.string.action_search))
+                            }
+                            IconButton(onClick = { navigator.navigate(SettingsRoute) }) {
+                                Icon(painterResource(Res.drawable.ic_settings), stringResource(Res.string.action_settings))
+                            }
                         }
-                    }
-                },
-            )
-        },
-        bottomBar = {
-            // 기본 높이(80dp)는 iOS 홈 표시줄 여백까지 더해지면 두꺼워 보여 줄인다. 아래 여백 부분도 같은 색으로 칠한다.
-            Surface(color = NavigationBarDefaults.containerColor) {
-                NavigationBar(
-                    windowInsets = WindowInsets(0, 0, 0, 0),
-                    modifier = Modifier.navigationBarsPadding().height(NAVIGATION_BAR_HEIGHT),
-                ) {
-                    TopLevelDestination.entries.forEach { tab ->
-                        NavigationBarItem(
-                            selected = tab == currentTab,
-                            onClick = { navigator.selectTab(tab) },
-                            icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                            label = { Text(stringResource(tab.label)) },
-                        )
+                    },
+                )
+            },
+            bottomBar = {
+                // 입력·수정 화면에서는 탭바를 숨겨 키패드·폼 자리를 넓힌다(뒤로 가기로 돌아간다).
+                if (!isFormRoute(currentKey)) {
+                    // 기본 높이(80dp)는 iOS 홈 표시줄 여백까지 더해지면 두꺼워 보여 줄인다. 아래 여백 부분도 같은 색으로 칠한다.
+                    Surface(color = NavigationBarDefaults.containerColor) {
+                        NavigationBar(
+                            windowInsets = WindowInsets(0, 0, 0, 0),
+                            modifier = Modifier.navigationBarsPadding().height(NAVIGATION_BAR_HEIGHT),
+                        ) {
+                            TopLevelDestination.entries.forEach { tab ->
+                                NavigationBarItem(
+                                    selected = tab == currentTab,
+                                    onClick = { navigator.selectTab(tab) },
+                                    icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                                    label = { Text(stringResource(tab.label)) },
+                                )
+                            }
+                        }
                     }
                 }
+            },
+        ) { innerPadding ->
+            Box(Modifier.fillMaxSize().padding(innerPadding)) {
+                NavDisplay(
+                    entries = navigator.visibleTabs.flatMap { entriesByTab.getValue(it) },
+                    onBack = { navigator.goBack() },
+                )
             }
-        },
-    ) { innerPadding ->
-        Box(Modifier.fillMaxSize().padding(innerPadding)) {
-            NavDisplay(
-                entries = navigator.visibleTabs.flatMap { entriesByTab.getValue(it) },
-                onBack = { navigator.goBack() },
-            )
         }
     }
 }
@@ -311,6 +324,7 @@ private fun moneybookEntryProvider(
                     navigator.navigate(TransactionEditRoute(refundOfId = it))
                 },
                 onAddAccount = { navigator.navigate(AccountEditRoute()) },
+                topBarKey = route,
             )
         }
         entry<AccountDetailRoute>(clazzContentKey = key) { route ->
@@ -330,6 +344,14 @@ private fun moneybookEntryProvider(
             AccountEditScreen(accountId = route.accountId, onDone = { navigator.goBack() })
         }
     }
+
+/** 탭바를 숨기는 입력·수정 화면. */
+private fun isFormRoute(key: NavKey): Boolean = when (key) {
+    is TransactionEditRoute, is AccountEditRoute, is CardEditRoute, is RecurringEditRoute,
+    SavingsEditRoute, is SavingsCloseRoute,
+    -> true
+    else -> false
+}
 
 private fun titleOf(key: NavKey, tab: TopLevelDestination): StringResource = when (val route = key as Route) {
     SearchRoute -> Res.string.title_search
