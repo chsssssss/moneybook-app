@@ -1,9 +1,9 @@
 package io.github.chsssssss.moneybook.feature.card.presentation
 
 import io.github.chsssssss.moneybook.core.model.CardKind
+import io.github.chsssssss.moneybook.core.model.ExclusionType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.core.util.IdGenerator
-import io.github.chsssssss.moneybook.core.model.ExclusionType
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformanceBasis
 import io.github.chsssssss.moneybook.feature.card.domain.model.PerformancePolicyError
 import io.github.chsssssss.moneybook.feature.card.domain.model.RefundMonthRule
@@ -22,9 +22,11 @@ import io.github.chsssssss.moneybook.feature.card.presentation.policy.CardPolicy
 import io.github.chsssssss.moneybook.feature.card.presentation.policy.CardPolicyUiEvent
 import io.github.chsssssss.moneybook.feature.card.presentation.policy.CardPolicyViewModel
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveCategoriesUseCase
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.ObserveScheduledPeriodUseCase
 import io.github.chsssssss.moneybook.testing.FakeAccountRepository
 import io.github.chsssssss.moneybook.testing.FakeCardRepository
+import io.github.chsssssss.moneybook.testing.FakeCategoryRepository
 import io.github.chsssssss.moneybook.testing.FakeRecurringRepository
 import io.github.chsssssss.moneybook.testing.FakeTransactionRepository
 import io.github.chsssssss.moneybook.testing.FakeTransactionRunner
@@ -32,6 +34,13 @@ import io.github.chsssssss.moneybook.testing.FixedClock
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.T0
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.account
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.expense
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -42,13 +51,6 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 /** 카드 상세(월 이동·수동 보정)와 실적 정책 입력. 오늘 = 2026-12-16(UTC). 값은 가상이다. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -122,6 +124,7 @@ class CardDetailPolicyViewModelTest {
             today,
             AddPerformanceAdjustmentUseCase(cards, ids, clock),
             DeletePerformanceAdjustmentUseCase(cards),
+            ObserveCategoriesUseCase(FakeCategoryRepository()),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
 
