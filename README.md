@@ -1,4 +1,4 @@
-# 머니북 (moneybook-app)
+# 미리가계부 (moneybook-app)
 
 Kotlin Multiplatform(Android·iOS) Local-first 가계부 앱. 서버·회원가입 없이 기기 안에만 데이터를 저장한다.
 
@@ -34,6 +34,6 @@ Kotlin Multiplatform(Android·iOS) Local-first 가계부 앱. 서버·회원가�
 
 ## 식별자
 
-- 앱 이름(가칭): 머니북
+- 앱 이름: 미리가계부 (2026-12-19 "머니북"에서 변경. 패키지·applicationId·Bundle ID는 그대로)
 - applicationId / Bundle ID: `io.github.chsssssss.moneybook`
 - 최소 지원: Android 8.0(API 26), iOS 16.0

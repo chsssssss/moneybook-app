@@ -50,7 +50,7 @@
 | C12 | 백업 암호화 | KMP 공통 암호화 API가 없음(라이브러리 도입 또는 플랫폼별 구현 필요) | MVP: 비암호화 JSON + 민감 정보 경고 문구. v1.1: 비밀번호 기반 암호화(라이브러리 도입 시 ADR) | **확정** (D6, 2026-12-16) |
 | C13 | GitHub JSON 배포 | raw 파일은 캐시·가용성 보장이 없고, 앱-스키마 호환 정보가 부족 | GitHub Pages 배포 권장, manifest에 `minAppVersion` 추가, 앱 내장 JSON은 실제 배포된 catalogVersion과 동일하게 유지 | 권장 |
 | C14 | 통계 정의 누락 | 저축액, 환불 반영 시점이 정의되지 않음 | 저축 = 저축성 계좌로의 이체 입금 합계(인출·만기 회수는 별도 표시). 환불 = **환불일** 기준으로 원거래 카테고리 지출에서 차감 | **확정** (D5, 2026-12-16) |
-| C15 | 앱 이름·식별자 | "위플"은 타사 상표. applicationId/Bundle ID는 출시 후 변경 불가 | 스토어 노출 문구·리소스에 "위플" 사용 금지(UX 참고로만). 앱 이름(가칭) **머니북**, applicationId·Bundle ID **`io.github.chsssssss.moneybook`**(양 플랫폼 동일) | **확정** (D1, 2026-12-16) |
+| C15 | 앱 이름·식별자 | "위플"은 타사 상표. applicationId/Bundle ID는 출시 후 변경 불가 | 스토어 노출 문구·리소스에 "위플" 사용 금지(UX 참고로만). 앱 이름 **미리가계부**(2026-12-19 머니북에서 변경), applicationId·Bundle ID **`io.github.chsssssss.moneybook`**(양 플랫폼 동일) | **확정** (D1, 2026-12-16) |
 
 ### 2.3 잠재적인 기술 문제와 대응
 
@@ -310,7 +310,7 @@ Apple Developer Program 가입, Google Play Console 계정 확인(2023-11-13 이
 
 | # | 항목 | 결정 | 상태 |
 |---|---|---|---|
-| D1 | 앱 이름(가칭), applicationId, Bundle ID | 머니북 / `io.github.chsssssss.moneybook` (양 플랫폼 동일) | 확정 |
+| D1 | 앱 이름, applicationId, Bundle ID | 미리가계부(12-19 머니북에서 변경) / `io.github.chsssssss.moneybook` (양 플랫폼 동일) | 확정 |
 | D2 | Room 3 채택 (C1) | 채택 | 확정 |
 | D3 | DataStore 제외 (C4) | 제외, 설정은 `app_settings` 테이블 | 확정 |
 | D4 | Phase 순서 변경 (C5) | 반복 거래(4) → 카드·실적(5) → 카탈로그(6) | 확정 |
