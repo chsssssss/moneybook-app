@@ -16,16 +16,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,8 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.chsssssss.moneybook.core.datetime.UtcDateMillis
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountVisualTransformation
+import io.github.chsssssss.moneybook.core.designsystem.component.AppDatePickerDialog
 import io.github.chsssssss.moneybook.core.designsystem.component.ConfirmDialog
 import io.github.chsssssss.moneybook.core.designsystem.component.FormSectionLabel
 import io.github.chsssssss.moneybook.core.designsystem.component.NoticeBox
@@ -59,7 +55,6 @@ import io.github.chsssssss.moneybook.feature.recurring.presentation.component.la
 import kotlinx.datetime.LocalDate
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.action_cancel
-import moneybook.shared.generated.resources.action_ok
 import moneybook.shared.generated.resources.action_save
 import moneybook.shared.generated.resources.entry_type_expense
 import moneybook.shared.generated.resources.entry_type_income
@@ -334,7 +329,7 @@ private fun RecurringEditContent(
     }
 
     dateTarget?.let { target ->
-        DateDialog(
+        AppDatePickerDialog(
             initial = when (target) {
                 DateTarget.START -> state.startDate
                 DateTarget.END -> state.endDate ?: state.startDate
@@ -440,22 +435,6 @@ private fun DateRow(label: String, date: LocalDate?, enabled: Boolean, onClick: 
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DateDialog(initial: LocalDate?, onDismiss: () -> Unit, onConfirm: (LocalDate) -> Unit) {
-    val pickerState = rememberDatePickerState(initialSelectedDateMillis = initial?.let(UtcDateMillis::fromDate))
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = {
-                pickerState.selectedDateMillis?.let { onConfirm(UtcDateMillis.toDate(it)) } ?: onDismiss()
-            }) { Text(stringResource(Res.string.action_ok)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
-    ) {
-        DatePicker(state = pickerState)
-    }
-}
 
 @Composable
 private fun SectionLabel(text: String, modifier: Modifier = Modifier) {

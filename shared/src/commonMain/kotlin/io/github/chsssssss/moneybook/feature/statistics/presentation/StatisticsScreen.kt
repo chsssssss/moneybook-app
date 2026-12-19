@@ -88,7 +88,6 @@ import moneybook.shared.generated.resources.statistics_next_month
 import moneybook.shared.generated.resources.statistics_next_year
 import moneybook.shared.generated.resources.statistics_origin_irregular
 import moneybook.shared.generated.resources.statistics_origin_regular
-import moneybook.shared.generated.resources.statistics_origin_subscription
 import moneybook.shared.generated.resources.statistics_origin_title
 import moneybook.shared.generated.resources.statistics_payment_card
 import moneybook.shared.generated.resources.statistics_payment_title
@@ -364,9 +363,8 @@ private fun changeText(change: Change): String {
 }
 
 @Composable
-private fun LabeledValue(label: String, value: String, color: Color = Color.Unspecified, indent: Boolean = false) {
-    val spacing = MoneybookTheme.spacing
-    Row(Modifier.fillMaxWidth().padding(start = if (indent) spacing.lg else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun LabeledValue(label: String, value: String, color: Color = Color.Unspecified) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         Text(value, style = MaterialTheme.typography.bodyMedium, color = color)
     }
@@ -436,7 +434,6 @@ private fun OriginCard(statistics: MonthlyStatistics) {
     val origins = statistics.origins
     SectionCard(stringResource(Res.string.statistics_origin_title)) {
         LabeledValue(stringResource(Res.string.statistics_origin_regular), MoneyFormatter.format(origins.regular))
-        LabeledValue(stringResource(Res.string.statistics_origin_subscription), MoneyFormatter.format(origins.subscription), indent = true)
         LabeledValue(stringResource(Res.string.statistics_origin_irregular), MoneyFormatter.format(origins.irregular))
     }
 }

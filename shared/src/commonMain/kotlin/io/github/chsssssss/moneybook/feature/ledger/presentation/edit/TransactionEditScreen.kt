@@ -27,9 +27,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -42,7 +39,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,7 +60,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.chsssssss.moneybook.core.datetime.UtcDateMillis
+import io.github.chsssssss.moneybook.core.designsystem.component.AppDatePickerDialog
 import io.github.chsssssss.moneybook.core.designsystem.component.ConfirmDialog
 import io.github.chsssssss.moneybook.core.designsystem.component.FitText
 import io.github.chsssssss.moneybook.core.designsystem.component.FormSectionLabel
@@ -337,7 +333,7 @@ private fun TransactionEditContent(
     }
 
     if (showDatePicker) {
-        DateDialog(
+        AppDatePickerDialog(
             initial = state.date,
             onDismiss = { showDatePicker = false },
             onConfirm = {
@@ -710,26 +706,6 @@ private fun CategoryTile(name: String, selected: Boolean, onClick: () -> Unit, m
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DateDialog(
-    initial: kotlinx.datetime.LocalDate?,
-    onDismiss: () -> Unit,
-    onConfirm: (kotlinx.datetime.LocalDate) -> Unit,
-) {
-    val pickerState = rememberDatePickerState(initialSelectedDateMillis = initial?.let(UtcDateMillis::fromDate))
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = {
-                pickerState.selectedDateMillis?.let { onConfirm(UtcDateMillis.toDate(it)) } ?: onDismiss()
-            }) { Text(stringResource(Res.string.action_ok)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
-    ) {
-        DatePicker(state = pickerState)
-    }
-}
 
 /** '수입·지출에서 제외' 스위치. 잔액에는 그대로 반영되고 합계·통계에서만 빠진다는 설명을 함께 보여 준다. */
 @Composable

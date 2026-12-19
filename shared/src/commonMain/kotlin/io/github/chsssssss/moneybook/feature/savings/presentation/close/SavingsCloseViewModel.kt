@@ -91,7 +91,9 @@ class SavingsCloseViewModel(
                     },
                     principalText = summary.balance.takeIf { balance -> balance > 0 }?.toString().orEmpty(),
                     interestText = interest,
-                    toAccountId = product.maturityAccountId?.takeIf { id -> accounts.any { a -> a.id == id } }
+                    // 만기 입금 계좌를 정해 두지 않았으면(12-19 이후 등록분) 납입 계좌를 먼저 고른다.
+                    toAccountId = listOfNotNull(product.maturityAccountId, product.withdrawalAccountId)
+                        .firstOrNull { id -> accounts.any { a -> a.id == id } }
                         ?: accounts.firstOrNull()?.id,
                 )
             }
