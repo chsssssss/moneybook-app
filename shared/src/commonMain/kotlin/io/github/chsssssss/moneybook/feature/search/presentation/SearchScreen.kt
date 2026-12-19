@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chsssssss.moneybook.core.designsystem.component.AmountVisualTransformation
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
 import io.github.chsssssss.moneybook.core.designsystem.component.FormSectionLabel
 import io.github.chsssssss.moneybook.core.designsystem.component.SearchField
@@ -182,6 +183,7 @@ private fun Filters(state: SearchUiState, onEvent: (SearchUiEvent) -> Unit) {
                 onValueChange = { onEvent(SearchUiEvent.MinAmountChanged(it)) },
                 label = { Text(stringResource(Res.string.search_min_amount)) },
                 singleLine = true,
+                visualTransformation = AmountVisualTransformation,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(1f),
             )
@@ -191,6 +193,7 @@ private fun Filters(state: SearchUiState, onEvent: (SearchUiEvent) -> Unit) {
                 onValueChange = { onEvent(SearchUiEvent.MaxAmountChanged(it)) },
                 label = { Text(stringResource(Res.string.search_max_amount)) },
                 singleLine = true,
+                visualTransformation = AmountVisualTransformation,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(1f),
             )

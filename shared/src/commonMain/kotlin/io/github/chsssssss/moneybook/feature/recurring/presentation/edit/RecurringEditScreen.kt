@@ -39,10 +39,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.datetime.UtcDateMillis
+import io.github.chsssssss.moneybook.core.designsystem.component.AmountVisualTransformation
 import io.github.chsssssss.moneybook.core.designsystem.component.FormSectionLabel
 import io.github.chsssssss.moneybook.core.designsystem.component.NoticeBox
 import io.github.chsssssss.moneybook.core.designsystem.component.PrimaryActionButton
 import io.github.chsssssss.moneybook.core.designsystem.component.SecondaryActionButton
+import io.github.chsssssss.moneybook.core.designsystem.component.clearFocusOnTap
 import io.github.chsssssss.moneybook.core.designsystem.component.fullDateLabel
 import io.github.chsssssss.moneybook.core.designsystem.component.label
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
@@ -152,6 +154,7 @@ private fun RecurringEditContent(
         modifier = modifier
             .fillMaxSize()
             .imePadding()
+            .clearFocusOnTap()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = spacing.lg, vertical = spacing.sm),
         verticalArrangement = Arrangement.spacedBy(spacing.md),
@@ -193,6 +196,7 @@ private fun RecurringEditContent(
             } else {
                 null
             },
+            visualTransformation = AmountVisualTransformation,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -411,7 +415,7 @@ private fun AccountChooser(
 @Composable
 private fun SwitchRow(label: String, help: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).padding(end = MoneybookTheme.spacing.md)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
             Hint(help)
         }

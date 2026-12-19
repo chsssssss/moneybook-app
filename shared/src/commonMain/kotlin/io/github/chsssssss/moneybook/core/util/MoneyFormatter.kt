@@ -35,6 +35,22 @@ object MoneyFormatter {
     }
 
     /**
+     * 좁은 칸(달력 날짜 칸)용 짧은 숫자. 단위 "원"은 붙이지 않는다.
+     *
+     * - |금액| < 1,000,000: [formatNumber]와 같다. 예) 980000 → "980,000"
+     * - 그 이상: 만 단위로 내림하고 "만"을 붙인다. 만 아래 자리는 버린다. 예) 3000000 → "300만", 12345678 → "1,234만"
+     * - 음수는 앞에 "-".
+     */
+    fun formatCompact(amount: Long): String {
+        val digits = absoluteDigits(amount)
+        if (digits.length < COMPACT_MIN_DIGITS) return formatNumber(amount)
+        val sign = if (amount < 0) "-" else ""
+        return sign + groupDigits(digits.dropLast(4)) + KOREAN_UNITS[1]
+    }
+
+    private const val COMPACT_MIN_DIGITS = 7
+
+    /**
      * 금액을 만·억·조 단위로 읽기 쉽게 쓴다. 금액 입력 중 큰 숫자를 확인하는 보조 표시용이다.
      *
      * - 네 자리씩 끊어 단위를 붙이고, 0인 묶음은 뺀다. 각 묶음 안에는 쉼표를 넣는다. 끝에 "원".

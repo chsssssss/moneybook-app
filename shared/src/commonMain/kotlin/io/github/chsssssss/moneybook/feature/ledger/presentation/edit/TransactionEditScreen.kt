@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,9 +28,11 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -289,12 +292,18 @@ private fun TransactionEditContent(
         }
 
         if (state.keypadVisible && !state.isReadOnly) {
-            QuickAddRow(onEvent)
-            NumberKeypad(
-                onDigits = { onEvent(TransactionEditUiEvent.Digits(it)) },
-                onBackspace = { onEvent(TransactionEditUiEvent.Backspace) },
-                onDone = { onEvent(TransactionEditUiEvent.KeypadDone) },
-            )
+            // 키패드 영역은 배경을 깔고 위에 선을 그어 폼과 구분한다.
+            Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+                Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    QuickAddRow(onEvent)
+                    NumberKeypad(
+                        onDigits = { onEvent(TransactionEditUiEvent.Digits(it)) },
+                        onBackspace = { onEvent(TransactionEditUiEvent.Backspace) },
+                        onDone = { onEvent(TransactionEditUiEvent.KeypadDone) },
+                    )
+                }
+            }
         }
     }
 
@@ -551,18 +560,20 @@ private fun CategoryChooser(state: TransactionEditUiState, onEvent: (Transaction
                 }
             }
         }
-        FlowRow(
-            Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(spacing.md),
-            maxItemsInEachRow = CATEGORY_COLUMNS,
-        ) {
-            state.categories.forEach { category ->
-                CategoryTile(
-                    name = category.name,
-                    selected = category.id == state.categoryId,
-                    onClick = { onEvent(TransactionEditUiEvent.CategorySelected(category.id)) },
-                    modifier = Modifier.fillMaxWidth(1f / CATEGORY_COLUMNS),
-                )
+        // FlowRow의 fillMaxWidth(비율)는 줄에 남은 폭 기준이라 열 수가 줄어든다. 줄마다 Row + weight로 같은 폭을 준다.
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.md)) {
+            state.categories.chunked(CATEGORY_COLUMNS).forEach { row ->
+                Row(Modifier.fillMaxWidth()) {
+                    row.forEach { category ->
+                        CategoryTile(
+                            name = category.name,
+                            selected = category.id == state.categoryId,
+                            onClick = { onEvent(TransactionEditUiEvent.CategorySelected(category.id)) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    repeat(CATEGORY_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
         if (TransactionFormField.CATEGORY in state.missing) ErrorText(stringResource(Res.string.tx_missing_category))
