@@ -5,6 +5,8 @@
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDisplayName</key>
-	<string>머니북</string>
+	<string>미리가계부</string>
+	<key>CFBundleName</key>
+	<string>미리가계부</string>
 </dict>
 </plist>

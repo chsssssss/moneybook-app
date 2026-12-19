@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">머니북</string>
+    <string name="app_name">미리가계부</string>
 
     <!-- 하단 탭 -->
     <string name="tab_ledger">가계부</string>
@@ -257,7 +257,7 @@
     <string name="settings_save_failed">파일을 저장하지 못했어요</string>
     <string name="settings_restored">백업에서 복구했어요 (%1$d건)</string>
     <string name="settings_read_failed">파일을 읽지 못했어요</string>
-    <string name="settings_restore_malformed">머니북 백업 파일이 아니에요. 기존 기록을 그대로 둬요.</string>
+    <string name="settings_restore_malformed">미리가계부 백업 파일이 아니에요. 기존 기록을 그대로 둬요.</string>
     <string name="settings_restore_version">다른 버전의 앱에서 만든 백업이라 복구할 수 없어요. 기존 기록을 그대로 둬요.</string>
     <string name="settings_restore_invalid">백업 파일 내용에 문제가 있어 복구하지 않았어요. 기존 기록을 그대로 둬요.</string>
     <string name="csv_header_date">날짜</string>
