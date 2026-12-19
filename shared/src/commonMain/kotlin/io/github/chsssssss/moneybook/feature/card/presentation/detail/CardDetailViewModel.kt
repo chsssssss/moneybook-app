@@ -10,6 +10,7 @@ import io.github.chsssssss.moneybook.feature.card.domain.usecase.CardDetail
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.DeletePerformanceAdjustmentUseCase
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.ObserveCardDetailUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveCategoriesUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -40,6 +41,8 @@ data class CardDetailUiState(
     val notFound: Boolean = false,
     val detail: CardDetail? = null,
     val adjustmentDraft: AdjustmentDraft? = null,
+    /** 거래 행 제목용 카테고리 이름. 카테고리 ID → 이름. */
+    val categoryNames: Map<String, String> = emptyMap(),
 )
 
 sealed interface CardDetailUiEvent {
@@ -62,6 +65,7 @@ class CardDetailViewModel(
     getToday: GetTodayUseCase,
     private val addAdjustment: AddPerformanceAdjustmentUseCase,
     private val deleteAdjustment: DeletePerformanceAdjustmentUseCase,
+    observeCategories: ObserveCategoriesUseCase,
 ) : ViewModel() {
 
     private val month = MutableStateFlow(PerformancePeriod.containing(getToday()).month)
@@ -71,8 +75,16 @@ class CardDetailViewModel(
         combine(
             month.flatMapLatest { m -> observeDetail(args.cardId, m).map { m to it } },
             draft,
-        ) { (m, detail), d ->
-            CardDetailUiState(month = m, isLoading = false, notFound = detail == null, detail = detail, adjustmentDraft = d)
+            observeCategories(),
+        ) { (m, detail), d, categories ->
+            CardDetailUiState(
+                month = m,
+                isLoading = false,
+                notFound = detail == null,
+                detail = detail,
+                adjustmentDraft = d,
+                categoryNames = categories.associate { it.id to it.name },
+            )
         }
             .catch { emit(CardDetailUiState(month = month.value, isLoading = false, isError = true)) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CardDetailUiState(month.value))

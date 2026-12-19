@@ -395,6 +395,7 @@
     <string name="card_next_month">다음 달</string>
     <string name="card_edit">카드 정보 수정</string>
     <string name="card_policy_edit">실적 정책 입력</string>
+    <string name="card_policy_change">실적 정책 수정</string>
     <string name="card_stat_total">총 이용 금액</string>
     <string name="card_stat_eligible">실적 인정</string>
     <string name="card_stat_excluded">실적 제외</string>
@@ -417,6 +418,7 @@
     <string name="card_tx_refund">환불</string>
     <string name="card_tx_payment">카드 대금 상환</string>
     <string name="card_adjustments">수동 실적 보정</string>
+    <string name="card_adjustments_empty">이 달에 넣은 보정이 없어요. 앱에 없는 실적을 직접 더하거나 뺄 때 써요</string>
     <string name="card_adjustment_add">보정 추가</string>
     <string name="card_adjustment_amount">보정 금액</string>
     <string name="card_adjustment_negative">실적에서 빼기</string>

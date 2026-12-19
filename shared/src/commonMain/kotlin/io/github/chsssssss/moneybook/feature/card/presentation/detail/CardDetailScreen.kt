@@ -61,6 +61,7 @@ import moneybook.shared.generated.resources.card_adjustment_error
 import moneybook.shared.generated.resources.card_adjustment_memo
 import moneybook.shared.generated.resources.card_adjustment_negative
 import moneybook.shared.generated.resources.card_adjustments
+import moneybook.shared.generated.resources.card_adjustments_empty
 import moneybook.shared.generated.resources.card_edit
 import moneybook.shared.generated.resources.card_error_not_found
 import moneybook.shared.generated.resources.card_estimate_notice
@@ -70,6 +71,7 @@ import moneybook.shared.generated.resources.card_month
 import moneybook.shared.generated.resources.card_next_month
 import moneybook.shared.generated.resources.card_performance_unknown
 import moneybook.shared.generated.resources.card_planned
+import moneybook.shared.generated.resources.card_policy_change
 import moneybook.shared.generated.resources.card_policy_edit
 import moneybook.shared.generated.resources.card_prev_month
 import moneybook.shared.generated.resources.card_stat_adjustment
@@ -90,6 +92,7 @@ import moneybook.shared.generated.resources.card_transactions_empty
 import moneybook.shared.generated.resources.card_tx_payment
 import moneybook.shared.generated.resources.card_tx_refund
 import moneybook.shared.generated.resources.card_tx_spend
+import moneybook.shared.generated.resources.ledger_excluded_tag
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -144,7 +147,11 @@ private fun DetailContent(
         item(key = "actions") {
             ActionButtonRow {
                 ActionButton(stringResource(Res.string.card_edit), onEdit)
-                ActionButton(stringResource(Res.string.card_policy_edit), onEditPolicy)
+                // 정책이 이미 있으면(직접 입력 또는 카탈로그) '수정', 없으면 '입력'.
+                ActionButton(
+                    stringResource(if (detail.settings.policies.isEmpty()) Res.string.card_policy_edit else Res.string.card_policy_change),
+                    onEditPolicy,
+                )
             }
         }
         item(key = "month") {
@@ -174,7 +181,11 @@ private fun DetailContent(
                 }
             }
         }
-        items(detail.settings.adjustments.filter { it.month == state.month }, key = { "adj-${it.id}" }) { adjustment ->
+        val adjustments = detail.settings.adjustments.filter { it.month == state.month }
+        if (adjustments.isEmpty()) {
+            item(key = "adj-empty") { EmptyListText(stringResource(Res.string.card_adjustments_empty)) }
+        }
+        items(adjustments, key = { "adj-${it.id}" }) { adjustment ->
             Row(
                 Modifier.fillMaxWidth().padding(start = spacing.lg, end = spacing.sm, top = spacing.xxs, bottom = spacing.xxs),
                 verticalAlignment = Alignment.CenterVertically,
@@ -209,16 +220,7 @@ private fun DetailContent(
             item(key = "tx-empty") { EmptyListText(stringResource(Res.string.card_transactions_empty)) }
         }
         items(detail.transactions, key = { "tx-${it.id}" }) { transaction ->
-            val (label, kind) = when (transaction) {
-                is Transaction.Refund -> stringResource(Res.string.card_tx_refund) to AmountKind.INCOME
-                is Transaction.CardPayment -> stringResource(Res.string.card_tx_payment) to AmountKind.NEUTRAL
-                else -> stringResource(Res.string.card_tx_spend) to AmountKind.EXPENSE
-            }
-            DetailListRow(
-                title = transaction.description.ifBlank { label },
-                subtitle = monthDayLabel(transaction.date),
-                onClick = { onTransactionClick(transaction.id) },
-            ) { AmountText(transaction.amount, kind) }
+            CardTransactionRow(transaction, state.categoryNames, onTransactionClick)
         }
     }
 }
@@ -380,4 +382,35 @@ private fun AdjustmentDialog(draft: AdjustmentDraft, onEvent: (CardDetailUiEvent
             TextButton(onClick = { onEvent(CardDetailUiEvent.AdjustmentDismissed) }) { Text(stringResource(Res.string.action_cancel)) }
         },
     )
+}
+
+/**
+ * 카드 거래 한 줄. 제목은 내용, 없으면 카테고리 이름(대금 상환은 고정 문구).
+ * 금액 부호는 가계부 목록과 같게: 사용 −, 환불 +, 대금 상환은 부호 없음.
+ */
+@Composable
+private fun CardTransactionRow(transaction: Transaction, categoryNames: Map<String, String>, onClick: (String) -> Unit) {
+    val categoryName = when (transaction) {
+        is Transaction.Expense -> categoryNames[transaction.categoryId]
+        is Transaction.Refund -> categoryNames[transaction.categoryId]
+        else -> null
+    }
+    val label = when (transaction) {
+        is Transaction.Refund -> stringResource(Res.string.card_tx_refund)
+        is Transaction.CardPayment -> stringResource(Res.string.card_tx_payment)
+        else -> categoryName ?: stringResource(Res.string.card_tx_spend)
+    }
+    val title = transaction.description.ifBlank { label }
+    val subtitle = listOfNotNull(
+        monthDayLabel(transaction.date),
+        stringResource(Res.string.ledger_excluded_tag).takeIf { transaction.excludedFromStats },
+        categoryName.takeIf { transaction.description.isNotBlank() },
+    ).joinToString(" · ")
+    DetailListRow(title = title, subtitle = subtitle, badge = label, onClick = { onClick(transaction.id) }) {
+        when (transaction) {
+            is Transaction.Refund -> AmountText(transaction.amount, AmountKind.INCOME, signStyle = MoneyFormatter.SignStyle.ALWAYS)
+            is Transaction.CardPayment -> AmountText(transaction.amount, AmountKind.NEUTRAL)
+            else -> AmountText(-transaction.amount, AmountKind.EXPENSE, signStyle = MoneyFormatter.SignStyle.ALWAYS)
+        }
+    }
 }
