@@ -33,6 +33,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.ActionButton
 import io.github.chsssssss.moneybook.core.designsystem.component.ActionButtonRow
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
+import io.github.chsssssss.moneybook.core.designsystem.component.AmountVisualTransformation
 import io.github.chsssssss.moneybook.core.designsystem.component.DetailHeader
 import io.github.chsssssss.moneybook.core.designsystem.component.DetailListRow
 import io.github.chsssssss.moneybook.core.designsystem.component.EmptyListText
@@ -350,6 +351,7 @@ private fun AdjustmentDialog(draft: AdjustmentDraft, onEvent: (CardDetailUiEvent
                     } else {
                         null
                     },
+                    visualTransformation = AmountVisualTransformation,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
                 Row(
