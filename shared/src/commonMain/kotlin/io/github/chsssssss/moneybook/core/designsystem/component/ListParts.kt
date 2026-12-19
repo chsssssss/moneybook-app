@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +20,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
+import moneybook.shared.generated.resources.Res
+import moneybook.shared.generated.resources.ic_add
+import org.jetbrains.compose.resources.painterResource
 
 /**
  * 목록 앞에 붙는 첫 글자 배지. 아이콘이 따로 없을 때 이름의 첫 글자로 항목을 구분한다.
@@ -73,4 +78,19 @@ fun SectionTitle(
         )
         trailing?.invoke()
     }
+}
+
+/**
+ * 탭 화면의 추가 버튼. 모든 탭에서 같은 모양(포인트 색, + 아이콘과 글자)으로 쓴다.
+ */
+@Composable
+fun AddFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    ExtendedFloatingActionButton(
+        onClick = onClick,
+        icon = { Icon(painterResource(Res.drawable.ic_add), contentDescription = null) },
+        text = { Text(label, style = MaterialTheme.typography.titleSmall) },
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        modifier = modifier,
+    )
 }

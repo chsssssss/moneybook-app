@@ -20,7 +20,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chsssssss.moneybook.core.designsystem.component.AddFab
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
@@ -94,10 +94,11 @@ fun RecurringScreen(
             overview.isEmpty -> RecurringEmpty(onAddRule, Modifier.align(Alignment.Center))
             else -> {
                 RuleList(overview, state.overdueExpanded, viewModel::onEvent, onRuleClick)
-                ExtendedFloatingActionButton(
+                AddFab(
+                    label = stringResource(Res.string.recurring_add),
                     onClick = onAddRule,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(MoneybookTheme.spacing.lg),
-                ) { Text(stringResource(Res.string.recurring_add)) }
+                )
             }
         }
     }
@@ -131,6 +132,7 @@ private fun RecurringEmpty(onAddRule: () -> Unit, modifier: Modifier = Modifier)
             stringResource(Res.string.recurring_empty_body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(spacing.sm))
         Button(onClick = onAddRule) { Text(stringResource(Res.string.recurring_add)) }

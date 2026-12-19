@@ -1,24 +1,30 @@
 package io.github.chsssssss.moneybook
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
@@ -38,9 +44,13 @@ import io.github.chsssssss.moneybook.core.navigation.CardRoute
 import io.github.chsssssss.moneybook.core.navigation.CatalogSearchRoute
 import io.github.chsssssss.moneybook.core.navigation.CategoryManageRoute
 import io.github.chsssssss.moneybook.core.navigation.LedgerRoute
-import io.github.chsssssss.moneybook.core.navigation.RecurringRoute
 import io.github.chsssssss.moneybook.core.navigation.RecurringEditRoute
+import io.github.chsssssss.moneybook.core.navigation.RecurringRoute
 import io.github.chsssssss.moneybook.core.navigation.Route
+import io.github.chsssssss.moneybook.core.navigation.SavingsCloseRoute
+import io.github.chsssssss.moneybook.core.navigation.SavingsDetailRoute
+import io.github.chsssssss.moneybook.core.navigation.SavingsEditRoute
+import io.github.chsssssss.moneybook.core.navigation.SavingsRoute
 import io.github.chsssssss.moneybook.core.navigation.SearchRoute
 import io.github.chsssssss.moneybook.core.navigation.SettingsRoute
 import io.github.chsssssss.moneybook.core.navigation.StatisticsRoute
@@ -62,24 +72,16 @@ import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.Transactio
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditScreen
 import io.github.chsssssss.moneybook.feature.recurring.presentation.RecurringScreen
 import io.github.chsssssss.moneybook.feature.recurring.presentation.edit.RecurringEditScreen
-import io.github.chsssssss.moneybook.feature.search.presentation.SearchScreen
-import io.github.chsssssss.moneybook.feature.settings.presentation.SettingsScreen
-import io.github.chsssssss.moneybook.feature.statistics.presentation.StatisticsScreen
-import moneybook.shared.generated.resources.Res
-import io.github.chsssssss.moneybook.core.navigation.SavingsCloseRoute
-import io.github.chsssssss.moneybook.core.navigation.SavingsDetailRoute
-import io.github.chsssssss.moneybook.core.navigation.SavingsEditRoute
-import io.github.chsssssss.moneybook.core.navigation.SavingsRoute
 import io.github.chsssssss.moneybook.feature.savings.domain.usecase.SavingsCloseKind
 import io.github.chsssssss.moneybook.feature.savings.presentation.close.SavingsCloseScreen
 import io.github.chsssssss.moneybook.feature.savings.presentation.detail.SavingsDetailScreen
 import io.github.chsssssss.moneybook.feature.savings.presentation.edit.SavingsEditScreen
 import io.github.chsssssss.moneybook.feature.savings.presentation.list.SavingsListScreen
-import moneybook.shared.generated.resources.title_savings
-import moneybook.shared.generated.resources.title_savings_add
-import moneybook.shared.generated.resources.title_savings_detail
-import moneybook.shared.generated.resources.title_savings_maturity
-import moneybook.shared.generated.resources.title_savings_termination
+import io.github.chsssssss.moneybook.feature.search.presentation.SearchScreen
+import io.github.chsssssss.moneybook.feature.settings.presentation.SettingsScreen
+import io.github.chsssssss.moneybook.feature.statistics.presentation.StatisticsScreen
+import kotlinx.datetime.LocalDate
+import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.action_back
 import moneybook.shared.generated.resources.action_search
 import moneybook.shared.generated.resources.action_settings
@@ -88,21 +90,25 @@ import moneybook.shared.generated.resources.ic_search
 import moneybook.shared.generated.resources.ic_settings
 import moneybook.shared.generated.resources.title_account_add
 import moneybook.shared.generated.resources.title_account_detail
+import moneybook.shared.generated.resources.title_account_edit
 import moneybook.shared.generated.resources.title_card_add
 import moneybook.shared.generated.resources.title_card_detail
-import moneybook.shared.generated.resources.title_card_policy
 import moneybook.shared.generated.resources.title_card_edit
+import moneybook.shared.generated.resources.title_card_policy
 import moneybook.shared.generated.resources.title_catalog_search
-import moneybook.shared.generated.resources.title_account_edit
 import moneybook.shared.generated.resources.title_categories
 import moneybook.shared.generated.resources.title_recurring_add
 import moneybook.shared.generated.resources.title_recurring_edit
 import moneybook.shared.generated.resources.title_refund_add
+import moneybook.shared.generated.resources.title_savings
+import moneybook.shared.generated.resources.title_savings_add
+import moneybook.shared.generated.resources.title_savings_detail
+import moneybook.shared.generated.resources.title_savings_maturity
+import moneybook.shared.generated.resources.title_savings_termination
 import moneybook.shared.generated.resources.title_search
+import moneybook.shared.generated.resources.title_settings
 import moneybook.shared.generated.resources.title_transaction_add
 import moneybook.shared.generated.resources.title_transaction_edit
-import moneybook.shared.generated.resources.title_settings
-import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -171,14 +177,20 @@ fun MoneybookNavigation(modifier: Modifier = Modifier) {
             )
         },
         bottomBar = {
-            NavigationBar {
-                TopLevelDestination.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = tab == currentTab,
-                        onClick = { navigator.selectTab(tab) },
-                        icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                        label = { Text(stringResource(tab.label)) },
-                    )
+            // 기본 높이(80dp)는 iOS 홈 표시줄 여백까지 더해지면 두꺼워 보여 줄인다. 아래 여백 부분도 같은 색으로 칠한다.
+            Surface(color = NavigationBarDefaults.containerColor) {
+                NavigationBar(
+                    windowInsets = WindowInsets(0, 0, 0, 0),
+                    modifier = Modifier.navigationBarsPadding().height(NAVIGATION_BAR_HEIGHT),
+                ) {
+                    TopLevelDestination.entries.forEach { tab ->
+                        NavigationBarItem(
+                            selected = tab == currentTab,
+                            onClick = { navigator.selectTab(tab) },
+                            icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                            label = { Text(stringResource(tab.label)) },
+                        )
+                    }
                 }
             }
         },
@@ -344,3 +356,5 @@ private fun titleOf(key: NavKey, tab: TopLevelDestination): StringResource = whe
     SettingsRoute -> Res.string.title_settings
     LedgerRoute, StatisticsRoute, AssetRoute, CardRoute, RecurringRoute -> tab.label
 }
+
+private val NAVIGATION_BAR_HEIGHT = 68.dp
