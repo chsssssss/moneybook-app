@@ -86,6 +86,8 @@ data class LedgerUiState(
     val period: LedgerPeriod? = null,
     val totals: LedgerTotals = LedgerTotals(),
     val dailyTotals: Map<LocalDate, LedgerTotals> = emptyMap(),
+    /** 통계 제외 거래가 있는 날(달력에 점으로 표시). */
+    val excludedDates: Set<LocalDate> = emptySet(),
     /** 달력에서 고른 날짜(기간 안). */
     val selectedDate: LocalDate? = null,
     val selectedDay: LedgerDay? = null,
@@ -191,6 +193,7 @@ class LedgerViewModel(
             period = month.period,
             totals = month.totals,
             dailyTotals = month.dailyTotals,
+            excludedDates = month.transactions.filter { it.excludedFromStats }.mapTo(mutableSetOf()) { it.date },
             selectedDate = selectedDate,
             selectedDay = LedgerDay(
                 date = selectedDate,

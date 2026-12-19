@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +43,7 @@ private val WEEK = listOf(
 /**
  * 가계부 월 달력. 기간 첫날부터 마지막 날까지를 주 단위로 그린다(월 시작일이 1이 아니면 두 달에 걸친다).
  * 날짜 칸에는 수입(파랑, +)·지출(빨강, −)·저축(기본색) 합계를 표시한다. 예정 거래 합계는 연한 색으로 따로 표시한다.
+ * 100만 원 이상은 칸에 들어가도록 만 단위로 줄인다. [excludedDates]의 날에는 회색 점을 찍어 통계 제외 거래가 있음을 알린다.
  */
 @Composable
 fun LedgerCalendar(
@@ -51,6 +54,7 @@ fun LedgerCalendar(
     onDateClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     scheduledTotals: Map<LocalDate, LedgerTotals> = emptyMap(),
+    excludedDates: Set<LocalDate> = emptySet(),
 ) {
     val dates = period.dates()
     val leadingBlanks = dates.first().dayOfWeek.isoDayNumber % 7 // 일요일 = 0
@@ -77,6 +81,7 @@ fun LedgerCalendar(
                                 date = date,
                                 totals = dailyTotals[date],
                                 scheduled = scheduledTotals[date],
+                                hasExcluded = date in excludedDates,
                                 isToday = date == today,
                                 isSelected = date == selectedDate,
                                 onClick = { onDateClick(date) },
@@ -94,6 +99,7 @@ private fun DayCell(
     date: LocalDate,
     totals: LedgerTotals?,
     scheduled: LedgerTotals?,
+    hasExcluded: Boolean,
     isToday: Boolean,
     isSelected: Boolean,
     onClick: () -> Unit,
@@ -137,6 +143,9 @@ private fun DayCell(
             if (scheduled.expense != 0L) Amount(scheduled.expense, colors.expenseScheduled, MINUS)
             if (scheduled.saving != 0L) Amount(scheduled.saving, colors.savingScheduled, "")
         }
+        if (hasExcluded) {
+            Box(Modifier.padding(top = spacing.xxs).size(EXCLUDED_DOT).background(colors.neutralScheduled, CircleShape))
+        }
     }
 }
 
@@ -144,7 +153,7 @@ private fun DayCell(
 @Composable
 private fun Amount(amount: Long, color: Color, sign: String) {
     Text(
-        sign + MoneyFormatter.formatNumber(amount),
+        sign + MoneyFormatter.formatCompact(amount),
         style = MaterialTheme.typography.labelSmall.copy(letterSpacing = (-0.3).sp, fontFeatureSettings = "tnum"),
         color = color,
         maxLines = 1,
@@ -163,6 +172,7 @@ private fun weekdayColor(day: DayOfWeek): Color = when (day) {
 private const val PLUS = "+"
 private const val MINUS = "-"
 private val SELECTED_BORDER = 1.5.dp
+private val EXCLUDED_DOT = 4.dp
 
 /** 가로:세로. 금액 세 줄이 들어가도록 세로를 조금 길게 둔다. */
 private const val CELL_ASPECT_RATIO = 0.62f

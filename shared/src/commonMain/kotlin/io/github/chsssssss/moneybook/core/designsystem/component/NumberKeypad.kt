@@ -36,7 +36,7 @@ fun NumberKeypad(
     modifier: Modifier = Modifier,
 ) {
     val spacing = MoneybookTheme.spacing
-    Surface(modifier = modifier.fillMaxWidth(), tonalElevation = spacing.xxs) {
+    Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.padding(spacing.xs), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
             listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9")).forEach { row ->
                 KeypadRow { row.forEach { DigitKey(it, onDigits) } }

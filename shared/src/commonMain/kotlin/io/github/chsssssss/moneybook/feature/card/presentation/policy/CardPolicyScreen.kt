@@ -26,10 +26,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chsssssss.moneybook.core.designsystem.component.AmountVisualTransformation
 import io.github.chsssssss.moneybook.core.designsystem.component.ChoiceRow
 import io.github.chsssssss.moneybook.core.designsystem.component.FormSectionLabel
 import io.github.chsssssss.moneybook.core.designsystem.component.PeriodNavigator
 import io.github.chsssssss.moneybook.core.designsystem.component.PrimaryActionButton
+import io.github.chsssssss.moneybook.core.designsystem.component.clearFocusOnTap
 import io.github.chsssssss.moneybook.core.designsystem.component.label
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.ExclusionType
@@ -96,7 +98,7 @@ private fun CardPolicyContent(
     }
     if (state.isLoading) return
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(spacing.lg),
+        modifier = modifier.fillMaxSize().clearFocusOnTap().verticalScroll(rememberScrollState()).padding(spacing.lg),
         verticalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
         Text(
@@ -131,6 +133,7 @@ private fun CardPolicyContent(
                     onValueChange = { onEvent(CardPolicyUiEvent.TierAmountChanged(index, it)) },
                     label = { Text(stringResource(Res.string.card_policy_tier_amount, index + 1)) },
                     singleLine = true,
+                    visualTransformation = AmountVisualTransformation,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f),
                 )

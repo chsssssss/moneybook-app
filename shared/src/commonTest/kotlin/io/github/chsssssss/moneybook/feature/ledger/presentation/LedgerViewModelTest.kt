@@ -119,6 +119,19 @@ class LedgerViewModelTest {
     }
 
     @Test
+    fun excludedOnlyDayIsMarkedButNotCounted() = runTest {
+        transactions.insert(
+            expense(PaymentMethod.Account("bank"), 100_000, date = LocalDate(2026, 12, 8), id = "gift").copy(excludedFromStats = true),
+        )
+        val vm = viewModel()
+        vm.collectIn(this)
+
+        val state = vm.uiState.value
+        assertEquals(setOf(LocalDate(2026, 12, 8)), state.excludedDates)
+        assertEquals(0L, state.totals.expense)
+    }
+
+    @Test
     fun confirmingScheduledWithActualAmountMovesItToConfirmed() = runTest {
         monthlyExpense("관리비", 100_000, day = 10, variable = true)
         val vm = viewModel()
