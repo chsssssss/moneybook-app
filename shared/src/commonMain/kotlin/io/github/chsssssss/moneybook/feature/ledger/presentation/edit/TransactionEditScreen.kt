@@ -89,6 +89,7 @@ import moneybook.shared.generated.resources.entry_type_refund
 import moneybook.shared.generated.resources.entry_type_transfer
 import moneybook.shared.generated.resources.ledger_balance_adjustment
 import moneybook.shared.generated.resources.tx_account
+import moneybook.shared.generated.resources.tx_add_card
 import moneybook.shared.generated.resources.tx_account_expense
 import moneybook.shared.generated.resources.tx_account_from
 import moneybook.shared.generated.resources.tx_account_income
@@ -159,6 +160,7 @@ fun TransactionEditScreen(
     onCopy: (transactionId: String) -> Unit,
     onRefund: (transactionId: String) -> Unit,
     onAddAccount: () -> Unit,
+    onAddCard: () -> Unit,
     modifier: Modifier = Modifier,
     /** 탑바에 삭제 버튼을 올릴 때 쓰는 화면 키(내비게이션 키). null이면 탑바 버튼 없음. */
     topBarKey: Any? = null,
@@ -172,6 +174,7 @@ fun TransactionEditScreen(
         onCopy = { args.transactionId?.let(onCopy) },
         onRefund = { args.transactionId?.let(onRefund) },
         onAddAccount = onAddAccount,
+        onAddCard = onAddCard,
         topBarKey = topBarKey,
         modifier = modifier,
     )
@@ -185,6 +188,7 @@ private fun TransactionEditContent(
     onCopy: () -> Unit,
     onRefund: () -> Unit,
     onAddAccount: () -> Unit,
+    onAddCard: () -> Unit,
     topBarKey: Any?,
     modifier: Modifier = Modifier,
 ) {
@@ -252,8 +256,8 @@ private fun TransactionEditContent(
                     onSelect = { onEvent(TransactionEditUiEvent.AccountSelected(it)) },
                     onAddAccount = onAddAccount,
                 )
-                if (state.type == EntryType.EXPENSE && state.cards.isNotEmpty()) {
-                    CardChooser(state, onEvent)
+                if (state.type == EntryType.EXPENSE) {
+                    CardChooser(state, enabled = !state.isReadOnly, onEvent = onEvent, onAddCard = onAddCard)
                 }
                 if (state.paidByCard) PerformanceSection(state, onEvent)
             }
@@ -574,16 +578,26 @@ private fun AccountChooser(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CardChooser(state: TransactionEditUiState, onEvent: (TransactionEditUiEvent) -> Unit) {
+private fun CardChooser(
+    state: TransactionEditUiState,
+    enabled: Boolean,
+    onEvent: (TransactionEditUiEvent) -> Unit,
+    onAddCard: () -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.xs)) {
         Hint(stringResource(Res.string.tx_payment_cards))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.sm)) {
-            state.cards.forEach { card ->
-                FilterChip(
-                    selected = card.id == state.cardId,
-                    onClick = { onEvent(TransactionEditUiEvent.CardSelected(card.id)) },
-                    label = { Text(stringResource(Res.string.tx_card_chip, card.name, stringResource(card.kind.label))) },
-                )
+        if (state.cards.isEmpty()) {
+            // 카드가 없으면 여기서 바로 등록하게 한다(등록 후 돌아오면 목록에 보인다).
+            OutlinedButton(onClick = onAddCard, enabled = enabled) { Text(stringResource(Res.string.tx_add_card)) }
+        } else {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.sm)) {
+                state.cards.forEach { card ->
+                    FilterChip(
+                        selected = card.id == state.cardId,
+                        onClick = { onEvent(TransactionEditUiEvent.CardSelected(card.id)) },
+                        label = { Text(stringResource(Res.string.tx_card_chip, card.name, stringResource(card.kind.label))) },
+                    )
+                }
             }
         }
     }

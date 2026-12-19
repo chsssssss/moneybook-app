@@ -2,7 +2,6 @@ package io.github.chsssssss.moneybook.feature.asset.presentation
 
 import io.github.chsssssss.moneybook.core.model.AccountType
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.ObserveAccountOverviewUseCase
-import io.github.chsssssss.moneybook.feature.asset.domain.usecase.ObserveMonthlyFlowUseCase
 import io.github.chsssssss.moneybook.feature.savings.domain.model.InterestMethod
 import io.github.chsssssss.moneybook.feature.savings.domain.model.SavingsProduct
 import io.github.chsssssss.moneybook.feature.savings.domain.model.SavingsStatus
@@ -12,7 +11,6 @@ import io.github.chsssssss.moneybook.feature.savings.domain.model.TaxType
 import io.github.chsssssss.moneybook.feature.savings.domain.usecase.ObserveSavingsProductsUseCase
 import io.github.chsssssss.moneybook.testing.FakeAccountRepository
 import io.github.chsssssss.moneybook.testing.FakeSavingsRepository
-import io.github.chsssssss.moneybook.testing.FakeSettingsRepository
 import io.github.chsssssss.moneybook.testing.FakeTransactionRepository
 import io.github.chsssssss.moneybook.testing.FixedClock
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.T0
@@ -77,7 +75,6 @@ class AssetViewModelTest {
         savings.insert(product("p2", "dep", LocalDate(2026, 6, 30), SavingsStatus.MATURED))
         val vm = AssetViewModel(
             ObserveAccountOverviewUseCase(accounts, FakeTransactionRepository(), FixedClock(T0), TimeZone.UTC),
-            ObserveMonthlyFlowUseCase(accounts, FakeTransactionRepository(), FakeSettingsRepository(), FixedClock(T0), TimeZone.UTC),
             ObserveSavingsProductsUseCase(savings),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }

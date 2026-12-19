@@ -2,6 +2,7 @@ package io.github.chsssssss.moneybook
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.chsssssss.moneybook.feature.card.domain.usecase.EnsureDefaultCardsUseCase
 import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.CheckCatalogUpdateUseCase
 import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.LoadBundledCatalogUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.EnsureDefaultCategoriesUseCase
@@ -22,7 +23,7 @@ data class AppUiState(
 )
 
 /**
- * 앱 전역 상태(테마 등)와 준비 작업. 시작 시 기본 카테고리 시드, 앱이 보일 때마다([onForeground])
+ * 앱 전역 상태(테마 등)와 준비 작업. 시작 시 기본 카테고리·기본 통장과 카드(처음 설치 때만) 시드, 앱이 보일 때마다([onForeground])
  * 예정 거래 따라잡기(빠진 회차 생성·자동 확정, ADR-0005). 따라잡기는 멱등이고 한 번에 하나만 돈다.
  * 카드 카탈로그: 시작 시 내장 파일 적재, 포그라운드마다 24시간 주기 업데이트 확인(ADR-0007).
  * 카탈로그 확인은 실패해도 가계부 기능에 영향이 없다.
@@ -30,6 +31,7 @@ data class AppUiState(
 class AppViewModel(
     observeThemeMode: ObserveThemeModeUseCase,
     ensureDefaultCategories: EnsureDefaultCategoriesUseCase,
+    ensureDefaultCards: EnsureDefaultCardsUseCase,
     private val catchUpSchedules: CatchUpSchedulesUseCase,
     private val loadBundledCatalog: LoadBundledCatalogUseCase,
     private val checkCatalogUpdate: CheckCatalogUpdateUseCase,
@@ -40,6 +42,7 @@ class AppViewModel(
 
     init {
         viewModelScope.launch { ensureDefaultCategories() }
+        viewModelScope.launch { ensureDefaultCards() }
         viewModelScope.launch {
             try {
                 loadBundledCatalog()
