@@ -121,6 +121,33 @@ class TransactionEditViewModelTest {
     }
 
     @Test
+    fun newFormHasNoUnsavedChangesUntilUserEdits() = runTest {
+        val vm = viewModel()
+        assertFalse(vm.uiState.value.hasUnsavedChanges) // 기본 계좌·날짜 자동 선택은 입력이 아니다
+
+        vm.onEvent(TransactionEditUiEvent.KeypadDone)
+        vm.onEvent(TransactionEditUiEvent.AmountClicked)
+        assertFalse(vm.uiState.value.hasUnsavedChanges)
+
+        vm.onEvent(TransactionEditUiEvent.Digits("5"))
+        assertTrue(vm.uiState.value.hasUnsavedChanges)
+    }
+
+    @Test
+    fun editFormBecomesDirtyOnChangeAndCleanAfterSave() = runTest {
+        transactions.insert(expense(PaymentMethod.Account("bank"), 5_000, id = "ex-7"))
+        val vm = viewModel(TransactionEditArgs(transactionId = "ex-7"))
+        assertFalse(vm.uiState.value.hasUnsavedChanges)
+
+        vm.onEvent(TransactionEditUiEvent.MemoChanged("점심"))
+        assertTrue(vm.uiState.value.hasUnsavedChanges)
+
+        vm.onEvent(TransactionEditUiEvent.Save)
+        assertTrue(vm.uiState.value.isDone)
+        assertFalse(vm.uiState.value.hasUnsavedChanges)
+    }
+
+    @Test
     fun excludeFromStatsLoadsTogglesAndSaves() = runTest {
         transactions.insert(expense(PaymentMethod.Account("bank"), 5_000, id = "ex-9").copy(excludedFromStats = true))
         val vm = viewModel(TransactionEditArgs(transactionId = "ex-9"))

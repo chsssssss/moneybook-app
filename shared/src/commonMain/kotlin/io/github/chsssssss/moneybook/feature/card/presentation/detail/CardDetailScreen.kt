@@ -1,5 +1,18 @@
 package io.github.chsssssss.moneybook.feature.card.presentation.detail
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import org.jetbrains.compose.resources.painterResource
+import io.github.chsssssss.moneybook.core.navigation.TopBarActions
+import io.github.chsssssss.moneybook.core.designsystem.component.ConfirmDialog
+import moneybook.shared.generated.resources.ic_delete
+import moneybook.shared.generated.resources.action_delete
+import moneybook.shared.generated.resources.card_delete_confirm_title
+import moneybook.shared.generated.resources.card_delete_confirm_body
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -104,11 +117,38 @@ fun CardDetailScreen(
     onEdit: () -> Unit,
     onEditPolicy: () -> Unit,
     onTransactionClick: (transactionId: String) -> Unit,
+    onDone: () -> Unit = {},
     modifier: Modifier = Modifier,
+    /** 탑바에 삭제 버튼을 올릴 때 쓰는 화면 키(내비게이션 키). null이면 탑바 버튼 없음. */
+    topBarKey: Any? = null,
     viewModel: CardDetailViewModel = koinViewModel { parametersOf(CardDetailArgs(cardId)) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val detail = state.detail
+    LaunchedEffect(state.isDone) { if (state.isDone) onDone() }
+    var confirmDeactivate by rememberSaveable { mutableStateOf(false) }
+    // 삭제는 탑바 휴지통으로. 카드는 지우지 않고 '사용 안 함'으로 바꾼다(과거 거래 보존).
+    if (topBarKey != null && detail != null && detail.status.card.isActive) {
+        TopBarActions(owner = topBarKey) {
+            IconButton(onClick = { confirmDeactivate = true }) {
+                Icon(painterResource(Res.drawable.ic_delete), contentDescription = stringResource(Res.string.action_delete))
+            }
+        }
+    }
+    if (confirmDeactivate) {
+        ConfirmDialog(
+            title = stringResource(Res.string.card_delete_confirm_title),
+            body = stringResource(Res.string.card_delete_confirm_body),
+            confirmLabel = stringResource(Res.string.action_delete),
+            dismissLabel = stringResource(Res.string.action_cancel),
+            destructive = true,
+            onConfirm = {
+                confirmDeactivate = false
+                viewModel.onEvent(CardDetailUiEvent.Deactivate)
+            },
+            onDismiss = { confirmDeactivate = false },
+        )
+    }
     Box(modifier.fillMaxSize()) {
         when {
             state.isError -> ErrorContent(Modifier.align(Alignment.Center))

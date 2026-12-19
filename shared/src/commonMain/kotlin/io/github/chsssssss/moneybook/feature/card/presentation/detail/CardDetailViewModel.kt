@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.card.presentation.detail
 
+import io.github.chsssssss.moneybook.feature.card.domain.usecase.SetCardActiveUseCase
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.chsssssss.moneybook.core.util.AmountInput
@@ -43,6 +44,8 @@ data class CardDetailUiState(
     val adjustmentDraft: AdjustmentDraft? = null,
     /** 거래 행 제목용 카테고리 이름. 카테고리 ID → 이름. */
     val categoryNames: Map<String, String> = emptyMap(),
+    /** 카드를 '사용 안 함'으로 바꿔 화면을 닫을 때 true. */
+    val isDone: Boolean = false,
 )
 
 sealed interface CardDetailUiEvent {
@@ -55,6 +58,8 @@ sealed interface CardDetailUiEvent {
     data object AdjustmentConfirmed : CardDetailUiEvent
     data object AdjustmentDismissed : CardDetailUiEvent
     data class DeleteAdjustment(val adjustmentId: String) : CardDetailUiEvent
+    /** 탑바 삭제: 카드는 지우지 않고 '사용 안 함'으로 바꾼다(과거 거래 보존). */
+    data object Deactivate : CardDetailUiEvent
 }
 
 /** 카드 상세(명세 8.4). 월을 바꿔 실적을 보고, 보던 달에 수동 보정을 넣는다. */
@@ -66,17 +71,20 @@ class CardDetailViewModel(
     private val addAdjustment: AddPerformanceAdjustmentUseCase,
     private val deleteAdjustment: DeletePerformanceAdjustmentUseCase,
     observeCategories: ObserveCategoriesUseCase,
+    private val setCardActive: SetCardActiveUseCase,
 ) : ViewModel() {
 
     private val month = MutableStateFlow(PerformancePeriod.containing(getToday()).month)
     private val draft = MutableStateFlow<AdjustmentDraft?>(null)
+    private val done = MutableStateFlow(false)
 
     val uiState: StateFlow<CardDetailUiState> =
         combine(
             month.flatMapLatest { m -> observeDetail(args.cardId, m).map { m to it } },
             draft,
             observeCategories(),
-        ) { (m, detail), d, categories ->
+            done,
+        ) { (m, detail), d, categories, isDone ->
             CardDetailUiState(
                 month = m,
                 isLoading = false,
@@ -84,6 +92,7 @@ class CardDetailViewModel(
                 detail = detail,
                 adjustmentDraft = d,
                 categoryNames = categories.associate { it.id to it.name },
+                isDone = isDone,
             )
         }
             .catch { emit(CardDetailUiState(month = month.value, isLoading = false, isError = true)) }
@@ -101,6 +110,10 @@ class CardDetailViewModel(
             CardDetailUiEvent.AdjustmentConfirmed -> confirmAdjustment()
             CardDetailUiEvent.AdjustmentDismissed -> draft.value = null
             is CardDetailUiEvent.DeleteAdjustment -> viewModelScope.launch { deleteAdjustment(event.adjustmentId) }
+            CardDetailUiEvent.Deactivate -> viewModelScope.launch {
+                setCardActive(args.cardId, active = false)
+                done.value = true
+            }
         }
     }
 
