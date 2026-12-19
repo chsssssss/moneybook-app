@@ -2,6 +2,7 @@ package io.github.chsssssss.moneybook.feature.statistics.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.chsssssss.moneybook.core.model.CardKind
 import io.github.chsssssss.moneybook.core.model.LedgerPeriod
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.LedgerReferenceData
@@ -31,13 +32,14 @@ enum class StatisticsMode { MONTH, YEAR }
 /**
  * 비중 목록 한 줄. [name]이 null이면 지워졌거나 알 수 없는 항목이다.
  *
- * @property isCard 결제수단 목록에서 카드 묶음이면 true.
+ * @property cardKind 결제수단 목록에서 카드 묶음이면 그 카드 종류(카드가 지워졌으면 null이어도 [isCard]는 true).
  */
 data class ShareRow(
     val name: String?,
     val amount: Long,
     val shareBp: Int?,
     val isCard: Boolean = false,
+    val cardKind: CardKind? = null,
 )
 
 data class StatisticsUiState(
@@ -123,7 +125,7 @@ class StatisticsViewModel(
     private fun buildState(content: Content, reference: LedgerReferenceData): StatisticsUiState {
         val categories = reference.categories.associate { it.id to it.name }
         val accounts = reference.accounts.associate { it.id to it.name }
-        val cards = reference.cards.associate { it.id to it.name }
+        val cards = reference.cards.associateBy { it.id }
         fun categoryRows(list: List<AmountShare<String>>) = list.map { ShareRow(categories[it.key], it.amount, it.shareBp) }
         return when (content) {
             is Content.Month -> StatisticsUiState(
@@ -136,7 +138,7 @@ class StatisticsViewModel(
                 payments = content.statistics.expenseByPayment.map { share ->
                     when (val key = share.key) {
                         is PaymentKey.Account -> ShareRow(accounts[key.accountId], share.amount, share.shareBp)
-                        is PaymentKey.Card -> ShareRow(cards[key.cardId], share.amount, share.shareBp, isCard = true)
+                        is PaymentKey.Card -> ShareRow(cards[key.cardId]?.name, share.amount, share.shareBp, isCard = true, cardKind = cards[key.cardId]?.kind)
                     }
                 },
             )

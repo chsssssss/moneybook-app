@@ -1,6 +1,7 @@
 package io.github.chsssssss.moneybook.feature.statistics.presentation
 
 import io.github.chsssssss.moneybook.core.model.AccountType
+import io.github.chsssssss.moneybook.core.model.CardKind
 import io.github.chsssssss.moneybook.core.model.CategoryType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.core.util.IdGenerator
@@ -128,7 +129,7 @@ class StatisticsViewModelTest {
         assertEquals(2_000, state.monthly!!.savingRateBp)
         assertEquals(listOf(ShareRow("food", 40_000, 10_000)), state.categories)
         assertEquals(
-            listOf(ShareRow("bank", 30_000, 7_500), ShareRow("card", 10_000, 2_500, isCard = true)),
+            listOf(ShareRow("bank", 30_000, 7_500), ShareRow("card", 10_000, 2_500, isCard = true, cardKind = CardKind.CREDIT)),
             state.payments,
         )
         // 월별 지출 막대: 같은 해 가계부 월 12개, 고른 달(12월)에 이번 달 지출

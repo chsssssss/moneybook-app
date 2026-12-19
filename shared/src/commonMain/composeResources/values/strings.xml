@@ -581,9 +581,13 @@
     <string name="statistics_planned_note">확정되지 않은 금액이라 위 합계에는 넣지 않았어요</string>
     <string name="statistics_change_title">전월 대비</string>
     <string name="statistics_change_with_rate">%1$s (%2$s)</string>
+    <string name="statistics_change_up">%1$s 늘었어요</string>
+    <string name="statistics_change_down">%1$s 줄었어요</string>
+    <string name="statistics_change_same">변화 없음</string>
+    <string name="statistics_month_amount">%1$d월 %2$s</string>
     <string name="statistics_category_title">카테고리별 지출</string>
     <string name="statistics_payment_title">결제수단별 지출</string>
-    <string name="statistics_payment_card">%1$s · 카드</string>
+    <string name="statistics_payment_card">%1$s · %2$s</string>
     <string name="statistics_origin_title">정기·비정기 지출</string>
     <string name="statistics_origin_regular">정기 지출</string>
     <string name="statistics_origin_subscription">그중 구독</string>

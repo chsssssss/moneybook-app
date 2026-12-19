@@ -74,10 +74,11 @@ fun GroupedBarChart(
         val max = groups.maxOfOrNull { group -> group.values.maxOfOrNull { it.coerceAtLeast(0) } ?: 0L } ?: 0L
         val groupWidth = size.width / groups.size.coerceAtLeast(1)
         val barCount = colors.size.coerceAtLeast(1)
-        val barWidth = groupWidth * 0.7f / barCount
+        // 묶음 폭의 85%를 막대에 쓴다(12개월이면 막대가 가늘어지므로 여백을 줄인다).
+        val barWidth = groupWidth * 0.85f / barCount
         val corner = CornerRadius(barWidth / 4, barWidth / 4)
         groups.forEachIndexed { index, group ->
-            val left = index * groupWidth + groupWidth * 0.15f
+            val left = index * groupWidth + groupWidth * 0.075f
             group.values.forEachIndexed { bar, value ->
                 if (max <= 0 || value <= 0 || bar >= colors.size) return@forEachIndexed
                 // 그리기 전용 비율(0~10000). 금액은 정수 그대로 나눈다.
