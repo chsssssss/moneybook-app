@@ -28,6 +28,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.ChoiceRow
 import io.github.chsssssss.moneybook.core.designsystem.component.FormSectionLabel
 import io.github.chsssssss.moneybook.core.designsystem.component.PrimaryActionButton
 import io.github.chsssssss.moneybook.core.designsystem.component.SecondaryActionButton
+import io.github.chsssssss.moneybook.core.designsystem.component.clearFocusOnTap
 import io.github.chsssssss.moneybook.core.designsystem.component.label
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.CardKind
@@ -114,6 +115,7 @@ private fun CardEditContent(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .clearFocusOnTap()
             .verticalScroll(rememberScrollState())
             .padding(spacing.lg),
         verticalArrangement = Arrangement.spacedBy(spacing.md),

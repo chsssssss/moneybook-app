@@ -32,6 +32,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.ActionButton
 import io.github.chsssssss.moneybook.core.designsystem.component.ActionButtonRow
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
+import io.github.chsssssss.moneybook.core.designsystem.component.AmountVisualTransformation
 import io.github.chsssssss.moneybook.core.designsystem.component.DetailHeader
 import io.github.chsssssss.moneybook.core.designsystem.component.DetailListRow
 import io.github.chsssssss.moneybook.core.designsystem.component.EmptyListText
@@ -240,6 +241,7 @@ private fun AdjustDialog(editor: AdjustmentEditor, onEvent: (AccountDetailUiEven
                     onValueChange = { onEvent(AccountDetailUiEvent.ActualChanged(it)) },
                     label = { Text(stringResource(Res.string.account_adjust_actual)) },
                     singleLine = true,
+                    visualTransformation = AmountVisualTransformation,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     isError = editor.errors.isNotEmpty(),
                     supportingText = {
