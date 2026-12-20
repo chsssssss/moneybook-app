@@ -1,5 +1,7 @@
 package io.github.chsssssss.moneybook
 
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -204,7 +206,19 @@ fun MoneybookNavigation(modifier: Modifier = Modifier) {
                                     selected = tab == currentTab,
                                     onClick = { navigator.selectTab(tab) },
                                     icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                                    label = { Text(stringResource(tab.label)) },
+                                    label = {
+                                        // 탭바 높이가 고정이라 아주 큰 글씨(시스템 200%)에서는 이름이 두 줄로 넘쳐 아이콘을 덮는다.
+                                        // 탭 이름만 글씨 배율을 NAVIGATION_LABEL_MAX_FONT_SCALE까지로 묶고 한 줄로 둔다.
+                                        val density = LocalDensity.current
+                                        CompositionLocalProvider(
+                                            LocalDensity provides Density(
+                                                density.density,
+                                                density.fontScale.coerceAtMost(NAVIGATION_LABEL_MAX_FONT_SCALE),
+                                            ),
+                                        ) {
+                                            Text(stringResource(tab.label), maxLines = 1, softWrap = false)
+                                        }
+                                    },
                                 )
                             }
                         }
@@ -387,4 +401,5 @@ private fun titleOf(key: NavKey, tab: TopLevelDestination): StringResource = whe
     LedgerRoute, StatisticsRoute, AssetRoute, CardRoute, RecurringRoute -> tab.label
 }
 
+private const val NAVIGATION_LABEL_MAX_FONT_SCALE = 1.3f
 private val NAVIGATION_BAR_HEIGHT = 68.dp

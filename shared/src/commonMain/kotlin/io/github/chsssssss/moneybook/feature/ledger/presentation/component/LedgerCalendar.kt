@@ -7,7 +7,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -72,10 +76,11 @@ fun LedgerCalendar(
             }
         }
         cells.chunked(7).forEach { week ->
-            Row(Modifier.fillMaxWidth()) {
+            // 주마다 그 주에서 가장 긴 칸에 맞춘다. 금액이 없는 주는 낮게, 금액이 여러 줄인 주만 높아진다.
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 for (index in 0 until 7) {
                     val date = week.getOrNull(index)
-                    Box(Modifier.weight(1f)) {
+                    Box(Modifier.weight(1f).fillMaxHeight()) {
                         if (date != null) {
                             DayCell(
                                 date = date,
@@ -117,8 +122,8 @@ private fun DayCell(
     }
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .aspectRatio(CELL_ASPECT_RATIO)
+            .fillMaxSize()
+            .heightIn(min = CELL_MIN_HEIGHT)
             .padding(spacing.xxs)
             .then(selectedModifier)
             .clip(shape)
@@ -174,7 +179,7 @@ private const val MINUS = "-"
 private val SELECTED_BORDER = 1.5.dp
 private val EXCLUDED_DOT = 4.dp
 
-/** 가로:세로. 금액 세 줄이 들어가도록 세로를 조금 길게 둔다. */
-private const val CELL_ASPECT_RATIO = 0.62f
+/** 칸 최소 높이: 날짜와 금액 한 줄이 들어가는 높이. 금액 줄이 더 있으면 그 주만 늘어난다. */
+private val CELL_MIN_HEIGHT = 52.dp
 
 private val CELL_AMOUNT_INSET = 3.dp
