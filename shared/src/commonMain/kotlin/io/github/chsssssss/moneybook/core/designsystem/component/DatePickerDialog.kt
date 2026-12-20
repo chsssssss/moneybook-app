@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -22,7 +23,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import io.github.chsssssss.moneybook.core.datetime.CalendarGrid
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import kotlinx.datetime.DayOfWeek
@@ -60,7 +61,6 @@ import moneybook.shared.generated.resources.date_picker_next_month
 import moneybook.shared.generated.resources.date_picker_next_year
 import moneybook.shared.generated.resources.date_picker_previous_month
 import moneybook.shared.generated.resources.date_picker_previous_year
-import moneybook.shared.generated.resources.date_picker_today
 import moneybook.shared.generated.resources.ic_chevron_left
 import moneybook.shared.generated.resources.ic_chevron_right
 import moneybook.shared.generated.resources.ic_expand_more
@@ -84,6 +84,7 @@ private val WEEK = listOf(
  * - 맨 위에 고른 날짜를 크게, 그 아래 `< 2026년 12월 ˅ >`와 홈 달력과 같은 모양의 날짜 칸을 둔다.
  * - 고른 날은 연한 포인트 색 칸 + 테두리, 오늘은 포인트 색 숫자와 아래 점으로 표시한다. 일요일 빨강, 토요일 파랑.
  * - 가운데 제목을 누르면 같은 자리에서 연도(< 2026년 >)와 1~12월을 고른다.
+ * - 화면 폭을 거의 다 쓰는 넓은 창(양옆 16dp, 최대 480dp). '오늘로 이동' 버튼은 두지 않는다(오늘은 점으로 표시).
  * - 아래에는 큰 취소·확인 버튼([ConfirmDialog]와 같은 모양). 확인을 눌러야 [onConfirm]이 불린다.
  *
  * @param initial 처음 고른 날짜. null이면 오늘.
@@ -105,8 +106,13 @@ fun AppDatePickerDialog(
 
     val spacing = MoneybookTheme.spacing
     val colors = MaterialTheme.colorScheme
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = MaterialTheme.shapes.extraLarge, color = colors.surfaceBright) {
+    // 기본 대화상자 폭은 좁아 날짜 칸이 작다. 화면 폭에서 양옆 여백만 남기고 넓게 쓴다.
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = colors.surfaceBright,
+            modifier = Modifier.padding(horizontal = DIALOG_SIDE_MARGIN).widthIn(max = DIALOG_MAX_WIDTH),
+        ) {
             Column(Modifier.fillMaxWidth().padding(spacing.xl)) {
                 Text(
                     fullDateLabel(selectedDate),
@@ -135,13 +141,6 @@ fun AppDatePickerDialog(
                     )
                     Spacer(Modifier.height(spacing.xs))
                     DayGrid(month, selectedDate, today) { selectedEpochDay = it.toEpochDays() }
-                    TextButton(
-                        onClick = {
-                            selectedEpochDay = today.toEpochDays()
-                            shownMonthIndex = today.monthIndex()
-                        },
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
-                    ) { Text(stringResource(Res.string.date_picker_today)) }
                 }
                 Spacer(Modifier.height(spacing.md))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
@@ -341,6 +340,8 @@ private fun weekdayColor(day: DayOfWeek): Color = when (day) {
 }
 
 private val BUTTON_HEIGHT = 52.dp
+private val DIALOG_SIDE_MARGIN = 16.dp
+private val DIALOG_MAX_WIDTH = 480.dp
 private val SELECTED_BORDER = 1.5.dp
 private val CELL_GAP = 2.dp
 private val TODAY_DOT = 4.dp

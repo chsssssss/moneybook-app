@@ -10,6 +10,7 @@ import io.github.chsssssss.moneybook.feature.card.domain.model.RefundMonthRule
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.AddPerformanceAdjustmentUseCase
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.CardInput
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.DeletePerformanceAdjustmentUseCase
+import io.github.chsssssss.moneybook.feature.card.domain.usecase.SetCardActiveUseCase
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.GetCardPoliciesUseCase
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.ObserveCardDetailUseCase
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.SaveCardPolicyUseCase
@@ -38,6 +39,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -125,6 +127,7 @@ class CardDetailPolicyViewModelTest {
             AddPerformanceAdjustmentUseCase(cards, ids, clock),
             DeletePerformanceAdjustmentUseCase(cards),
             ObserveCategoriesUseCase(FakeCategoryRepository()),
+            SetCardActiveUseCase(cards, clock),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
 
@@ -147,5 +150,27 @@ class CardDetailPolicyViewModelTest {
 
         vm.onEvent(CardDetailUiEvent.DeleteAdjustment(adjustment.id))
         assertEquals(0, vm.uiState.value.detail!!.selected.adjustmentAmount)
+    }
+
+    @Test
+    fun deactivateKeepsCardAndClosesScreen() = runTest {
+        transactions.insert(expense(PaymentMethod.CreditCard(cardId), 40_000, LocalDate(2026, 12, 3)))
+        val vm = CardDetailViewModel(
+            CardDetailArgs(cardId),
+            ObserveCardDetailUseCase(cards, transactions, ObserveScheduledPeriodUseCase(FakeRecurringRepository(), accounts), clock, tz),
+            today,
+            AddPerformanceAdjustmentUseCase(cards, ids, clock),
+            DeletePerformanceAdjustmentUseCase(cards),
+            ObserveCategoriesUseCase(FakeCategoryRepository()),
+            SetCardActiveUseCase(cards, clock),
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+
+        vm.onEvent(CardDetailUiEvent.Deactivate)
+
+        assertTrue(vm.uiState.value.isDone)
+        val card = cards.findById(cardId)!!
+        assertFalse(card.isActive) // 지우지 않고 사용 안 함
+        assertEquals(40_000, vm.uiState.value.detail!!.selected.totalAmount) // 과거 거래 그대로
     }
 }

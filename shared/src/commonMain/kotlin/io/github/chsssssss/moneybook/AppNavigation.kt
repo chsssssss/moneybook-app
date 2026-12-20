@@ -59,6 +59,8 @@ import io.github.chsssssss.moneybook.core.navigation.StatisticsRoute
 import io.github.chsssssss.moneybook.core.navigation.TopBarActionsState
 import io.github.chsssssss.moneybook.core.navigation.TopLevelBackStacks
 import io.github.chsssssss.moneybook.core.navigation.TransactionEditRoute
+import io.github.chsssssss.moneybook.core.navigation.BackGuardState
+import io.github.chsssssss.moneybook.core.navigation.LocalBackGuard
 import io.github.chsssssss.moneybook.core.navigation.navSavedStateConfiguration
 import io.github.chsssssss.moneybook.feature.asset.presentation.AssetScreen
 import io.github.chsssssss.moneybook.feature.asset.presentation.detail.AccountDetailScreen
@@ -156,8 +158,11 @@ fun MoneybookNavigation(modifier: Modifier = Modifier) {
     val isTabRoot = navigator.currentStack.size == 1
 
     val topBarActions = remember { TopBarActionsState() }
+    val backGuard = remember { BackGuardState() }
+    // 입력 중인 화면이 가로채면(버릴까요? 확인) 닫지 않는다.
+    val goBack: () -> Unit = { if (!backGuard.intercept(currentKey)) navigator.goBack() }
 
-    CompositionLocalProvider(LocalTopBarActions provides topBarActions) {
+    CompositionLocalProvider(LocalTopBarActions provides topBarActions, LocalBackGuard provides backGuard) {
         Scaffold(
             modifier = modifier,
             topBar = {
@@ -165,7 +170,7 @@ fun MoneybookNavigation(modifier: Modifier = Modifier) {
                     title = { Text(stringResource(titleOf(currentKey, currentTab))) },
                     navigationIcon = {
                         if (!isTabRoot) {
-                            IconButton(onClick = { navigator.goBack() }) {
+                            IconButton(onClick = goBack) {
                                 Icon(painterResource(Res.drawable.ic_arrow_back), stringResource(Res.string.action_back))
                             }
                         }
@@ -210,7 +215,7 @@ fun MoneybookNavigation(modifier: Modifier = Modifier) {
             Box(Modifier.fillMaxSize().padding(innerPadding)) {
                 NavDisplay(
                     entries = navigator.visibleTabs.flatMap { entriesByTab.getValue(it) },
-                    onBack = { navigator.goBack() },
+                    onBack = goBack,
                 )
             }
         }
@@ -273,6 +278,8 @@ private fun moneybookEntryProvider(
                 onEdit = { navigator.navigate(CardEditRoute(route.cardId)) },
                 onEditPolicy = { navigator.navigate(CardPolicyRoute(route.cardId)) },
                 onTransactionClick = { navigator.navigate(TransactionEditRoute(transactionId = it)) },
+                onDone = { navigator.goBack() },
+                topBarKey = route,
             )
         }
         entry<CardPolicyRoute>(clazzContentKey = key) { route ->

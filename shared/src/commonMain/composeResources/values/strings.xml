@@ -31,7 +31,6 @@
     <string name="date_picker_previous_year">이전 해</string>
     <string name="date_picker_next_year">다음 해</string>
     <string name="date_picker_choose_month">연도와 월 고르기</string>
-    <string name="date_picker_today">오늘</string>
     <string name="action_delete">삭제</string>
     <string name="action_delete_digit">한 자리 지우기</string>
     <string name="weekday_mon">월</string>
@@ -144,6 +143,11 @@
     <string name="tx_error_below_refunds">이미 환불된 %1$s보다 작게 바꿀 수 없어요</string>
     <string name="tx_error_blocked_by_refunds">환불이 있는 거래는 유형·결제수단·카테고리를 바꿀 수 없어요</string>
     <string name="tx_copy_action">같은 내용으로 새로 기록</string>
+    <string name="tx_discard_new_title">작성 중인 기록을 버릴까요?</string>
+    <string name="tx_discard_edit_title">바꾼 내용을 버릴까요?</string>
+    <string name="tx_discard_body">지금 나가면 입력한 내용이 저장되지 않아요.</string>
+    <string name="tx_discard_confirm">버리기</string>
+    <string name="tx_discard_keep">계속 쓰기</string>
     <string name="tx_delete_confirm_title">이 기록을 삭제할까요?</string>
     <string name="tx_delete_confirm_body">삭제하면 되돌릴 수 없어요. 계좌 잔액도 다시 계산돼요.</string>
     <string name="tx_delete_blocked_title">환불이 연결된 거래예요</string>
@@ -379,7 +383,7 @@
     <string name="card_performance_remaining">남은 금액 %1$s</string>
     <string name="card_performance_scheduled">예정 인정 %1$s · 반영 후 부족 %2$s</string>
     <string name="card_performance_previous">전월 실적 %1$s</string>
-    <string name="card_performance_unknown">실적 정책을 입력하지 않았거나 계산할 수 없는 방식이에요</string>
+    <string name="card_performance_unknown">목표 실적은 따로 계산하지 않아요</string>
     <string name="card_performance_unknown_amount">판단 불가 %1$s</string>
     <string name="card_unpaid">미상환 %1$s</string>
     <string name="card_next_bill">%1$s 결제 예상 %2$s</string>
@@ -398,6 +402,8 @@
     <string name="card_payment_day">결제일</string>
     <string name="card_day_suffix">일</string>
     <string name="card_deactivate">사용 안 함으로 바꾸기</string>
+    <string name="card_delete_confirm_title">이 카드를 삭제할까요?</string>
+    <string name="card_delete_confirm_body">입력 화면에서 더 이상 고를 수 없어요. 지난 기록과 실적은 그대로 남고, 카드 목록에는 '사용 안 함'으로 보여요.</string>
     <string name="card_activate">다시 사용하기</string>
     <string name="card_inactive_notice">사용 안 함 카드예요. 과거 거래는 그대로 남아요</string>
     <string name="card_error_name_blank">카드 이름을 입력해 주세요</string>

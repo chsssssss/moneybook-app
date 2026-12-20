@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.statistics.presentation
 
+import io.github.chsssssss.moneybook.core.util.shouldAppendCardKind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -401,7 +402,7 @@ private fun ShareList(rows: List<ShareRow>, palette: List<Color>, unknown: Strin
             Box(Modifier.size(10.dp).background(color, CircleShape))
             val kind = row.cardKind?.let { stringResource(it.label) }
             Text(
-                if (cardFormat && kind != null) stringResource(Res.string.statistics_payment_card, name, kind) else name,
+                if (cardFormat && kind != null && shouldAppendCardKind(name, kind)) stringResource(Res.string.statistics_payment_card, name, kind) else name,
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                 modifier = Modifier.weight(1f),
             )
