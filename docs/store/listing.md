@@ -38,4 +38,5 @@
 - 개인정보 보호 매니페스트: `iosApp/iosApp/PrivacyInfo.xcprivacy`
 
 ## 스크린샷 (맥에서)
-- [ ] 달력, 거래 입력, 자산, 카드 상세, 정기 관리, 통계 — 예시 데이터는 가상 값만 사용
+- [x] Google Play 휴대폰 스크린샷 6장·아이콘·그래픽 이미지: `docs/store/assets/` (2026-12-20, Android 에뮬레이터, 가상 데이터)
+- [ ] App Store 스크린샷 (iPhone 규격, 맥에서)
