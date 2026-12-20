@@ -3,6 +3,7 @@ package io.github.chsssssss.moneybook.feature.ledger.presentation.category
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.chsssssss.moneybook.core.model.Category
+import io.github.chsssssss.moneybook.core.model.CategoryIcon
 import io.github.chsssssss.moneybook.core.model.CategoryType
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.CategoryInput
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.CategoryInputError
@@ -21,10 +22,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** 이름 입력 대화상자. [categoryId]가 null이면 새 카테고리. */
+/** 이름·아이콘 입력 대화상자. [categoryId]가 null이면 새 카테고리. */
 data class CategoryEditor(
     val categoryId: String?,
     val name: String,
+    val icon: CategoryIcon? = null,
     val error: CategoryInputError? = null,
     val isSaving: Boolean = false,
 )
@@ -43,6 +45,7 @@ sealed interface CategoryManageUiEvent {
     data object AddClicked : CategoryManageUiEvent
     data class EditClicked(val categoryId: String) : CategoryManageUiEvent
     data class NameChanged(val name: String) : CategoryManageUiEvent
+    data class IconChanged(val icon: CategoryIcon) : CategoryManageUiEvent
     data object EditorSave : CategoryManageUiEvent
     data object EditorDismissed : CategoryManageUiEvent
     data class ActiveToggled(val categoryId: String, val active: Boolean) : CategoryManageUiEvent
@@ -82,10 +85,11 @@ class CategoryManageViewModel(
             CategoryManageUiEvent.AddClicked -> local.update { it.copy(editor = CategoryEditor(categoryId = null, name = "")) }
             is CategoryManageUiEvent.EditClicked -> {
                 val category = uiState.value.categories.firstOrNull { it.id == event.categoryId } ?: return
-                local.update { it.copy(editor = CategoryEditor(category.id, category.name)) }
+                local.update { it.copy(editor = CategoryEditor(category.id, category.name, category.icon)) }
             }
             is CategoryManageUiEvent.NameChanged ->
                 local.update { it.copy(editor = it.editor?.copy(name = event.name, error = null)) }
+            is CategoryManageUiEvent.IconChanged -> local.update { it.copy(editor = it.editor?.copy(icon = event.icon)) }
             CategoryManageUiEvent.EditorSave -> save()
             CategoryManageUiEvent.EditorDismissed -> local.update { it.copy(editor = null) }
             is CategoryManageUiEvent.ActiveToggled -> viewModelScope.launch {
@@ -104,7 +108,7 @@ class CategoryManageViewModel(
         if (editor.isSaving) return
         local.update { it.copy(editor = editor.copy(isSaving = true)) }
         viewModelScope.launch {
-            val result = saveCategory(CategoryInput(editor.categoryId, editor.name, state.type))
+            val result = saveCategory(CategoryInput(editor.categoryId, editor.name, state.type, editor.icon))
             local.update {
                 when (result) {
                     is SaveCategoryResult.Saved, SaveCategoryResult.NotFound -> it.copy(editor = null)

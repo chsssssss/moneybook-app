@@ -14,6 +14,7 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetRefundable
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTransactionUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveCategoryUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveTransactionUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SubmitTransactionUseCase
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.EntryType
@@ -96,6 +97,7 @@ class TransactionEditViewModelTest {
             cards,
         ),
         deleteTransaction = DeleteTransactionUseCase(transactions, FakeTransactionRunner()),
+        saveCategory = SaveCategoryUseCase(categories, { "cat-${++seq}" }, clock, FakeTransactionRunner()),
     )
 
     @Test

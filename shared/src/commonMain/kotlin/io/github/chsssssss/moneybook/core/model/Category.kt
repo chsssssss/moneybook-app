@@ -13,4 +13,6 @@ data class Category(
     val sortOrder: Int,
     val createdAt: Instant,
     val updatedAt: Instant,
+    /** 아이콘. null이면 이름 첫 글자로 표시한다(v8 이전에 만든 사용자 카테고리 등). */
+    val icon: CategoryIcon? = null,
 )

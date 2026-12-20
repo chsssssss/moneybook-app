@@ -140,6 +140,7 @@ class SearchViewModel(
     ): SearchUiState {
         val categoryNames = reference.categories.associate { it.id to it.name }
         val accountNames = reference.accounts.associate { it.id to it.name }
+        val categoryIcons = reference.categories.associate { it.id to it.icon }
         val base = SearchUiState(
             input = input,
             filtersExpanded = expanded,
@@ -154,7 +155,10 @@ class SearchViewModel(
             is SearchResult.Invalid -> base.copy(isIdle = false, error = result.error)
             is SearchResult.Found -> base.copy(
                 isIdle = false,
-                results = result.transactions.map { itemOf(it, categoryNames, accountNames) },
+                results = result.transactions.map { transaction ->
+                    itemOf(transaction, categoryNames, accountNames)
+                        .copy(categoryIcon = categoryIdOf(transaction)?.let { categoryIcons[it] })
+                },
                 totals = result.totals,
             )
         }
@@ -175,6 +179,13 @@ class SearchViewModel(
             is Transaction.CardPayment -> LedgerItem(transaction, null, accounts[transaction.accountId], null)
             is Transaction.BalanceAdjustment -> LedgerItem(transaction, null, accounts[transaction.accountId], null)
         }
+    }
+
+    private fun categoryIdOf(transaction: Transaction): String? = when (transaction) {
+        is Transaction.Expense -> transaction.categoryId
+        is Transaction.Income -> transaction.categoryId
+        is Transaction.Refund -> transaction.categoryId
+        is Transaction.Transfer, is Transaction.CardPayment, is Transaction.BalanceAdjustment -> null
     }
 
     private companion object {

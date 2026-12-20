@@ -32,6 +32,7 @@ class EnsureDefaultCategoriesUseCase(
                         sortOrder = index,
                         createdAt = now,
                         updatedAt = now,
+                        icon = default.icon,
                     )
                 }
             }

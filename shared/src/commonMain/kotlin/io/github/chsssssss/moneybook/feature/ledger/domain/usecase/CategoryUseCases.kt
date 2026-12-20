@@ -1,6 +1,7 @@
 package io.github.chsssssss.moneybook.feature.ledger.domain.usecase
 
 import io.github.chsssssss.moneybook.core.model.Category
+import io.github.chsssssss.moneybook.core.model.CategoryIcon
 import io.github.chsssssss.moneybook.core.model.CategoryType
 import io.github.chsssssss.moneybook.core.util.IdGenerator
 import io.github.chsssssss.moneybook.core.util.TransactionRunner
@@ -18,8 +19,11 @@ class ObserveCategoriesUseCase(private val categories: CategoryRepository) {
     operator fun invoke(): Flow<List<Category>> = categories.observeCategories().map { it.sortedWith(categoryOrder) }
 }
 
-/** 카테고리 추가([id] = null)·이름 변경. 유형은 추가할 때만 정한다(연결된 거래와 어긋나지 않게). */
-data class CategoryInput(val id: String?, val name: String, val type: CategoryType)
+/**
+ * 카테고리 추가([id] = null)·이름·아이콘 변경. 유형은 추가할 때만 정한다(연결된 거래와 어긋나지 않게).
+ * [icon]이 null이면 아이콘 없음(첫 글자 표시).
+ */
+data class CategoryInput(val id: String?, val name: String, val type: CategoryType, val icon: CategoryIcon? = null)
 
 sealed interface CategoryInputError {
     data object NameBlank : CategoryInputError
@@ -63,11 +67,14 @@ class SaveCategoryUseCase(
                 sortOrder = (all.filter { it.type == type }.maxOfOrNull { it.sortOrder } ?: -1) + 1,
                 createdAt = now,
                 updatedAt = now,
+                icon = input.icon,
             )
             categories.insert(category)
             SaveCategoryResult.Saved(category.id)
         } else {
-            if (existing.name != name) categories.update(existing.copy(name = name, updatedAt = now))
+            if (existing.name != name || existing.icon != input.icon) {
+                categories.update(existing.copy(name = name, icon = input.icon, updatedAt = now))
+            }
             SaveCategoryResult.Saved(existing.id)
         }
     }

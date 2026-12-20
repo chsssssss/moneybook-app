@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.ledger.presentation
 
+import io.github.chsssssss.moneybook.core.model.CategoryIcon
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.chsssssss.moneybook.core.model.TransactionValidationError
@@ -77,6 +78,8 @@ data class LedgerItem(
     val categoryName: String?,
     val accountName: String?,
     val toAccountName: String?,
+    /** 카테고리 아이콘(지출·수입·환불). 없으면 첫 글자로 표시한다. */
+    val categoryIcon: CategoryIcon? = null,
 )
 
 data class LedgerUiState(
@@ -299,13 +302,17 @@ class LedgerViewModel(
     private class Names(reference: LedgerReferenceData, private val today: LocalDate) {
         private val accounts = reference.accounts.associate { it.id to it.name }
         private val categories = reference.categories.associate { it.id to it.name }
+        private val icons = reference.categories.associate { it.id to it.icon }
 
         fun item(transaction: Transaction): LedgerItem = when (transaction) {
-            is Transaction.Expense -> LedgerItem(transaction, categories[transaction.categoryId], account(transaction.payment), null)
-            is Transaction.Income -> LedgerItem(transaction, categories[transaction.categoryId], accounts[transaction.accountId], null)
+            is Transaction.Expense ->
+                LedgerItem(transaction, categories[transaction.categoryId], account(transaction.payment), null, icons[transaction.categoryId])
+            is Transaction.Income ->
+                LedgerItem(transaction, categories[transaction.categoryId], accounts[transaction.accountId], null, icons[transaction.categoryId])
             is Transaction.Transfer ->
                 LedgerItem(transaction, null, accounts[transaction.fromAccountId], accounts[transaction.toAccountId])
-            is Transaction.Refund -> LedgerItem(transaction, categories[transaction.categoryId], account(transaction.payment), null)
+            is Transaction.Refund ->
+                LedgerItem(transaction, categories[transaction.categoryId], account(transaction.payment), null, icons[transaction.categoryId])
             is Transaction.CardPayment -> LedgerItem(transaction, null, accounts[transaction.accountId], null)
             is Transaction.BalanceAdjustment -> LedgerItem(transaction, null, accounts[transaction.accountId], null)
         }

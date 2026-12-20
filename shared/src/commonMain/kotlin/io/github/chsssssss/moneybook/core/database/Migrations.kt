@@ -275,6 +275,54 @@ internal val MIGRATION_6_7_SQL: List<String> = listOf(
     "CREATE INDEX IF NOT EXISTS `index_ledger_transaction_original_transaction_id` ON `ledger_transaction` (`original_transaction_id`)",
 )
 
+/**
+ * v7 → v8: 카테고리 아이콘 열(`icon`, NULL 허용)을 더하고, 기본 카테고리(고정 ID)에 아이콘을 채운다.
+ * 사용자가 만든 카테고리는 NULL(첫 글자 표시)로 둔다. 이름을 바꾼 기본 카테고리도 ID 기준으로 채운다.
+ */
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        MIGRATION_7_8_SQL.forEach { connection.execSQL(it) }
+        connection.prepare("PRAGMA foreign_key_check").use { statement ->
+            check(!statement.step()) { "v8 마이그레이션 후 FK 위반: ${statement.getText(0)}" }
+        }
+    }
+}
+
+/** 마이그레이션 당시의 기본 카테고리 ID → 아이콘 키. 나중에 기본 목록이 바뀌어도 이 표는 고치지 않는다. */
+private val V8_DEFAULT_CATEGORY_ICONS: List<Pair<String, String>> = listOf(
+    "default-expense-food" to "restaurant",
+    "default-expense-cafe" to "cafe",
+    "default-expense-transport" to "bus",
+    "default-expense-housing" to "home",
+    "default-expense-telecom" to "phone",
+    "default-expense-living" to "basket",
+    "default-expense-shopping" to "shopping",
+    "default-expense-health" to "hospital",
+    "default-expense-leisure" to "movie",
+    "default-expense-education" to "school",
+    "default-expense-gift" to "gift",
+    "default-expense-insurance" to "shield",
+    "default-expense-tax" to "receipt",
+    "default-expense-other" to "more",
+    "default-income-salary" to "salary",
+    "default-income-side" to "work",
+    "default-income-allowance" to "wallet",
+    "default-income-interest" to "savings",
+    "default-income-other" to "more",
+)
+
+internal val MIGRATION_7_8_SQL: List<String> = listOf(
+    // ADD COLUMN은 저장된 CREATE 문이 Room이 만드는 문과 달라지므로(v7과 같은 방식) 새 테이블로 옮긴다.
+    "CREATE TABLE IF NOT EXISTS `_new_category` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `type` TEXT NOT NULL, " +
+        "`is_active` INTEGER NOT NULL, `sort_order` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, " +
+        "`updated_at` INTEGER NOT NULL, `icon` TEXT, PRIMARY KEY(`id`))",
+    "INSERT INTO `_new_category` (`id`, `name`, `type`, `is_active`, `sort_order`, `created_at`, `updated_at`, `icon`) " +
+        "SELECT `id`, `name`, `type`, `is_active`, `sort_order`, `created_at`, `updated_at`, NULL FROM `category`",
+    "DROP TABLE `category`",
+    "ALTER TABLE `_new_category` RENAME TO `category`",
+    "CREATE INDEX IF NOT EXISTS `index_category_type` ON `category` (`type`)",
+) + V8_DEFAULT_CATEGORY_ICONS.map { (id, icon) -> "UPDATE `category` SET `icon` = '$icon' WHERE `id` = '$id'" }
+
 /** 앱이 등록하는 모든 마이그레이션. 새 버전을 만들면 여기에 추가한다. */
 val ALL_MIGRATIONS: Array<Migration> =
-    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)

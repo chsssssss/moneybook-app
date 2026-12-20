@@ -27,4 +27,7 @@ data class CategoryEntity(
     val createdAt: Instant,
     @ColumnInfo(name = "updated_at")
     val updatedAt: Instant,
+    /** `CategoryIcon.key`. null이면 아이콘 없음(v8에서 추가). */
+    @ColumnInfo(name = "icon")
+    val icon: String? = null,
 )
