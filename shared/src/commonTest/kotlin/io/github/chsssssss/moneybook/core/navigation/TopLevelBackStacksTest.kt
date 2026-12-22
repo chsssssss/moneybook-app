@@ -84,4 +84,12 @@ class TopLevelBackStacksTest {
         navigator.replace("cardEdit")
         assertEquals(listOf("card", "cardEdit"), navigator.currentStack)
     }
+
+    @Test
+    fun navigateIfAbsentKeepsScreenThatIsAlreadyOpen() {
+        navigator.navigateIfAbsent("entry")
+        navigator.navigate("accountEdit")
+        navigator.navigateIfAbsent("entry")
+        assertEquals(listOf("home", "entry", "accountEdit"), navigator.currentStack)
+    }
 }

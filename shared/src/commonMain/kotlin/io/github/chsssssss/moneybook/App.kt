@@ -13,6 +13,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun App(viewModel: AppViewModel = koinViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val newEntryRequested by viewModel.newEntryRequested.collectAsStateWithLifecycle()
     // 앱 시작과 포그라운드 복귀마다 빠진 정기 거래 일정을 채운다.
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onForeground() }
     val darkTheme = when (state.themeMode) {
@@ -21,6 +22,6 @@ fun App(viewModel: AppViewModel = koinViewModel()) {
         ThemeMode.DARK -> true
     }
     MoneybookTheme(darkTheme = darkTheme) {
-        MoneybookNavigation()
+        MoneybookNavigation(newEntryRequested = newEntryRequested, onNewEntryOpened = viewModel::onNewEntryOpened)
     }
 }
