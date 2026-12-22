@@ -20,6 +20,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -134,7 +135,11 @@ import org.jetbrains.compose.resources.stringResource
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MoneybookNavigation(modifier: Modifier = Modifier) {
+fun MoneybookNavigation(
+    newEntryRequested: Boolean,
+    onNewEntryOpened: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var currentTabName by rememberSaveable { mutableStateOf(TopLevelDestination.LEDGER.name) }
 
     // 탭 수가 고정이므로 같은 순서로 항상 호출된다.
@@ -149,6 +154,14 @@ fun MoneybookNavigation(modifier: Modifier = Modifier) {
             currentTabProvider = { TopLevelDestination.valueOf(currentTabName) },
             onTabChange = { currentTabName = it.name },
         )
+    }
+
+    // 기록 알림을 누르면 보던 화면 위에 새 거래 입력을 연다(뒤로 가면 보던 화면으로).
+    LaunchedEffect(newEntryRequested) {
+        if (newEntryRequested) {
+            navigator.navigateIfAbsent(TransactionEditRoute())
+            onNewEntryOpened()
+        }
     }
 
     // 탭마다 데코레이터(상태 저장소·ViewModel 저장소)를 따로 두어, 보이지 않는 탭의 화면 상태도 유지한다.

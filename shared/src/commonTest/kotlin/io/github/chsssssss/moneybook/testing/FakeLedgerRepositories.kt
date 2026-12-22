@@ -9,12 +9,14 @@ import io.github.chsssssss.moneybook.core.util.TransactionRunner
 import io.github.chsssssss.moneybook.feature.asset.domain.repository.AccountRepository
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.CategoryRepository
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.TransactionRepository
+import io.github.chsssssss.moneybook.feature.settings.domain.model.EntryReminder
 import io.github.chsssssss.moneybook.feature.settings.domain.model.ThemeMode
 import io.github.chsssssss.moneybook.feature.settings.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 
 /** UseCase·ViewModel 단위 테스트용 메모리 저장소. 트랜잭션은 호출 횟수만 센다. */
 class FakeTransactionRunner : TransactionRunner {
@@ -95,5 +97,13 @@ class FakeSettingsRepository : SettingsRepository {
     override fun observeMonthStartDay(): Flow<Int> = monthStartDay
     override suspend fun setMonthStartDay(day: Int) {
         monthStartDay.value = day
+    }
+    val entryReminder = MutableStateFlow(EntryReminder())
+    override fun observeEntryReminder(): Flow<EntryReminder> = entryReminder
+    override suspend fun setEntryReminderEnabled(enabled: Boolean) {
+        entryReminder.value = entryReminder.value.copy(enabled = enabled)
+    }
+    override suspend fun setEntryReminderTime(time: LocalTime) {
+        entryReminder.value = entryReminder.value.copy(time = time)
     }
 }
