@@ -5,6 +5,7 @@ import io.github.chsssssss.moneybook.core.model.ExclusionType
 import io.github.chsssssss.moneybook.core.model.PerformanceOverride
 import io.github.chsssssss.moneybook.core.model.PerformanceTag
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
+import io.github.chsssssss.moneybook.core.model.TaxTreatment
 import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.core.model.TransactionType
 import io.github.chsssssss.moneybook.feature.ledger.data.local.LedgerTransactionEntity
@@ -59,10 +60,10 @@ fun Transaction.toEntity(): LedgerTransactionEntity {
     )
     return when (this) {
         is Transaction.Income -> base.copy(accountId = accountId, categoryId = categoryId)
-        is Transaction.Expense -> base.withPayment(payment).copy(categoryId = categoryId)
+        is Transaction.Expense -> base.withPayment(payment).copy(categoryId = categoryId, taxTreatment = taxTreatment.name)
         is Transaction.Transfer -> base.copy(accountId = fromAccountId, destinationAccountId = toAccountId)
         is Transaction.Refund -> base.withPayment(payment)
-            .copy(categoryId = categoryId, originalTransactionId = originalTransactionId)
+            .copy(categoryId = categoryId, originalTransactionId = originalTransactionId, taxTreatment = taxTreatment.name)
         is Transaction.CardPayment -> base.copy(accountId = accountId, cardId = cardId)
         is Transaction.BalanceAdjustment -> base.copy(accountId = accountId, direction = direction.name)
     }
@@ -92,7 +93,7 @@ fun LedgerTransactionEntity.toDomain(): Transaction {
         )
         TransactionType.EXPENSE -> Transaction.Expense(
             id, amount, date, payment(), require(categoryId, "category_id"),
-            description, memo, createdAt, updatedAt, excludedFromStats,
+            description, memo, createdAt, updatedAt, excludedFromStats, taxTreatmentOf(taxTreatment),
         )
         TransactionType.TRANSFER -> Transaction.Transfer(
             id, amount, date, require(accountId, "account_id"), require(destinationAccountId, "destination_account_id"),
@@ -100,7 +101,7 @@ fun LedgerTransactionEntity.toDomain(): Transaction {
         )
         TransactionType.REFUND -> Transaction.Refund(
             id, amount, date, require(originalTransactionId, "original_transaction_id"), payment(),
-            require(categoryId, "category_id"), description, memo, createdAt, updatedAt, excludedFromStats,
+            require(categoryId, "category_id"), description, memo, createdAt, updatedAt, excludedFromStats, taxTreatmentOf(taxTreatment),
         )
         TransactionType.CARD_PAYMENT -> Transaction.CardPayment(
             id, amount, date, require(accountId, "account_id"), require(cardId, "card_id"),
@@ -114,6 +115,10 @@ fun LedgerTransactionEntity.toDomain(): Transaction {
         )
     }
 }
+
+/** 모르는 이름(이후 버전에서 추가된 값)은 자동으로 본다. */
+private fun taxTreatmentOf(name: String): TaxTreatment =
+    TaxTreatment.entries.firstOrNull { it.name == name } ?: TaxTreatment.AUTO
 
 private fun LedgerTransactionEntity.payment(): PaymentMethod = when (paymentMethod) {
     PaymentMethodColumn.ACCOUNT -> PaymentMethod.Account(

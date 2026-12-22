@@ -89,6 +89,18 @@ data class SavingsDetailRoute(val productId: String) : Route
 @Serializable
 data class SavingsCloseRoute(val productId: String, val kind: String) : Route
 
+/** 연말정산(처음 보여 줄 해). */
+@Serializable
+data class YearEndTaxRoute(val year: Int) : Route
+
+/** 연말정산 기준 입력. */
+@Serializable
+data class YearEndTaxSettingRoute(val year: Int) : Route
+
+/** 연말정산 자동 분류(카테고리·청약통장). */
+@Serializable
+data object TaxClassifyRoute : Route
+
 @Serializable
 data object SettingsRoute : Route
 
@@ -119,6 +131,9 @@ val navSavedStateConfiguration = SavedStateConfiguration {
             subclass(SavingsEditRoute::class, SavingsEditRoute.serializer())
             subclass(SavingsDetailRoute::class, SavingsDetailRoute.serializer())
             subclass(SavingsCloseRoute::class, SavingsCloseRoute.serializer())
+            subclass(YearEndTaxRoute::class, YearEndTaxRoute.serializer())
+            subclass(YearEndTaxSettingRoute::class, YearEndTaxSettingRoute.serializer())
+            subclass(TaxClassifyRoute::class, TaxClassifyRoute.serializer())
         }
     }
 }

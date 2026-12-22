@@ -106,6 +106,8 @@ import moneybook.shared.generated.resources.statistics_this_month
 import moneybook.shared.generated.resources.statistics_this_year
 import moneybook.shared.generated.resources.statistics_year_title
 import moneybook.shared.generated.resources.statistics_year_total
+import moneybook.shared.generated.resources.title_year_end_tax
+import moneybook.shared.generated.resources.yet_open_body
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -113,6 +115,7 @@ import org.koin.compose.viewmodel.koinViewModel
 /** 통계 탭: 월간(명세 11.1)·연간(명세 11.2 중 MVP 범위) 통계. */
 @Composable
 fun StatisticsScreen(
+    onOpenYearEndTax: (year: Int) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: StatisticsViewModel = koinViewModel(),
 ) {
@@ -121,13 +124,17 @@ fun StatisticsScreen(
         when {
             state.isError -> ErrorContent(Modifier.align(Alignment.Center))
             state.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-            else -> StatisticsContent(state, viewModel::onEvent)
+            else -> StatisticsContent(state, viewModel::onEvent, onOpenYearEndTax)
         }
     }
 }
 
 @Composable
-private fun StatisticsContent(state: StatisticsUiState, onEvent: (StatisticsUiEvent) -> Unit) {
+private fun StatisticsContent(
+    state: StatisticsUiState,
+    onEvent: (StatisticsUiEvent) -> Unit,
+    onOpenYearEndTax: (year: Int) -> Unit,
+) {
     val spacing = MoneybookTheme.spacing
     LazyColumn(
         // 회색 바탕 위에 흰 카드로 구역을 나눈다.
@@ -152,6 +159,7 @@ private fun StatisticsContent(state: StatisticsUiState, onEvent: (StatisticsUiEv
             state.mode == StatisticsMode.YEAR && yearly != null -> {
                 item(key = "header") { YearHeader(yearly.year, onEvent) }
                 item(key = "total") { YearTotal(yearly) }
+                item(key = "year-end-tax") { YearEndTaxCard { onOpenYearEndTax(yearly.year) } }
                 item(key = "chart") { MonthlyChartCard(yearly) }
                 item(key = "subscription") { SubscriptionCard(yearly) }
                 if (state.yearlyCategories.isNotEmpty()) item(key = "categories") { CategoryCard(state.yearlyCategories) }
@@ -554,6 +562,24 @@ private fun RowScope.MonthAmount(amount: Long, color: Color) {
         color = color,
         modifier = Modifier.weight(1f),
     )
+}
+
+/** 연말정산 화면으로 가는 카드. */
+@Composable
+private fun YearEndTaxCard(onClick: () -> Unit) {
+    val spacing = MoneybookTheme.spacing
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, colors = whiteCardColors()) {
+        Row(Modifier.padding(spacing.xl - spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                Text(
+                    stringResource(Res.string.title_year_end_tax),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                )
+                NoteText(stringResource(Res.string.yet_open_body))
+            }
+            Icon(painterResource(Res.drawable.ic_chevron_right), contentDescription = null)
+        }
+    }
 }
 
 @Composable

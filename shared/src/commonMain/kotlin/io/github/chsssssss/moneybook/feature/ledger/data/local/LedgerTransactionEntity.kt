@@ -25,6 +25,7 @@ import kotlin.time.Instant
  * - card_id → user_card FK는 v4(Phase 5)에서 추가했다.
  * - performance_override(AUTO/INCLUDE/EXCLUDE)·exclusion_tags(ExclusionType 이름 쉼표 목록)는 카드 실적용(v4).
  * - excluded_from_stats(0/1)는 '수입·지출에서 제외' 표시(v7). 지출·수입·환불만 1이 될 수 있다.
+ * - tax_treatment는 연말정산 종류(`TaxTreatment` 이름, v9). 지출·환불 외에는 AUTO다.
  * - 계좌·카테고리·원거래 FK는 RESTRICT: 참조되는 행은 삭제할 수 없다.
  */
 @Entity(
@@ -108,4 +109,6 @@ data class LedgerTransactionEntity(
     val exclusionTags: String,
     @ColumnInfo(name = "excluded_from_stats")
     val excludedFromStats: Boolean = false,
+    @ColumnInfo(name = "tax_treatment")
+    val taxTreatment: String = "AUTO",
 )

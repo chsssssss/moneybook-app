@@ -323,6 +323,58 @@ internal val MIGRATION_7_8_SQL: List<String> = listOf(
     "CREATE INDEX IF NOT EXISTS `index_category_type` ON `category` (`type`)",
 ) + V8_DEFAULT_CATEGORY_ICONS.map { (id, icon) -> "UPDATE `category` SET `icon` = '$icon' WHERE `id` = '$id'" }
 
+/**
+ * v8 → v9: 연말정산(ADR-0017). 기준·카테고리 연결·청약통장 테이블을 만들고, 거래에 `tax_treatment`('AUTO')를 더한다.
+ * 거래 테이블은 v7과 같은 방식으로 새로 만들어 옮긴다.
+ */
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        MIGRATION_8_9_SQL.forEach { connection.execSQL(it) }
+        connection.prepare("PRAGMA foreign_key_check").use { statement ->
+            check(!statement.step()) { "v9 마이그레이션 후 FK 위반: ${statement.getText(0)}" }
+        }
+    }
+}
+
+private val LEDGER_V7_COLUMNS = "$LEDGER_V6_COLUMNS, `excluded_from_stats`"
+
+internal val MIGRATION_8_9_SQL: List<String> = listOf(
+    "CREATE TABLE IF NOT EXISTS `_new_ledger_transaction` (`id` TEXT NOT NULL, `type` TEXT NOT NULL, " +
+        "`amount` INTEGER NOT NULL, `date` TEXT NOT NULL, `payment_method` TEXT, `account_id` TEXT, " +
+        "`destination_account_id` TEXT, `card_id` TEXT, `category_id` TEXT, `original_transaction_id` TEXT, " +
+        "`direction` TEXT, `description` TEXT NOT NULL, `memo` TEXT NOT NULL, `created_at` INTEGER NOT NULL, " +
+        "`updated_at` INTEGER NOT NULL, `performance_override` TEXT NOT NULL, `exclusion_tags` TEXT NOT NULL, " +
+        "`excluded_from_stats` INTEGER NOT NULL, `tax_treatment` TEXT NOT NULL, PRIMARY KEY(`id`), " +
+        "FOREIGN KEY(`account_id`) REFERENCES `account`(`id`) $RESTRICT , " +
+        "FOREIGN KEY(`destination_account_id`) REFERENCES `account`(`id`) $RESTRICT , " +
+        "FOREIGN KEY(`category_id`) REFERENCES `category`(`id`) $RESTRICT , " +
+        "FOREIGN KEY(`original_transaction_id`) REFERENCES `ledger_transaction`(`id`) $RESTRICT , " +
+        "FOREIGN KEY(`card_id`) REFERENCES `user_card`(`id`) $RESTRICT )",
+    "INSERT INTO `_new_ledger_transaction` ($LEDGER_V7_COLUMNS, `tax_treatment`) " +
+        "SELECT $LEDGER_V7_COLUMNS, 'AUTO' FROM `ledger_transaction`",
+    "DROP TABLE `ledger_transaction`",
+    "ALTER TABLE `_new_ledger_transaction` RENAME TO `ledger_transaction`",
+    "CREATE INDEX IF NOT EXISTS `index_ledger_transaction_date` ON `ledger_transaction` (`date`)",
+    "CREATE INDEX IF NOT EXISTS `index_ledger_transaction_account_id` ON `ledger_transaction` (`account_id`)",
+    "CREATE INDEX IF NOT EXISTS `index_ledger_transaction_destination_account_id` ON `ledger_transaction` (`destination_account_id`)",
+    "CREATE INDEX IF NOT EXISTS `index_ledger_transaction_card_id` ON `ledger_transaction` (`card_id`)",
+    "CREATE INDEX IF NOT EXISTS `index_ledger_transaction_category_id` ON `ledger_transaction` (`category_id`)",
+    "CREATE INDEX IF NOT EXISTS `index_ledger_transaction_original_transaction_id` ON `ledger_transaction` (`original_transaction_id`)",
+    "CREATE TABLE IF NOT EXISTS `year_end_tax_setting` (" +
+        "`year` INTEGER NOT NULL, `total_salary` INTEGER, `minimum_rate_bp` INTEGER, `credit_rate_bp` INTEGER, " +
+        "`debit_rate_bp` INTEGER, `transport_rate_bp` INTEGER, `culture_rate_bp` INTEGER, `market_rate_bp` INTEGER, " +
+        "`base_limit` INTEGER, `extra_limit` INTEGER, `subscription_rate_bp` INTEGER, `subscription_payment_limit` INTEGER, " +
+        "`rent_rate_bp` INTEGER, `rent_payment_limit` INTEGER, `lease_loan_rate_bp` INTEGER, `housing_limit` INTEGER, " +
+        "`created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, " +
+        "PRIMARY KEY(`year`))",
+    "CREATE TABLE IF NOT EXISTS `year_end_tax_category_rule` (`category_id` TEXT NOT NULL, `treatment` TEXT NOT NULL, " +
+        "`created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`category_id`), " +
+        "FOREIGN KEY(`category_id`) REFERENCES `category`(`id`) $RESTRICT )",
+    "CREATE TABLE IF NOT EXISTS `year_end_tax_subscription_account` (`account_id` TEXT NOT NULL, " +
+        "`created_at` INTEGER NOT NULL, PRIMARY KEY(`account_id`), " +
+        "FOREIGN KEY(`account_id`) REFERENCES `account`(`id`) $RESTRICT )",
+)
+
 /** 앱이 등록하는 모든 마이그레이션. 새 버전을 만들면 여기에 추가한다. */
 val ALL_MIGRATIONS: Array<Migration> =
-    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)

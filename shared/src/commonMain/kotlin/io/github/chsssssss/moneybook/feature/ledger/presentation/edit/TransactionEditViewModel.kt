@@ -11,8 +11,10 @@ import io.github.chsssssss.moneybook.core.model.ExclusionType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.core.model.PerformanceOverride
 import io.github.chsssssss.moneybook.core.model.PerformanceTag
+import io.github.chsssssss.moneybook.core.model.TaxTreatment
 import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.core.model.TransactionValidationError
+import io.github.chsssssss.moneybook.core.model.resolveTaxTreatment
 import io.github.chsssssss.moneybook.core.util.AmountInput
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionForm
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionFormField
@@ -31,6 +33,7 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.CategoryInput
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveCategoryResult
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveCategoryUseCase
 import io.github.chsssssss.moneybook.feature.ledger.presentation.category.CategoryEditor
+import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveCategoryTaxRulesUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -92,6 +95,10 @@ data class TransactionEditUiState(
     /** 카드 지출의 실적 인정 설정(명세 9.4). 카드를 고른 경우에만 저장한다. */
     val performanceOverride: PerformanceOverride = PerformanceOverride.AUTO,
     val exclusions: Set<ExclusionType> = emptySet(),
+    /** 지출의 연말정산 종류. 기본은 자동이다. */
+    val taxTreatment: TaxTreatment = TaxTreatment.AUTO,
+    /** 카테고리 ID → 연결한 연말정산 종류. */
+    val categoryTaxRules: Map<String, TaxTreatment> = emptyMap(),
     /** 잔액 보정 거래의 방향(보기 전용). */
     val adjustmentDirection: AdjustmentDirection? = null,
     val missing: Set<TransactionFormField> = emptySet(),
@@ -109,6 +116,9 @@ data class TransactionEditUiState(
     val canChangeType: Boolean get() = type in TAB_TYPES && !isEdit
     val isReadOnly: Boolean get() = type == EntryType.ADJUSTMENT
     val paidByCard: Boolean get() = type == EntryType.EXPENSE && cardId != null
+    /** '자동'일 때 실제로 계산하는 종류. 공제와 관계없는 지출이면 null. */
+    val autoTaxTreatment: TaxTreatment?
+        get() = resolveTaxTreatment(TaxTreatment.AUTO, categoryTaxRules[categoryId], paidByCard)
     val performanceTag: PerformanceTag get() = PerformanceTag(performanceOverride, exclusions)
     val canExcludeFromStats: Boolean get() = type == EntryType.EXPENSE || type == EntryType.INCOME
     /** 지출·수입이면 입력 화면에서 카테고리를 바로 추가할 수 있다. */
@@ -136,6 +146,7 @@ sealed interface TransactionEditUiEvent {
     data class CardSelected(val cardId: String) : TransactionEditUiEvent
     data class OverrideSelected(val override: PerformanceOverride) : TransactionEditUiEvent
     data class ExclusionToggled(val type: ExclusionType) : TransactionEditUiEvent
+    data class TaxTreatmentSelected(val treatment: TaxTreatment) : TransactionEditUiEvent
     data class ToAccountSelected(val accountId: String) : TransactionEditUiEvent
     data class CategorySelected(val categoryId: String) : TransactionEditUiEvent
     data class DescriptionChanged(val value: String) : TransactionEditUiEvent
@@ -162,6 +173,7 @@ class TransactionEditViewModel(
     private val submitTransaction: SubmitTransactionUseCase,
     private val deleteTransaction: DeleteTransactionUseCase,
     private val saveCategory: SaveCategoryUseCase,
+    private val observeCategoryTaxRules: ObserveCategoryTaxRulesUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TransactionEditUiState(isEdit = args.transactionId != null))
@@ -177,6 +189,7 @@ class TransactionEditViewModel(
     init {
         viewModelScope.launch {
             loadInitial()
+            launch { observeCategoryTaxRules().collect { rules -> _uiState.update { it.copy(categoryTaxRules = rules) } } }
             observeReferenceData().collect { data ->
                 reference = data
                 _uiState.update { applyReference(it, data) }
@@ -267,6 +280,7 @@ class TransactionEditViewModel(
                     accountId = accountId,
                     cardId = cardId,
                     categoryId = source.categoryId,
+                    taxTreatment = source.taxTreatment,
                 )
             }
             is Transaction.Income -> {
@@ -335,19 +349,26 @@ class TransactionEditViewModel(
                 it.copy(
                     accountId = event.accountId,
                     cardId = null,
+                    taxTreatment = it.taxTreatment.afterPaymentChange(changed = it.paidByCard),
                     missing = it.missing - TransactionFormField.ACCOUNT,
                     errors = emptyList(),
                 )
             }
             is TransactionEditUiEvent.CardSelected -> _uiState.update {
                 if (it.type != EntryType.EXPENSE) it
-                else it.copy(cardId = event.cardId, missing = it.missing - TransactionFormField.ACCOUNT, errors = emptyList())
+                else it.copy(
+                    cardId = event.cardId,
+                    taxTreatment = it.taxTreatment.afterPaymentChange(changed = !it.paidByCard),
+                    missing = it.missing - TransactionFormField.ACCOUNT,
+                    errors = emptyList(),
+                )
             }
             is TransactionEditUiEvent.OverrideSelected -> _uiState.update { it.copy(performanceOverride = event.override) }
             is TransactionEditUiEvent.ExclusionToggled -> _uiState.update {
                 val exclusions = if (event.type in it.exclusions) it.exclusions - event.type else it.exclusions + event.type
                 it.copy(exclusions = exclusions)
             }
+            is TransactionEditUiEvent.TaxTreatmentSelected -> _uiState.update { it.copy(taxTreatment = event.treatment) }
             is TransactionEditUiEvent.ToAccountSelected -> _uiState.update {
                 it.copy(toAccountId = event.accountId, missing = it.missing - TransactionFormField.TO_ACCOUNT, errors = emptyList())
             }
@@ -387,6 +408,7 @@ class TransactionEditViewModel(
             cardId = null,
             performanceOverride = PerformanceOverride.AUTO,
             exclusions = emptySet(),
+            taxTreatment = TaxTreatment.AUTO,
             missing = emptySet(),
             errors = emptyList(),
         )
@@ -433,6 +455,7 @@ class TransactionEditViewModel(
                 cardId = state.cardId,
                 tag = if (state.cardId != null) state.performanceTag else PerformanceTag.None,
                 excludedFromStats = state.excludedFromStats,
+                taxTreatment = state.taxTreatment,
             )
             EntryType.INCOME -> TransactionForm.Income(
                 state.amount, date, state.accountId, state.categoryId, state.description, state.memo, state.excludedFromStats,
@@ -474,6 +497,13 @@ class TransactionEditViewModel(
     }
 }
 
+/**
+ * 카드 ↔ 현금·계좌로 바뀌면 사용액 종류 선택을 자동으로 되돌린다. 현금에서 고르면 현금영수증을 받았다는 뜻이라,
+ * 카드에서 고른 값이 그대로 남으면 받지 않은 현금영수증으로 계산된다. 월세·전세대출·빼기는 결제수단과 무관해 둔다.
+ */
+private fun TaxTreatment.afterPaymentChange(changed: Boolean): TaxTreatment =
+    if (changed && isCardUsage) TaxTreatment.AUTO else this
+
 /** 유형별 카테고리 종류. 이체는 카테고리가 없고, 환불은 원거래 카테고리를 쓴다. */
 val EntryType.categoryType: CategoryType?
     get() = when (this) {
@@ -505,6 +535,7 @@ private val TransactionEditUiEvent.changesForm: Boolean
         is TransactionEditUiEvent.CardSelected,
         is TransactionEditUiEvent.OverrideSelected,
         is TransactionEditUiEvent.ExclusionToggled,
+        is TransactionEditUiEvent.TaxTreatmentSelected,
         is TransactionEditUiEvent.ToAccountSelected,
         is TransactionEditUiEvent.CategorySelected,
         is TransactionEditUiEvent.DescriptionChanged,

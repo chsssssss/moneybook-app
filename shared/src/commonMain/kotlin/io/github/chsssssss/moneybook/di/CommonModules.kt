@@ -89,6 +89,20 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.model.DefaultCategory
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.CategoryRepository
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.TransactionRepository
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.DeleteTransactionUseCase
+import io.github.chsssssss.moneybook.feature.yearend.data.repository.RoomYearEndTaxRepository
+import io.github.chsssssss.moneybook.feature.yearend.domain.repository.YearEndTaxRepository
+import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.GetYearEndTaxSettingUseCase
+import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveCategoryTaxRulesUseCase
+import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveTaxClassificationUseCase
+import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveYearEndTaxUseCase
+import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.SaveYearEndTaxSettingUseCase
+import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.SetCategoryTaxRuleUseCase
+import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.SetSubscriptionAccountUseCase
+import io.github.chsssssss.moneybook.feature.yearend.presentation.YearEndTaxArgs
+import io.github.chsssssss.moneybook.feature.yearend.presentation.YearEndTaxViewModel
+import io.github.chsssssss.moneybook.feature.yearend.presentation.classify.TaxClassifyViewModel
+import io.github.chsssssss.moneybook.feature.yearend.presentation.setting.YearEndTaxSettingArgs
+import io.github.chsssssss.moneybook.feature.yearend.presentation.setting.YearEndTaxSettingViewModel
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.EnsureDefaultCategoriesUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetRefundableAmountUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
@@ -180,6 +194,7 @@ val databaseModule = module {
     single { get<AppDatabase>().cardPerformanceDao() }
     single { get<AppDatabase>().catalogDao() }
     single { get<AppDatabase>().savingsProductDao() }
+    single { get<AppDatabase>().yearEndTaxDao() }
     singleOf(::RoomTransactionRunner) bind TransactionRunner::class
 }
 
@@ -223,7 +238,7 @@ val ledgerModule = module {
     factoryOf(::SetCategoryActiveUseCase)
     factoryOf(::MoveCategoryUseCase)
     viewModelOf(::CategoryManageViewModel)
-    viewModel { (args: TransactionEditArgs) -> TransactionEditViewModel(args, get(), get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { (args: TransactionEditArgs) -> TransactionEditViewModel(args, get(), get(), get(), get(), get(), get(), get(), get(), get()) }
 }
 
 val recurringModule = module {
@@ -302,6 +317,20 @@ val statisticsModule = module {
     viewModelOf(::StatisticsViewModel)
 }
 
+val yearEndTaxModule = module {
+    singleOf(::RoomYearEndTaxRepository) bind YearEndTaxRepository::class
+    factoryOf(::ObserveYearEndTaxUseCase)
+    factoryOf(::ObserveTaxClassificationUseCase)
+    factoryOf(::ObserveCategoryTaxRulesUseCase)
+    factoryOf(::GetYearEndTaxSettingUseCase)
+    factoryOf(::SaveYearEndTaxSettingUseCase)
+    factoryOf(::SetCategoryTaxRuleUseCase)
+    factoryOf(::SetSubscriptionAccountUseCase)
+    viewModelOf(::TaxClassifyViewModel)
+    viewModel { (args: YearEndTaxArgs) -> YearEndTaxViewModel(args, get()) }
+    viewModel { (args: YearEndTaxSettingArgs) -> YearEndTaxSettingViewModel(args, get(), get()) }
+}
+
 val searchModule = module {
     factoryOf(::SearchTransactionsUseCase)
     viewModelOf(::SearchViewModel)
@@ -331,4 +360,4 @@ val appModule = module {
 
 /** 플랫폼 모듈(`RoomDatabase.Builder<AppDatabase>` 등)을 받아 전체 모듈 목록을 만든다. */
 fun appModules(platformModule: Module): List<Module> =
-    listOf(platformModule, coreModule, databaseModule, assetModule, ledgerModule, recurringModule, cardModule, catalogModule, savingsModule, statisticsModule, searchModule, settingsModule, appModule)
+    listOf(platformModule, coreModule, databaseModule, assetModule, ledgerModule, recurringModule, cardModule, catalogModule, savingsModule, statisticsModule, yearEndTaxModule, searchModule, settingsModule, appModule)

@@ -77,6 +77,8 @@ sealed interface Transaction {
         override val createdAt: Instant,
         override val updatedAt: Instant,
         override val excludedFromStats: Boolean = false,
+        /** 연말정산에서 볼 종류(v9, ACCOUNTING_RULES 6.5). */
+        val taxTreatment: TaxTreatment = TaxTreatment.AUTO,
     ) : Transaction {
         override val type: TransactionType get() = TransactionType.EXPENSE
     }
@@ -111,6 +113,8 @@ sealed interface Transaction {
         override val createdAt: Instant,
         override val updatedAt: Instant,
         override val excludedFromStats: Boolean = false,
+        /** 원거래 지출의 값을 따른다. */
+        val taxTreatment: TaxTreatment = TaxTreatment.AUTO,
     ) : Transaction {
         override val type: TransactionType get() = TransactionType.REFUND
     }

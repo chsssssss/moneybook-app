@@ -49,6 +49,10 @@ interface LedgerTransactionDao {
     @Query("UPDATE ledger_transaction SET excluded_from_stats = :excluded WHERE type = 'REFUND' AND original_transaction_id = :originalId")
     suspend fun setRefundsExcluded(originalId: String, excluded: Boolean)
 
+    /** [originalId]의 환불들에 원거래의 연말정산 종류를 맞춘다. */
+    @Query("UPDATE ledger_transaction SET tax_treatment = :treatment WHERE type = 'REFUND' AND original_transaction_id = :originalId")
+    suspend fun setRefundsTaxTreatment(originalId: String, treatment: String)
+
     @Query("UPDATE ledger_transaction SET performance_override = :override, exclusion_tags = :tags WHERE id = :id")
     suspend fun updatePerformanceTag(id: String, override: String, tags: String)
 
