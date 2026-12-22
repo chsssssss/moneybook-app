@@ -4,6 +4,10 @@
     <!-- 카드 카탈로그 GET 전용(ADR-0007). 사용자 데이터는 보내지 않는다. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- 저녁 기록 알림(로컬 알림, ADR-0016). 재부팅하면 예약이 사라져 다시 예약한다. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <application
         android:name=".MoneybookApplication"
         android:allowBackup="true"
@@ -21,6 +25,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <receiver
+            android:exported="false"
+            android:name=".EntryReminderReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

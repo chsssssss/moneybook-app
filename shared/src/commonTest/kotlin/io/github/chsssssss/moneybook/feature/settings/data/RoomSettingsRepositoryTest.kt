@@ -2,6 +2,7 @@ package io.github.chsssssss.moneybook.feature.settings.data
 
 import io.github.chsssssss.moneybook.core.database.AppDatabase
 import io.github.chsssssss.moneybook.feature.settings.data.repository.RoomSettingsRepository
+import io.github.chsssssss.moneybook.feature.settings.domain.model.EntryReminder
 import io.github.chsssssss.moneybook.feature.settings.domain.model.ThemeMode
 import io.github.chsssssss.moneybook.testing.FixedClock
 import io.github.chsssssss.moneybook.testing.createTestDatabase
@@ -13,6 +14,7 @@ import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalTime
 
 class RoomSettingsRepositoryTest {
     private lateinit var db: AppDatabase
@@ -80,5 +82,22 @@ class RoomSettingsRepositoryTest {
         assertEquals(1, RoomSettingsRepository(dao, clock).observeMonthStartDay().first())
         dao.put("month_start_day", "abc", clock.now())
         assertEquals(1, RoomSettingsRepository(dao, clock).observeMonthStartDay().first())
+    }
+
+    @Test
+    fun entryReminderDefaultsToOffAtNineAndIsReadBack() = runTest {
+        val repository = RoomSettingsRepository(db.appSettingsDao(), clock)
+        assertEquals(EntryReminder(enabled = false, time = LocalTime(21, 0)), repository.observeEntryReminder().first())
+        repository.setEntryReminderEnabled(true)
+        repository.setEntryReminderTime(LocalTime(22, 30))
+        assertEquals(EntryReminder(enabled = true, time = LocalTime(22, 30)), repository.observeEntryReminder().first())
+    }
+
+    @Test
+    fun unreadableEntryReminderFallsBackToDefault() = runTest {
+        val dao = db.appSettingsDao()
+        dao.put("entry_reminder_enabled", "yes", clock.now())
+        dao.put("entry_reminder_time", "25:99", clock.now())
+        assertEquals(EntryReminder(), RoomSettingsRepository(dao, clock).observeEntryReminder().first())
     }
 }

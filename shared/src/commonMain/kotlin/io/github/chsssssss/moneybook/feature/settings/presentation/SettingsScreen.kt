@@ -27,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.LedgerPeriod
@@ -71,6 +73,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onEvent(SettingsUiEvent.ScreenStarted) }
     SettingsContent(
         state = state,
         onEvent = viewModel::onEvent,
@@ -150,6 +153,7 @@ private fun SettingsContent(
                 )
             }
         }
+        ReminderSection(state, onEvent)
         DataSection()
         CatalogSection(state, onEvent)
         AboutSection()

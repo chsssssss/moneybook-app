@@ -1,5 +1,5 @@
 <!-- 게시본: https://app.notion.com/p/43b25d524d6b809e91ddfb5f427170f3 (노션). 내용을 바꾸면 노션 페이지도 같이 고친다. -->
-<!-- 기준 코드(2026-12-19): 서버·회원가입·광고·분석 없음, 권한은 INTERNET만, allowBackup=true, 카드 상품 파일 GET만(배포 URL 미정). -->
+<!-- 기준 코드(2026-12-19): 서버·회원가입·광고·분석 없음, 권한은 INTERNET과 기록 알림용 POST_NOTIFICATIONS·RECEIVE_BOOT_COMPLETED(2026-12-22 추가, 기기 안 로컬 알림), allowBackup=true, 카드 상품 파일 GET만(배포 URL 미정). -->
 
 # 미리가계부 개인정보처리방침
 

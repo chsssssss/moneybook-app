@@ -4,6 +4,7 @@ import io.github.chsssssss.moneybook.AppViewModel
 import io.github.chsssssss.moneybook.core.database.AppDatabase
 import io.github.chsssssss.moneybook.core.database.RoomTransactionRunner
 import io.github.chsssssss.moneybook.core.database.createAppDatabase
+import io.github.chsssssss.moneybook.core.navigation.NewEntryRequests
 import io.github.chsssssss.moneybook.core.util.IdGenerator
 import io.github.chsssssss.moneybook.core.util.TransactionRunner
 import io.github.chsssssss.moneybook.core.util.UuidIdGenerator
@@ -119,13 +120,21 @@ import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ExportBacku
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ExportTransactionsCsvUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ImportBackupFileUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.RestoreBackupUseCase
+import io.github.chsssssss.moneybook.feature.settings.domain.repository.EntryReminderTextProvider
 import io.github.chsssssss.moneybook.feature.settings.domain.repository.SettingsRepository
+import io.github.chsssssss.moneybook.feature.settings.domain.usecase.IsEntryReminderDueUseCase
+import io.github.chsssssss.moneybook.feature.settings.domain.usecase.IsNotificationPermittedUseCase
+import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ObserveEntryReminderUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ObserveMonthStartDayUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ObserveThemeModeUseCase
+import io.github.chsssssss.moneybook.feature.settings.domain.usecase.SetEntryReminderEnabledUseCase
+import io.github.chsssssss.moneybook.feature.settings.domain.usecase.SetEntryReminderTimeUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.SetMonthStartDayUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.SetThemeModeUseCase
+import io.github.chsssssss.moneybook.feature.settings.domain.usecase.SyncEntryReminderUseCase
 import io.github.chsssssss.moneybook.feature.settings.presentation.DataViewModel
 import io.github.chsssssss.moneybook.feature.settings.presentation.ResourceCsvLabels
+import io.github.chsssssss.moneybook.feature.settings.presentation.ResourceEntryReminderText
 import io.github.chsssssss.moneybook.feature.settings.presentation.SettingsViewModel
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
@@ -313,6 +322,14 @@ val settingsModule = module {
     factoryOf(::SetThemeModeUseCase)
     factoryOf(::ObserveMonthStartDayUseCase)
     factoryOf(::SetMonthStartDayUseCase)
+    factoryOf(::ObserveEntryReminderUseCase)
+    factoryOf(::SetEntryReminderEnabledUseCase)
+    factoryOf(::SetEntryReminderTimeUseCase)
+    factoryOf(::IsNotificationPermittedUseCase)
+    factoryOf(::IsEntryReminderDueUseCase)
+    // 예약을 한 번에 하나만 바꾸도록 앱에 하나만 둔다. 시간대는 부를 때마다 새로 읽는다.
+    single { SyncEntryReminderUseCase(get(), get(), get(), get(), timeZone = { get() }) }
+    single<EntryReminderTextProvider> { ResourceEntryReminderText() }
     singleOf(::RoomBackupStore) bind BackupStore::class
     single<BackupCodec> { JsonBackupCodec() }
     factory { CreateBackupUseCase(get(), get(), get(), CatalogConfig.APP_VERSION) }
@@ -326,6 +343,7 @@ val settingsModule = module {
 }
 
 val appModule = module {
+    single { NewEntryRequests() }
     viewModelOf(::AppViewModel)
 }
 

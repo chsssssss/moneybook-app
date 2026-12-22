@@ -44,6 +44,11 @@ class TopLevelBackStacks<Tab : Any, Key : Any>(
         if (stack.last() != key) stack.add(key)
     }
 
+    /** [key]가 현재 탭에 이미 열려 있으면(맨 위가 아니어도) 그대로 두고, 없으면 연다. 입력하던 내용을 지키고 같은 화면이 겹치지 않게 한다. */
+    fun navigateIfAbsent(key: Key) {
+        if (key !in currentStack) navigate(key)
+    }
+
     /**
      * 현재 화면을 [key]로 바꾼다(예: 상품 검색 → 카드 등록, 등록 후 뒤로 가면 검색이 아니라 카드 목록).
      * 탭 루트에서는 바꾸지 않고 위에 쌓는다.

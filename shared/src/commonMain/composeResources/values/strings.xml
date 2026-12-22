@@ -248,6 +248,15 @@
     <string name="settings_catalog_network_error">인터넷에 연결할 수 없어요. 기존 데이터를 그대로 써요</string>
     <string name="settings_catalog_rejected">받은 데이터에 문제가 있어 기존 데이터를 그대로 써요</string>
     <string name="settings_month_start_help">이 날부터 다음 달 전날까지를 한 달로 계산해요. 1~28일 중에서 고를 수 있어요.</string>
+    <string name="settings_section_reminder">알림</string>
+    <string name="settings_reminder">기록 알림</string>
+    <string name="settings_reminder_help">그날 기록이 하나도 없으면 저녁에 알려 드려요</string>
+    <string name="settings_reminder_blocked">알림 권한이 꺼져 있어요. 기기 설정에서 미리가계부의 알림을 허용해 주세요.</string>
+    <string name="settings_reminder_time">알림 시간</string>
+    <string name="settings_reminder_time_am">오전 %1$d:%2$s</string>
+    <string name="settings_reminder_time_pm">오후 %1$d:%2$s</string>
+    <string name="reminder_title">오늘 쓴 돈 기록하셨나요?</string>
+    <string name="reminder_body">눌러서 바로 입력해 보세요.</string>
     <string name="settings_section_data">데이터</string>
     <string name="settings_backup_export">백업 파일 만들기</string>
     <string name="settings_backup_export_help">모든 기록을 파일 하나로 저장해요. 파일은 암호화되지 않으니 안전한 곳에 보관해 주세요.</string>
