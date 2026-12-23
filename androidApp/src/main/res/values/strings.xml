@@ -1,3 +1,14 @@
 <resources>
     <string name="app_name">미리가계부</string>
+    <string name="widget_name">이번 달 지출</string>
+    <string name="widget_description">이번 달 지출을 보고 바로 기록해요. 크게 놓으면 오늘 지출과 수입도 보여요.</string>
+    <string name="widget_month_expense">%1$d월 지출</string>
+    <string name="widget_month_income">%1$d월 수입</string>
+    <string name="widget_today_expense">오늘 지출</string>
+    <string name="widget_add">+ 기록하기</string>
+    <string name="widget_add_short">+</string>
+    <string name="widget_add_description">새 거래 기록하기</string>
+    <!-- 위젯 고르는 화면의 미리보기에만 쓰는 예시 -->
+    <string name="widget_preview_label">이번 달 지출</string>
+    <string name="widget_preview_amount">123,000원</string>
 </resources>
