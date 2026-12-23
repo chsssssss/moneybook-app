@@ -163,6 +163,27 @@
     <string name="title_categories">카테고리 관리</string>
     <string name="category_icon">아이콘</string>
     <string name="tx_category_add">추가</string>
+    <!-- 여러 줄 입력 -->
+    <string name="multi_entry_open">여러 건</string>
+    <string name="multi_entry_title">여러 건 입력</string>
+    <string name="multi_entry_help">한 줄에 한 건씩 적어 주세요. 날짜를 적지 않으면 달력에서 고른 날로 기록해요.</string>
+    <string name="multi_entry_placeholder">점심 12000\n스벅 4500\n어제 택시 9000</string>
+    <string name="multi_entry_count">%1$d건</string>
+    <string name="multi_entry_count_incomplete">%1$d건 · %2$d건 확인 필요</string>
+    <string name="multi_entry_save">%1$d건 저장</string>
+    <string name="multi_entry_edit">내용과 금액 고치기</string>
+    <string name="multi_entry_remove">이 줄 지우기</string>
+    <string name="multi_entry_amount">금액</string>
+    <string name="multi_entry_amount_missing">금액 없음</string>
+    <string name="multi_entry_amount_not_found">이 줄에서 금액을 찾지 못했어요</string>
+    <string name="multi_entry_several_amounts">금액이 여러 개 보여요. 다른 건이면 줄을 나눠 주세요</string>
+    <string name="multi_entry_no_name">내용 없음</string>
+    <string name="multi_entry_pick">+ %1$s</string>
+    <string name="multi_entry_fill_payments">빈 결제수단 한 번에 고르기</string>
+    <string name="multi_entry_failed">이 줄을 저장할 수 없어 아무것도 저장하지 않았어요. 카테고리와 결제수단을 다시 골라 주세요</string>
+    <string name="multi_entry_refund">환불은 저장하지 않아요. 원래 지출을 열어 환불로 등록해 주세요</string>
+    <string name="multi_entry_transfer">이체와 저축은 저장하지 않아요. 자산 탭의 계좌에서 이체로 등록해 주세요</string>
+    <string name="multi_entry_card_payment">카드 대금은 저장하지 않아요. 이미 기록한 카드 지출과 두 번 잡힐 수 있어요</string>
     <string name="category_add">카테고리 추가</string>
     <string name="category_edit">카테고리 수정</string>
     <string name="category_name">이름</string>
