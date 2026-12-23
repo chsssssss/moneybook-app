@@ -104,7 +104,10 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SetCategoryAc
 import io.github.chsssssss.moneybook.feature.ledger.presentation.category.CategoryManageViewModel
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveTransactionHistoryUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveTransactionUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveMultiEntryReaderUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SubmitTransactionUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SubmitTransactionsUseCase
+import io.github.chsssssss.moneybook.feature.ledger.presentation.multi.MultiEntryViewModel
 import io.github.chsssssss.moneybook.feature.ledger.presentation.LedgerViewModel
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditArgs
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditViewModel
@@ -226,6 +229,9 @@ val ledgerModule = module {
     factoryOf(::ObserveLedgerMonthUseCase)
     factoryOf(::ObserveRecordedPeriodsUseCase)
     factoryOf(::ObserveTransactionHistoryUseCase)
+    factoryOf(::ObserveMultiEntryReaderUseCase)
+    factoryOf(::SubmitTransactionsUseCase)
+    viewModelOf(::MultiEntryViewModel)
     viewModelOf(::LedgerViewModel)
     factoryOf(::ObserveCategoriesUseCase)
     factoryOf(::SaveCategoryUseCase)

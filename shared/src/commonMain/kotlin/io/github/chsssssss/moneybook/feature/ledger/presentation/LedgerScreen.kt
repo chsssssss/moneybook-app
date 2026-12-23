@@ -39,6 +39,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
 import io.github.chsssssss.moneybook.core.designsystem.component.FitText
 import io.github.chsssssss.moneybook.core.designsystem.component.ScheduledConfirmDialog
+import io.github.chsssssss.moneybook.core.designsystem.component.SecondaryFab
 import io.github.chsssssss.moneybook.core.designsystem.component.rememberFabVisible
 import io.github.chsssssss.moneybook.core.designsystem.component.fullDateLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
@@ -49,6 +50,9 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.service.LedgerTotals
 import io.github.chsssssss.moneybook.feature.ledger.presentation.component.LedgerCalendar
 import io.github.chsssssss.moneybook.feature.ledger.presentation.component.MonthPickerSheet
 import io.github.chsssssss.moneybook.feature.ledger.presentation.component.TransactionRow
+import io.github.chsssssss.moneybook.feature.ledger.presentation.multi.MultiEntrySheet
+import io.github.chsssssss.moneybook.feature.ledger.presentation.multi.MultiEntryUiEvent
+import io.github.chsssssss.moneybook.feature.ledger.presentation.multi.MultiEntryViewModel
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.number
@@ -71,6 +75,7 @@ import moneybook.shared.generated.resources.ledger_saving
 import moneybook.shared.generated.resources.ledger_scheduled_overdue
 import moneybook.shared.generated.resources.ledger_scheduled_totals
 import moneybook.shared.generated.resources.ledger_today
+import moneybook.shared.generated.resources.multi_entry_open
 import moneybook.shared.generated.resources.recurring_variable
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -86,9 +91,19 @@ fun LedgerScreen(
     onTransactionClick: (transactionId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LedgerViewModel = koinViewModel(),
+    multiEntryViewModel: MultiEntryViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LedgerContent(state, viewModel::onEvent, onAddTransaction, onTransactionClick, modifier)
+    val multiEntry by multiEntryViewModel.uiState.collectAsStateWithLifecycle()
+    LedgerContent(
+        state = state,
+        onEvent = viewModel::onEvent,
+        onAddTransaction = onAddTransaction,
+        onAddMultiple = { multiEntryViewModel.onEvent(MultiEntryUiEvent.Opened(it)) },
+        onTransactionClick = onTransactionClick,
+        modifier = modifier,
+    )
+    if (multiEntry.isOpen) MultiEntrySheet(multiEntry, multiEntryViewModel::onEvent)
 }
 
 @Composable
@@ -96,6 +111,7 @@ private fun LedgerContent(
     state: LedgerUiState,
     onEvent: (LedgerUiEvent) -> Unit,
     onAddTransaction: (LocalDate?) -> Unit,
+    onAddMultiple: (LocalDate?) -> Unit,
     onTransactionClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -115,7 +131,8 @@ private fun LedgerContent(
         LazyColumn(
             Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = PaddingValues(bottom = spacing.xxl + spacing.xxl + spacing.xl),
+            // 떠 있는 버튼 두 개가 마지막 내역을 가리지 않게 비워 둔다.
+            contentPadding = PaddingValues(bottom = spacing.xxl * 5),
         ) {
             item(key = "header") { PeriodHeader(period, state.totals, state.scheduledTotals, state.mode, state.recordedPeriods, onEvent) }
             when (state.mode) {
@@ -124,12 +141,16 @@ private fun LedgerContent(
             }
         }
         state.scheduledAction?.let { ScheduledActionDialog(it, onEvent) }
-        AddFab(
-            label = stringResource(Res.string.ledger_add),
-            onClick = { onAddTransaction(state.selectedDate.takeIf { state.mode == LedgerViewMode.CALENDAR }) },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(spacing.lg),
-            visible = fabVisible,
-        )
+        // 달력에서는 고른 날, 전체 내역에서는 오늘이 기본 날짜다.
+        val entryDate = state.selectedDate.takeIf { state.mode == LedgerViewMode.CALENDAR }
+        Column(
+            Modifier.align(Alignment.BottomEnd).padding(spacing.lg),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(spacing.md),
+        ) {
+            SecondaryFab(stringResource(Res.string.multi_entry_open), onClick = { onAddMultiple(entryDate) }, visible = fabVisible)
+            AddFab(stringResource(Res.string.ledger_add), onClick = { onAddTransaction(entryDate) }, visible = fabVisible)
+        }
     }
 }
 
