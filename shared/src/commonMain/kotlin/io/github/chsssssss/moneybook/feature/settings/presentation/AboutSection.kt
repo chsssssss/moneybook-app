@@ -129,6 +129,7 @@ private val OPEN_SOURCE_LIBRARIES = listOf(
     OpenSourceLibrary("Koin", APACHE_2),
     OpenSourceLibrary("Ktor", APACHE_2),
     OpenSourceLibrary("OkHttp", APACHE_2),
+    OpenSourceLibrary("Google ML Kit (Android 글자 인식)", "ML Kit Terms of Service"),
 )
 
 private const val PRETENDARD_LICENSE_PATH = "files/licenses/pretendard_ofl.txt"

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- 카드 카탈로그 GET 전용(ADR-0007). 사용자 데이터는 보내지 않는다. -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -35,6 +36,26 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
+        <!-- 홈 화면 위젯(ADR-0020). 부팅·앱 업데이트 뒤에는 시스템이 APPWIDGET_UPDATE를 보낸다. -->
+        <receiver
+            android:exported="false"
+            android:label="@string/widget_name"
+            android:name=".widget.HomeWidgetReceiver">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_info" />
+        </receiver>
+        <!-- ML Kit은 앱을 켤 때가 아니라 캡처 가져오기를 처음 쓸 때 시작한다(ADR-0021, ActivityCaptureTextSource). -->
+        <provider
+            android:authorities="${applicationId}.mlkitinitprovider"
+            android:name="com.google.mlkit.common.internal.MlKitInitProvider"
+            tools:node="remove" />
     </application>
 
 </manifest>
