@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.component.AddFab
+import io.github.chsssssss.moneybook.core.designsystem.component.rememberFabVisible
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
 import io.github.chsssssss.moneybook.core.designsystem.component.label
 import io.github.chsssssss.moneybook.core.designsystem.component.monthDayLabel
@@ -77,11 +80,13 @@ fun CardScreen(
             state.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
             state.cards.isEmpty() -> CardEmpty(onAddCard, Modifier.align(Alignment.Center))
             else -> {
-                CardList(state.cards, onCardClick)
+                val listState = rememberLazyListState()
+                CardList(state.cards, listState, onCardClick)
                 AddFab(
                     label = stringResource(Res.string.card_add),
                     onClick = onAddCard,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(MoneybookTheme.spacing.lg),
+                    visible = rememberFabVisible(listState),
                 )
             }
         }
@@ -109,10 +114,11 @@ private fun CardEmpty(onAddCard: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CardList(cards: List<CardStatus>, onCardClick: (String) -> Unit) {
+private fun CardList(cards: List<CardStatus>, listState: LazyListState, onCardClick: (String) -> Unit) {
     val spacing = MoneybookTheme.spacing
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
+        state = listState,
         contentPadding = PaddingValues(top = spacing.sm, bottom = spacing.xxl + spacing.xxl + spacing.xl),
     ) {
         item(key = "notice") {
