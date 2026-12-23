@@ -22,6 +22,8 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.DeleteTransac
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetPerformanceTagUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetRefundableAmountUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.repository.CardPaymentSuggestion
+import io.github.chsssssss.moneybook.feature.ledger.domain.repository.CardPaymentSuggestions
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTransactionUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.LedgerReferenceData
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
@@ -40,16 +42,17 @@ import kotlinx.datetime.LocalDate
 
 /**
  * 입력 화면의 유형. 탭으로 고르는 것은 지출·수입·이체뿐이다.
- * 환불은 지출에서 시작하고, 잔액 보정은 자산 상세에서 만들며 이 화면에서는 보기·삭제만 한다.
+ * 환불은 지출에서, 카드 대금 상환은 카드 상세에서 시작하고, 잔액 보정은 자산 상세에서 만들며 이 화면에서는 보기·삭제만 한다.
  */
-enum class EntryType { EXPENSE, INCOME, TRANSFER, REFUND, ADJUSTMENT }
+enum class EntryType { EXPENSE, INCOME, TRANSFER, REFUND, CARD_PAYMENT, ADJUSTMENT }
 
 /**
- * 거래 입력 화면 인자. 셋 중 하나만 쓴다(모두 null이면 새 거래).
+ * 거래 입력 화면 인자. 수정·복사·환불·대금 상환 중 하나만 쓴다(모두 null이면 새 거래).
  *
  * @property transactionId 수정할 거래
  * @property copyFromId 복사할 거래(새 거래로 저장, 날짜는 [date] 또는 오늘)
  * @property refundOfId 환불할 지출
+ * @property payCardId 대금을 갚을 신용카드
  * @property date 새 거래의 기본 날짜(달력에서 날짜를 골라 들어온 경우)
  * @property presetType 새 거래의 처음 유형(지출·수입·이체만). 예: 자산 상세의 "이체"
  * @property presetAccountId 새 거래의 처음 계좌(이체면 출금 계좌)
@@ -58,6 +61,7 @@ data class TransactionEditArgs(
     val transactionId: String? = null,
     val copyFromId: String? = null,
     val refundOfId: String? = null,
+    val payCardId: String? = null,
     val date: LocalDate? = null,
     val presetType: EntryType? = null,
     val presetAccountId: String? = null,
@@ -85,7 +89,9 @@ data class TransactionEditUiState(
     /** 환불: 원거래 정보와 아직 환불할 수 있는 금액. */
     val refundOriginal: Transaction.Expense? = null,
     val refundableAmount: Long? = null,
-    /** 지출의 결제 카드. null이면 [accountId]의 현금·계좌 결제. */
+    /** 새 카드 대금 상환의 제안 값. 수정·복사할 때는 null. */
+    val cardPaymentSuggestion: CardPaymentSuggestion? = null,
+    /** 지출의 결제 카드(null이면 [accountId]의 현금·계좌 결제) 또는 대금을 갚는 카드. */
     val cardId: String? = null,
     /** 고를 수 있는 카드: 활성 카드 + 이 거래에 이미 연결된 비활성 카드(카드 정렬 순서). */
     val cards: List<PaymentCard> = emptyList(),
@@ -128,6 +134,8 @@ sealed interface TransactionEditUiEvent {
     data object Backspace : TransactionEditUiEvent
     /** 빠른 입력 버튼(+1만 등): 지금 금액에 [amount]원을 더한다. */
     data class QuickAdd(val amount: Long) : TransactionEditUiEvent
+    /** 카드 대금 상환의 '미상환 전액' 버튼. */
+    data object FillUnpaidAmount : TransactionEditUiEvent
     data object AmountClicked : TransactionEditUiEvent
     data object KeypadDone : TransactionEditUiEvent
     data class DateSelected(val date: LocalDate) : TransactionEditUiEvent
@@ -162,6 +170,7 @@ class TransactionEditViewModel(
     private val submitTransaction: SubmitTransactionUseCase,
     private val deleteTransaction: DeleteTransactionUseCase,
     private val saveCategory: SaveCategoryUseCase,
+    private val cardPaymentSuggestions: CardPaymentSuggestions = CardPaymentSuggestions.None,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TransactionEditUiState(isEdit = args.transactionId != null))
@@ -231,6 +240,27 @@ class TransactionEditViewModel(
                     )
                 }
             }
+            args.payCardId != null -> {
+                val suggestion = cardPaymentSuggestions.suggest(args.payCardId)
+                if (suggestion == null) {
+                    _uiState.update { it.copy(isLoading = false, notFound = true) }
+                    return
+                }
+                linkedCardId = args.payCardId
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        type = EntryType.CARD_PAYMENT,
+                        date = suggestion.date,
+                        amountText = suggestion.amount?.let { amount -> AmountInput.sanitize(amount.toString()) }.orEmpty(),
+                        accountId = suggestion.accountId,
+                        cardId = args.payCardId,
+                        cardPaymentSuggestion = suggestion,
+                        // 금액이 채워져 있으면 확인하고 바로 저장할 수 있게 키패드를 접어 둔다.
+                        keypadVisible = suggestion.amount == null,
+                    )
+                }
+            }
             else -> _uiState.update {
                 it.copy(
                     isLoading = false,
@@ -283,8 +313,11 @@ class TransactionEditViewModel(
                 linkedAccountIds = setOf(source.accountId)
                 base.copy(type = EntryType.ADJUSTMENT, accountId = source.accountId, adjustmentDirection = source.direction)
             }
-            // 카드 대금 상환은 Phase 5에서 다룬다.
-            is Transaction.CardPayment -> base.copy(notFound = true)
+            is Transaction.CardPayment -> {
+                linkedAccountIds = setOf(source.accountId)
+                linkedCardId = source.cardId
+                base.copy(type = EntryType.CARD_PAYMENT, accountId = source.accountId, cardId = source.cardId)
+            }
         }
     }
 
@@ -307,13 +340,15 @@ class TransactionEditViewModel(
         } else {
             null
         }
+        // 카드에 등록한 출금 계좌가 비활성이면 새 상환에 쓸 수 없으니 직접 고르게 한다.
+        val selectable = state.cardPaymentSuggestion == null || accounts.any { it.id == accountId }
         val cards = data.cards.filter { it.isActive || it.id == linkedCardId }
         return state.copy(
             accounts = accounts,
             cards = cards,
             categories = categories,
             recentCategoryIds = recentCategories.filter { id -> categories.any { it.id == id } },
-            accountId = accountId,
+            accountId = accountId.takeIf { selectable },
         )
     }
 
@@ -328,13 +363,21 @@ class TransactionEditViewModel(
             is TransactionEditUiEvent.QuickAdd -> _uiState.update {
                 it.copy(amountText = AmountInput.add(it.amountText, event.amount), missing = it.missing - TransactionFormField.AMOUNT)
             }
+            TransactionEditUiEvent.FillUnpaidAmount -> _uiState.update {
+                val unpaid = it.cardPaymentSuggestion?.unpaidAmount?.takeIf { amount -> amount > 0 } ?: return@update it
+                it.copy(
+                    amountText = AmountInput.sanitize(unpaid.toString()),
+                    keypadVisible = false,
+                    missing = it.missing - TransactionFormField.AMOUNT,
+                )
+            }
             TransactionEditUiEvent.AmountClicked -> _uiState.update { it.copy(keypadVisible = true) }
             TransactionEditUiEvent.KeypadDone -> _uiState.update { it.copy(keypadVisible = false) }
             is TransactionEditUiEvent.DateSelected -> _uiState.update { it.copy(date = event.date, errors = emptyList()) }
             is TransactionEditUiEvent.AccountSelected -> _uiState.update {
                 it.copy(
                     accountId = event.accountId,
-                    cardId = null,
+                    cardId = it.cardId.takeIf { _ -> it.type == EntryType.CARD_PAYMENT },
                     missing = it.missing - TransactionFormField.ACCOUNT,
                     errors = emptyList(),
                 )
@@ -442,6 +485,10 @@ class TransactionEditViewModel(
                 val originalId = state.refundOriginal?.id ?: return
                 TransactionForm.Refund(state.amount, date, originalId, state.description, state.memo)
             }
+            EntryType.CARD_PAYMENT -> {
+                val cardId = state.cardId ?: return
+                TransactionForm.CardPayment(state.amount, date, state.accountId, cardId, state.description, state.memo)
+            }
             EntryType.ADJUSTMENT -> return
         }
         _uiState.update { it.copy(isSaving = true) }
@@ -479,7 +526,7 @@ val EntryType.categoryType: CategoryType?
     get() = when (this) {
         EntryType.EXPENSE -> CategoryType.EXPENSE
         EntryType.INCOME -> CategoryType.INCOME
-        EntryType.TRANSFER, EntryType.REFUND, EntryType.ADJUSTMENT -> null
+        EntryType.TRANSFER, EntryType.REFUND, EntryType.CARD_PAYMENT, EntryType.ADJUSTMENT -> null
     }
 
 /** 입력 값을 바꾸는 이벤트인지. 키패드 열고 닫기·저장·삭제·안내 닫기는 입력이 아니다. */
@@ -500,6 +547,7 @@ private val TransactionEditUiEvent.changesForm: Boolean
         is TransactionEditUiEvent.Digits,
         TransactionEditUiEvent.Backspace,
         is TransactionEditUiEvent.QuickAdd,
+        TransactionEditUiEvent.FillUnpaidAmount,
         is TransactionEditUiEvent.DateSelected,
         is TransactionEditUiEvent.AccountSelected,
         is TransactionEditUiEvent.CardSelected,

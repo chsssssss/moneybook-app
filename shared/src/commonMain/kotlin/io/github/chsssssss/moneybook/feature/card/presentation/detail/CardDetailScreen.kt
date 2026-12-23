@@ -58,11 +58,13 @@ import io.github.chsssssss.moneybook.core.designsystem.component.label
 import io.github.chsssssss.moneybook.core.designsystem.component.monthDayLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.AmountTextStyles
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
+import io.github.chsssssss.moneybook.core.model.CardKind
 import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.feature.card.domain.model.CardPerformance
 import io.github.chsssssss.moneybook.feature.card.domain.model.CardPerformancePolicy
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.CardDetail
+import io.github.chsssssss.moneybook.feature.card.presentation.component.CardBillingLines
 import kotlinx.datetime.number
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.action_cancel
@@ -82,6 +84,7 @@ import moneybook.shared.generated.resources.card_exclusions
 import moneybook.shared.generated.resources.card_exclusions_none
 import moneybook.shared.generated.resources.card_month
 import moneybook.shared.generated.resources.card_next_month
+import moneybook.shared.generated.resources.card_pay
 import moneybook.shared.generated.resources.card_performance_unknown
 import moneybook.shared.generated.resources.card_planned
 import moneybook.shared.generated.resources.card_policy_change
@@ -116,6 +119,7 @@ fun CardDetailScreen(
     cardId: String,
     onEdit: () -> Unit,
     onEditPolicy: () -> Unit,
+    onPay: () -> Unit,
     onTransactionClick: (transactionId: String) -> Unit,
     onDone: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -157,7 +161,7 @@ fun CardDetailScreen(
                 stringResource(Res.string.card_error_not_found),
                 modifier = Modifier.padding(MoneybookTheme.spacing.lg),
             )
-            else -> DetailContent(state, detail, viewModel::onEvent, onEdit, onEditPolicy, onTransactionClick)
+            else -> DetailContent(state, detail, viewModel::onEvent, onEdit, onEditPolicy, onPay, onTransactionClick)
         }
     }
     state.adjustmentDraft?.let { AdjustmentDialog(it, viewModel::onEvent) }
@@ -170,6 +174,7 @@ private fun DetailContent(
     onEvent: (CardDetailUiEvent) -> Unit,
     onEdit: () -> Unit,
     onEditPolicy: () -> Unit,
+    onPay: () -> Unit,
     onTransactionClick: (String) -> Unit,
 ) {
     val spacing = MoneybookTheme.spacing
@@ -177,6 +182,7 @@ private fun DetailContent(
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = spacing.xxl)) {
         item(key = "header") {
             DetailHeader(title = detail.status.card.name) {
+                CardBillingLines(detail.status)
                 Text(
                     stringResource(Res.string.card_estimate_notice),
                     style = MaterialTheme.typography.bodySmall,
@@ -192,6 +198,11 @@ private fun DetailContent(
                     stringResource(if (detail.settings.policies.isEmpty()) Res.string.card_policy_edit else Res.string.card_policy_change),
                     onEditPolicy,
                 )
+            }
+        }
+        if (detail.status.card.kind == CardKind.CREDIT && detail.status.card.isActive) {
+            item(key = "pay") {
+                ActionButtonRow { ActionButton(stringResource(Res.string.card_pay), onPay) }
             }
         }
         item(key = "month") {

@@ -22,10 +22,15 @@ import io.github.chsssssss.moneybook.feature.card.domain.usecase.SaveCardPolicyR
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.SaveCardPolicyUseCase
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.SaveCardResult
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.SaveCardUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionForm
+import io.github.chsssssss.moneybook.feature.ledger.domain.repository.CardPaymentSuggestions
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.CategoryRepository
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.TransactionRepository
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.DeleteTransactionUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveTransactionResult
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveTransactionUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SubmitTransactionResult
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SubmitTransactionUseCase
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurrenceFrequency
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringKind
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringTarget
@@ -296,5 +301,43 @@ class CrossFeatureScenarioTest {
         val found = assertIs<SearchResult.Found>(koin.get<SearchTransactionsUseCase>()(TransactionFilter(query = "저녁")).first())
         assertEquals(listOf("dinner"), found.transactions.map { it.id })
         assertEquals(listOf("dinner"), ledgerTransactions().map { it.id })
+    }
+
+    /** 카드 대금 상환 등록·수정·삭제: 계좌 잔액과 카드 부채만 바뀌고 지출·실적은 그대로다(ADR-0019). */
+    @Test
+    fun cardPaymentMovesBalanceAndDebtWithoutTouchingSpending() = runTest {
+        val cardId = registerLivingCard()
+        val now = clock.now()
+        val spend = Transaction.Expense(
+            "nov", 200_000, LocalDate(2026, 11, 20), PaymentMethod.CreditCard(cardId), "food", createdAt = now, updatedAt = now,
+        )
+        assertEquals(SaveTransactionResult.Saved, koin.get<SaveTransactionUseCase>()(spend))
+        val submit = koin.get<SubmitTransactionUseCase>()
+        suspend fun check(balance: Long, debt: Long) {
+            val summary = koin.get<ObserveAssetSummaryUseCase>()().first()
+            assertEquals(balance, summary.accountBalances["salary-bank"])
+            assertEquals(debt, summary.totalLiabilities)
+            assertEquals(debt, cardStatus(cardId).unpaidAmount)
+            assertEquals(2_800_000L, balance - debt) // 순자산은 상환과 무관
+            assertEquals(200_000L, monthly(2026, 11).actual.expense)
+            assertEquals(0L, monthly(2026, 12).actual.expense)
+            assertEquals(200_000L, cardStatus(cardId).performance.previous.eligibleAmount)
+        }
+        check(balance = 3_000_000, debt = 200_000)
+
+        val suggestion = assertNotNull(koin.get<CardPaymentSuggestions>().suggest(cardId))
+        assertEquals(200_000L, suggestion.amount)
+        assertEquals(LocalDate(2026, 12, 14), suggestion.date)
+
+        fun form(amount: Long) = TransactionForm.CardPayment(amount, suggestion.date, "salary-bank", cardId)
+        val paymentId = assertIs<SubmitTransactionResult.Saved>(submit(null, form(200_000))).transactionId
+        check(balance = 2_800_000, debt = 0)
+
+        submit(paymentId, form(150_000))
+        check(balance = 2_850_000, debt = 50_000)
+        assertEquals(50_000L, koin.get<CardPaymentSuggestions>().suggest(cardId)?.amount)
+
+        koin.get<DeleteTransactionUseCase>()(paymentId)
+        check(balance = 3_000_000, debt = 200_000)
     }
 }

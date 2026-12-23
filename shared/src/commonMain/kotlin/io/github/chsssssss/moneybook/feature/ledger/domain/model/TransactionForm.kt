@@ -55,6 +55,16 @@ sealed interface TransactionForm {
         override val description: String = "",
         override val memo: String = "",
     ) : TransactionForm
+
+    /** 신용카드 [cardId]의 대금을 [accountId]에서 갚는다. 지출이 아니다. */
+    data class CardPayment(
+        override val amount: Long,
+        override val date: LocalDate,
+        val accountId: String?,
+        val cardId: String,
+        override val description: String = "",
+        override val memo: String = "",
+    ) : TransactionForm
 }
 
 /** 입력 화면에서 비어 있으면 안 되는 항목. */
