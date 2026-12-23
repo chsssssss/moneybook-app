@@ -86,6 +86,7 @@ class SearchViewModelTest {
         assertFalse(state.isIdle)
         assertEquals(listOf("dinner", "lunch"), state.results.map { it.transaction.id })
         assertEquals("food", state.results.first().categoryName)
+        assertEquals(listOf(listOf("card"), listOf("bank")), state.results.map { it.paymentNames })
         assertEquals(57_000L, state.totals.expense)
     }
 

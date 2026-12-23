@@ -24,6 +24,7 @@ import io.github.chsssssss.moneybook.testing.FakeAccountRepository
 import io.github.chsssssss.moneybook.testing.FakeRecurringRepository
 import io.github.chsssssss.moneybook.testing.FakeTransactionRunner
 import io.github.chsssssss.moneybook.testing.FakeCategoryRepository
+import io.github.chsssssss.moneybook.testing.FakePaymentCardSource
 import io.github.chsssssss.moneybook.testing.FakeSettingsRepository
 import io.github.chsssssss.moneybook.testing.FakeTransactionRepository
 import io.github.chsssssss.moneybook.testing.FixedClock
@@ -59,6 +60,7 @@ class LedgerViewModelTest {
     private val transactions = FakeTransactionRepository()
     private val accounts = FakeAccountRepository(listOf(account("bank"), account("saving", AccountType.INSTALLMENT_SAVINGS)))
     private val categories = FakeCategoryRepository(listOf(category("food", CategoryType.EXPENSE), category("salary", CategoryType.INCOME)))
+    private val cards = FakePaymentCardSource(listOf(FakePaymentCardSource.credit("card")))
     private val settings = FakeSettingsRepository()
     private val recurring = FakeRecurringRepository()
     private val runner = FakeTransactionRunner()
@@ -76,7 +78,7 @@ class LedgerViewModelTest {
         observeMonthStartDay = ObserveMonthStartDayUseCase(settings),
         observeLedgerMonth = ObserveLedgerMonthUseCase(transactions, accounts),
         observeHistory = ObserveTransactionHistoryUseCase(transactions, accounts),
-        observeReferenceData = ObserveLedgerReferenceDataUseCase(accounts, categories, transactions),
+        observeReferenceData = ObserveLedgerReferenceDataUseCase(accounts, categories, transactions, cards),
         observeScheduledPeriod = ObserveScheduledPeriodUseCase(recurring, accounts),
         confirmScheduled = ConfirmScheduledUseCase(recurring, transactions, accounts, categories, runner, ids, clock),
         skipScheduled = SkipScheduledUseCase(recurring, runner, clock),
@@ -118,6 +120,17 @@ class LedgerViewModelTest {
         assertEquals(listOf("월세"), day.scheduled.map { it.ruleName })
         assertEquals("food", day.scheduled.single().item.categoryName)
         assertFalse(day.scheduled.single().isOverdue)
+    }
+
+    @Test
+    fun cardExpenseShowsCardNameInDayAndHistory() = runTest {
+        transactions.insert(expense(PaymentMethod.CreditCard("card"), 8_000, date = today, categoryId = "food"))
+        val vm = viewModel()
+        vm.collectIn(this)
+
+        val state = vm.uiState.value
+        assertEquals(listOf("card"), state.selectedDay!!.items.single().paymentNames)
+        assertEquals(listOf("card"), state.history.single().items.single().paymentNames)
     }
 
     @Test
