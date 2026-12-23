@@ -1,6 +1,7 @@
 package io.github.chsssssss.moneybook.feature.ledger.domain.repository
 
 import io.github.chsssssss.moneybook.core.model.PerformanceTag
+import io.github.chsssssss.moneybook.core.model.TaxTreatment
 import io.github.chsssssss.moneybook.core.model.Transaction
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
@@ -38,6 +39,9 @@ interface TransactionRepository {
 
     /** [originalId]에 연결된 환불의 '수입·지출에서 제외' 표시를 [excluded]로 맞춘다. */
     suspend fun setRefundsExcluded(originalId: String, excluded: Boolean)
+
+    /** [originalId]에 연결된 환불의 연말정산 종류를 [treatment]로 맞춘다. */
+    suspend fun setRefundsTaxTreatment(originalId: String, treatment: TaxTreatment)
 
     suspend fun delete(id: String)
 }

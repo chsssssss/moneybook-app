@@ -24,7 +24,7 @@ sealed interface SaveTransactionResult {
  * 환불 한도 같은 불변식이 깨지지 않게 한다.
  *
  * [tag]: 카드 지출이면 같은 트랜잭션에서 실적 태그를 저장한다(null이면 기존 태그 유지).
- * 지출의 '수입·지출에서 제외'가 바뀌면 연결된 환불의 표시도 함께 바꾼다.
+ * 지출의 '수입·지출에서 제외'나 연말정산 종류가 바뀌면 연결된 환불의 표시도 함께 바꾼다.
  * 카드가 아닌 지출로 바뀌면 남은 태그를 지운다. 수동 포함은 카드 지출에만 허용한다(명세 9.4).
  */
 class SaveTransactionUseCase(
@@ -55,6 +55,12 @@ class SaveTransactionUseCase(
                     previous.excludedFromStats != transaction.excludedFromStats
                 ) {
                     transactions.setRefundsExcluded(transaction.id, transaction.excludedFromStats)
+                }
+                // 연말정산 종류도 원거래를 따른다(ACCOUNTING_RULES 6.5).
+                if (transaction is Transaction.Expense && previous is Transaction.Expense &&
+                    previous.taxTreatment != transaction.taxTreatment
+                ) {
+                    transactions.setRefundsTaxTreatment(transaction.id, transaction.taxTreatment)
                 }
                 when {
                     transaction.isCardExpense -> tag?.let { transactions.setPerformanceTag(transaction.id, it) }

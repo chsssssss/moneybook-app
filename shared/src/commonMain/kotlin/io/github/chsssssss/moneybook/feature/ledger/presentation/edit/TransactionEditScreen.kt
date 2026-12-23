@@ -81,10 +81,12 @@ import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.AdjustmentDirection
 import io.github.chsssssss.moneybook.core.model.ExclusionType
 import io.github.chsssssss.moneybook.core.model.PerformanceOverride
+import io.github.chsssssss.moneybook.core.model.TaxTreatment
 import io.github.chsssssss.moneybook.core.model.TransactionValidationError
 import io.github.chsssssss.moneybook.core.navigation.TopBarActions
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionFormField
+import io.github.chsssssss.moneybook.feature.yearend.presentation.component.label
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.ic_delete
 import moneybook.shared.generated.resources.action_cancel
@@ -162,6 +164,10 @@ import moneybook.shared.generated.resources.tx_recent
 import moneybook.shared.generated.resources.tx_refund_action
 import moneybook.shared.generated.resources.tx_refund_original
 import moneybook.shared.generated.resources.tx_refundable
+import moneybook.shared.generated.resources.title_year_end_tax
+import moneybook.shared.generated.resources.yet_auto_card
+import moneybook.shared.generated.resources.yet_auto_cash
+import moneybook.shared.generated.resources.yet_auto_rule
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -305,6 +311,7 @@ private fun TransactionEditContent(
             if (state.type == EntryType.EXPENSE || state.type == EntryType.INCOME) {
                 CategoryChooser(state, onEvent)
             }
+            if (state.type == EntryType.EXPENSE) TaxSection(state, onEvent)
 
             OutlinedTextField(
                 value = state.description,
@@ -845,6 +852,32 @@ private fun CategoryTile(name: String, icon: CategoryIcon?, selected: Boolean, o
     }
 }
 
+
+/** 연말정산 종류. '자동'이 기본이고, 자동일 때 어떻게 계산하는지 아래에 알려 준다. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TaxSection(state: TransactionEditUiState, onEvent: (TransactionEditUiEvent) -> Unit) {
+    val spacing = MoneybookTheme.spacing
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+        SectionLabel(stringResource(Res.string.title_year_end_tax))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+            TaxTreatment.entries.forEach { treatment ->
+                FilterChip(
+                    selected = treatment == state.taxTreatment,
+                    onClick = { onEvent(TransactionEditUiEvent.TaxTreatmentSelected(treatment)) },
+                    label = { Text(stringResource(treatment.label(state.paidByCard))) },
+                )
+            }
+        }
+        if (state.taxTreatment == TaxTreatment.AUTO) {
+            when (val auto = state.autoTaxTreatment) {
+                null -> Hint(stringResource(Res.string.yet_auto_cash))
+                TaxTreatment.GENERAL -> Hint(stringResource(Res.string.yet_auto_card))
+                else -> Hint(stringResource(Res.string.yet_auto_rule, stringResource(auto.label(state.paidByCard))))
+            }
+        }
+    }
+}
 
 /** '수입·지출에서 제외' 스위치. 잔액에는 그대로 반영되고 합계·통계에서만 빠진다는 설명을 함께 보여 준다. */
 @Composable

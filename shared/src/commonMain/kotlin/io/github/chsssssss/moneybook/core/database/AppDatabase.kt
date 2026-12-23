@@ -29,6 +29,10 @@ import io.github.chsssssss.moneybook.feature.savings.data.local.SavingsProductDa
 import io.github.chsssssss.moneybook.feature.savings.data.local.SavingsProductEntity
 import io.github.chsssssss.moneybook.feature.settings.data.local.AppSettingEntity
 import io.github.chsssssss.moneybook.feature.settings.data.local.AppSettingsDao
+import io.github.chsssssss.moneybook.feature.yearend.data.local.YearEndTaxCategoryRuleEntity
+import io.github.chsssssss.moneybook.feature.yearend.data.local.YearEndTaxDao
+import io.github.chsssssss.moneybook.feature.yearend.data.local.YearEndTaxSettingEntity
+import io.github.chsssssss.moneybook.feature.yearend.data.local.YearEndTaxSubscriptionAccountEntity
 
 /**
  * 앱의 단일 Room 데이터베이스.
@@ -44,6 +48,7 @@ import io.github.chsssssss.moneybook.feature.settings.data.local.AppSettingsDao
  * - v6: savings_product (Phase 7, ADR-0010)
  * - v7: ledger_transaction.excluded_from_stats '수입·지출에서 제외' (ADR-0012)
  * - v8: category.icon 카테고리 아이콘(ADR-0015)
+ * - v9: year_end_tax_setting·category_rule·subscription_account, ledger_transaction.tax_treatment (ADR-0017)
  */
 @Database(
     entities = [
@@ -61,8 +66,11 @@ import io.github.chsssssss.moneybook.feature.settings.data.local.AppSettingsDao
         CardProductRevisionEntity::class,
         CatalogMetadataEntity::class,
         SavingsProductEntity::class,
+        YearEndTaxSettingEntity::class,
+        YearEndTaxCategoryRuleEntity::class,
+        YearEndTaxSubscriptionAccountEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -87,6 +95,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun catalogDao(): CatalogDao
 
     abstract fun savingsProductDao(): SavingsProductDao
+
+    abstract fun yearEndTaxDao(): YearEndTaxDao
 
     companion object {
         const val FILE_NAME = "moneybook.db"

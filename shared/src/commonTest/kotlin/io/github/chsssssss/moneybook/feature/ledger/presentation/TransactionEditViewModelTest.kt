@@ -6,6 +6,7 @@ import io.github.chsssssss.moneybook.core.model.ExclusionType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.core.model.PerformanceOverride
 import io.github.chsssssss.moneybook.core.model.PerformanceTag
+import io.github.chsssssss.moneybook.core.model.TaxTreatment
 import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionFormField
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.CardPaymentSuggestion
@@ -22,11 +23,13 @@ import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.EntryType
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditArgs
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditUiEvent
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditViewModel
+import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveCategoryTaxRulesUseCase
 import io.github.chsssssss.moneybook.testing.FakeAccountRepository
 import io.github.chsssssss.moneybook.testing.FakeCategoryRepository
 import io.github.chsssssss.moneybook.testing.FakePaymentCardSource
 import io.github.chsssssss.moneybook.testing.FakeTransactionRepository
 import io.github.chsssssss.moneybook.testing.FakeTransactionRunner
+import io.github.chsssssss.moneybook.testing.FakeYearEndTaxRepository
 import io.github.chsssssss.moneybook.testing.FixedClock
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.T0
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.account
@@ -76,6 +79,7 @@ class TransactionEditViewModelTest {
             FakePaymentCardSource.credit("closed", isActive = false),
         ),
     )
+    private val yearEndTax = FakeYearEndTaxRepository(rules = mapOf("cafe" to TaxTreatment.CULTURE))
     private var seq = 0
     private var suggestion: CardPaymentSuggestion? = null
 
@@ -101,6 +105,7 @@ class TransactionEditViewModelTest {
         ),
         deleteTransaction = DeleteTransactionUseCase(transactions, FakeTransactionRunner()),
         saveCategory = SaveCategoryUseCase(categories, { "cat-${++seq}" }, clock, FakeTransactionRunner()),
+        observeCategoryTaxRules = ObserveCategoryTaxRulesUseCase(yearEndTax),
         cardPaymentSuggestions = { suggestion },
     )
 
@@ -345,6 +350,57 @@ class TransactionEditViewModelTest {
 
         assertEquals(PaymentMethod.Account("cash"), (transactions.findById("ex-1") as Transaction.Expense).payment)
         assertEquals(PerformanceTag.None, transactions.findPerformanceTag("ex-1"))
+    }
+
+    @Test
+    fun taxTreatmentStartsAutoAndFollowsCategoryRule() = runTest {
+        val vm = viewModel()
+        assertEquals(TaxTreatment.AUTO, vm.uiState.value.taxTreatment)
+        vm.onEvent(TransactionEditUiEvent.CategorySelected("cafe"))
+        assertNull(vm.uiState.value.autoTaxTreatment) // 현금·계좌는 현금영수증 표시가 있어야 한다
+        vm.onEvent(TransactionEditUiEvent.CardSelected("visa"))
+        assertEquals(TaxTreatment.CULTURE, vm.uiState.value.autoTaxTreatment)
+        vm.onEvent(TransactionEditUiEvent.CategorySelected("food"))
+        assertEquals(TaxTreatment.GENERAL, vm.uiState.value.autoTaxTreatment)
+    }
+
+    @Test
+    fun taxTreatmentIsSavedAndLoadedForEdit() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionEditUiEvent.Digits("5"))
+        vm.onEvent(TransactionEditUiEvent.CategorySelected("food"))
+        vm.onEvent(TransactionEditUiEvent.TaxTreatmentSelected(TaxTreatment.GENERAL))
+        vm.onEvent(TransactionEditUiEvent.Save)
+        assertEquals(TaxTreatment.GENERAL, (transactions.findById("tx-1") as Transaction.Expense).taxTreatment)
+        assertEquals(TaxTreatment.GENERAL, viewModel(TransactionEditArgs(transactionId = "tx-1")).uiState.value.taxTreatment)
+    }
+
+    @Test
+    fun switchingBetweenCardAndCashResetsReceiptChoiceOnly() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionEditUiEvent.CardSelected("visa"))
+        vm.onEvent(TransactionEditUiEvent.TaxTreatmentSelected(TaxTreatment.PUBLIC_TRANSPORT))
+        vm.onEvent(TransactionEditUiEvent.CardSelected("debit"))
+        assertEquals(TaxTreatment.PUBLIC_TRANSPORT, vm.uiState.value.taxTreatment)
+        vm.onEvent(TransactionEditUiEvent.AccountSelected("cash"))
+        assertEquals(TaxTreatment.AUTO, vm.uiState.value.taxTreatment)
+
+        vm.onEvent(TransactionEditUiEvent.TaxTreatmentSelected(TaxTreatment.MONTHLY_RENT))
+        vm.onEvent(TransactionEditUiEvent.CardSelected("visa"))
+        assertEquals(TaxTreatment.MONTHLY_RENT, vm.uiState.value.taxTreatment)
+    }
+
+    @Test
+    fun changingTreatmentAlsoChangesLinkedRefund() = runTest {
+        val original = Transaction.Expense("t", 5_000, today, PaymentMethod.Account("bank"), "food", createdAt = T0, updatedAt = T0)
+        transactions.insert(original)
+        transactions.insert(
+            Transaction.Refund("r", 1_000, today, "t", original.payment, "food", createdAt = T0, updatedAt = T0),
+        )
+        val vm = viewModel(TransactionEditArgs(transactionId = "t"))
+        vm.onEvent(TransactionEditUiEvent.TaxTreatmentSelected(TaxTreatment.EXCLUDE))
+        vm.onEvent(TransactionEditUiEvent.Save)
+        assertEquals(TaxTreatment.EXCLUDE, (transactions.findById("r") as Transaction.Refund).taxTreatment)
     }
 
     private val paymentDay = LocalDate(2026, 12, 14)

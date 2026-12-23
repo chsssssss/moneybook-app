@@ -1,6 +1,7 @@
 package io.github.chsssssss.moneybook.feature.ledger.data.repository
 
 import io.github.chsssssss.moneybook.core.model.PerformanceTag
+import io.github.chsssssss.moneybook.core.model.TaxTreatment
 import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.feature.ledger.data.local.LedgerTransactionDao
 import io.github.chsssssss.moneybook.feature.ledger.data.mapper.toDomain
@@ -60,6 +61,9 @@ class RoomTransactionRepository(private val dao: LedgerTransactionDao) : Transac
 
     override suspend fun setRefundsExcluded(originalId: String, excluded: Boolean) =
         dao.setRefundsExcluded(originalId, excluded)
+
+    override suspend fun setRefundsTaxTreatment(originalId: String, treatment: TaxTreatment) =
+        dao.setRefundsTaxTreatment(originalId, treatment.name)
 
     override suspend fun delete(id: String) = dao.deleteById(id)
 }

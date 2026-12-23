@@ -1,6 +1,7 @@
 package io.github.chsssssss.moneybook.feature.ledger.domain.model
 
 import io.github.chsssssss.moneybook.core.model.PerformanceTag
+import io.github.chsssssss.moneybook.core.model.TaxTreatment
 import kotlinx.datetime.LocalDate
 
 /**
@@ -26,6 +27,7 @@ sealed interface TransactionForm {
         val cardId: String? = null,
         val tag: PerformanceTag = PerformanceTag.None,
         val excludedFromStats: Boolean = false,
+        val taxTreatment: TaxTreatment = TaxTreatment.AUTO,
     ) : TransactionForm
 
     data class Income(

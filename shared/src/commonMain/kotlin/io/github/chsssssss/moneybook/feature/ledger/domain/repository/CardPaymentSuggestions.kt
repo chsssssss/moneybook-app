@@ -23,8 +23,4 @@ data class CardPaymentSuggestion(
 fun interface CardPaymentSuggestions {
     /** 신용카드가 아니거나 카드가 없으면 null. */
     suspend fun suggest(cardId: String): CardPaymentSuggestion?
-
-    companion object {
-        val None = CardPaymentSuggestions { null }
-    }
 }

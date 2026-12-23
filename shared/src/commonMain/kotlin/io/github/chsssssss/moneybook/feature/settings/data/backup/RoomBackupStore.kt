@@ -122,7 +122,7 @@ class RoomBackupStore(private val database: AppDatabase) : BackupStore {
 
     companion object {
         /** AppDatabase.version과 같게 올린다(RoomBackupStoreTest가 확인). */
-        const val SCHEMA_VERSION: Int = 8
+        const val SCHEMA_VERSION: Int = 9
 
         /**
          * 백업 대상 테이블. 부모가 자식보다 먼저 오게 둔다(넣을 때 이 순서, 지울 때 반대 순서).
@@ -140,6 +140,9 @@ class RoomBackupStore(private val database: AppDatabase) : BackupStore {
             "card_performance_tier",
             "card_performance_adjustment",
             "savings_product",
+            "year_end_tax_setting",
+            "year_end_tax_category_rule",
+            "year_end_tax_subscription_account",
         )
 
         /** 백업하지 않는 테이블: 카드 카탈로그(앱이 다시 받는다). */

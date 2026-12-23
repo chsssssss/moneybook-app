@@ -59,9 +59,12 @@ import io.github.chsssssss.moneybook.core.navigation.SavingsRoute
 import io.github.chsssssss.moneybook.core.navigation.SearchRoute
 import io.github.chsssssss.moneybook.core.navigation.SettingsRoute
 import io.github.chsssssss.moneybook.core.navigation.StatisticsRoute
+import io.github.chsssssss.moneybook.core.navigation.TaxClassifyRoute
 import io.github.chsssssss.moneybook.core.navigation.TopBarActionsState
 import io.github.chsssssss.moneybook.core.navigation.TopLevelBackStacks
 import io.github.chsssssss.moneybook.core.navigation.TransactionEditRoute
+import io.github.chsssssss.moneybook.core.navigation.YearEndTaxRoute
+import io.github.chsssssss.moneybook.core.navigation.YearEndTaxSettingRoute
 import io.github.chsssssss.moneybook.core.navigation.BackGuardState
 import io.github.chsssssss.moneybook.core.navigation.LocalBackGuard
 import io.github.chsssssss.moneybook.core.navigation.navSavedStateConfiguration
@@ -88,6 +91,9 @@ import io.github.chsssssss.moneybook.feature.savings.presentation.list.SavingsLi
 import io.github.chsssssss.moneybook.feature.search.presentation.SearchScreen
 import io.github.chsssssss.moneybook.feature.settings.presentation.SettingsScreen
 import io.github.chsssssss.moneybook.feature.statistics.presentation.StatisticsScreen
+import io.github.chsssssss.moneybook.feature.yearend.presentation.YearEndTaxScreen
+import io.github.chsssssss.moneybook.feature.yearend.presentation.classify.TaxClassifyScreen
+import io.github.chsssssss.moneybook.feature.yearend.presentation.setting.YearEndTaxSettingScreen
 import kotlinx.datetime.LocalDate
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.action_back
@@ -118,6 +124,9 @@ import moneybook.shared.generated.resources.title_search
 import moneybook.shared.generated.resources.title_settings
 import moneybook.shared.generated.resources.title_transaction_add
 import moneybook.shared.generated.resources.title_transaction_edit
+import moneybook.shared.generated.resources.title_year_end_tax
+import moneybook.shared.generated.resources.title_year_end_tax_classify
+import moneybook.shared.generated.resources.title_year_end_tax_setting
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -263,7 +272,20 @@ private fun moneybookEntryProvider(
                 onTransactionClick = { navigator.navigate(TransactionEditRoute(transactionId = it)) },
             )
         }
-        entry<StatisticsRoute>(clazzContentKey = key) { StatisticsScreen() }
+        entry<StatisticsRoute>(clazzContentKey = key) {
+            StatisticsScreen(onOpenYearEndTax = { navigator.navigate(YearEndTaxRoute(it)) })
+        }
+        entry<YearEndTaxRoute>(clazzContentKey = key) { route ->
+            YearEndTaxScreen(
+                year = route.year,
+                onOpenSetting = { navigator.navigate(YearEndTaxSettingRoute(it)) },
+                onOpenClassify = { navigator.navigate(TaxClassifyRoute) },
+            )
+        }
+        entry<YearEndTaxSettingRoute>(clazzContentKey = key) { route ->
+            YearEndTaxSettingScreen(year = route.year, onDone = { navigator.goBack() }, topBarKey = route)
+        }
+        entry<TaxClassifyRoute>(clazzContentKey = key) { TaxClassifyScreen() }
         entry<AssetRoute>(clazzContentKey = key) {
             AssetScreen(
                 onAccountClick = { navigator.navigate(AccountDetailRoute(it)) },
@@ -386,7 +408,7 @@ private fun moneybookEntryProvider(
 /** 탭바를 숨기는 입력·수정 화면. */
 private fun isFormRoute(key: NavKey): Boolean = when (key) {
     is TransactionEditRoute, is AccountEditRoute, is CardEditRoute, is RecurringEditRoute,
-    SavingsEditRoute, is SavingsCloseRoute,
+    SavingsEditRoute, is SavingsCloseRoute, is YearEndTaxSettingRoute,
     -> true
     else -> false
 }
@@ -414,6 +436,9 @@ private fun titleOf(key: NavKey, tab: TopLevelDestination): StringResource = whe
         SavingsCloseKind.EARLY_TERMINATION.name -> Res.string.title_savings_termination
         else -> Res.string.title_savings_maturity
     }
+    is YearEndTaxRoute -> Res.string.title_year_end_tax
+    is YearEndTaxSettingRoute -> Res.string.title_year_end_tax_setting
+    TaxClassifyRoute -> Res.string.title_year_end_tax_classify
     SettingsRoute -> Res.string.title_settings
     LedgerRoute, StatisticsRoute, AssetRoute, CardRoute, RecurringRoute -> tab.label
 }

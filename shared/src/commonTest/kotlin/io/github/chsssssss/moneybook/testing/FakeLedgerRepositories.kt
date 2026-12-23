@@ -3,6 +3,7 @@ package io.github.chsssssss.moneybook.testing
 import io.github.chsssssss.moneybook.core.model.Account
 import io.github.chsssssss.moneybook.core.model.Category
 import io.github.chsssssss.moneybook.core.model.PerformanceTag
+import io.github.chsssssss.moneybook.core.model.TaxTreatment
 import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.core.util.TransactionRunner
 import io.github.chsssssss.moneybook.feature.asset.domain.repository.AccountRepository
@@ -66,6 +67,11 @@ class FakeTransactionRepository(initial: List<Transaction> = emptyList()) : Tran
     override suspend fun setRefundsExcluded(originalId: String, excluded: Boolean) {
         state.value = state.value.mapValues { (_, t) ->
             if (t is Transaction.Refund && t.originalTransactionId == originalId) t.copy(excludedFromStats = excluded) else t
+        }
+    }
+    override suspend fun setRefundsTaxTreatment(originalId: String, treatment: TaxTreatment) {
+        state.value = state.value.mapValues { (_, t) ->
+            if (t is Transaction.Refund && t.originalTransactionId == originalId) t.copy(taxTreatment = treatment) else t
         }
     }
     override suspend fun delete(id: String) {
