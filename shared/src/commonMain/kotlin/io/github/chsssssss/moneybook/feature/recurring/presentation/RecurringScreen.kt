@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -34,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.component.AddFab
+import io.github.chsssssss.moneybook.core.designsystem.component.rememberFabVisible
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
@@ -96,11 +99,13 @@ fun RecurringScreen(
             state.isLoading || overview == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
             overview.isEmpty -> RecurringEmpty(onAddRule, Modifier.align(Alignment.Center))
             else -> {
-                RuleList(overview, state.overdueExpanded, viewModel::onEvent, onRuleClick)
+                val listState = rememberLazyListState()
+                RuleList(overview, listState, state.overdueExpanded, viewModel::onEvent, onRuleClick)
                 AddFab(
                     label = stringResource(Res.string.recurring_add),
                     onClick = onAddRule,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(MoneybookTheme.spacing.lg),
+                    visible = rememberFabVisible(listState),
                 )
             }
         }
@@ -171,6 +176,7 @@ private fun IntroCard() {
 @Composable
 private fun RuleList(
     overview: RecurringOverview,
+    listState: LazyListState,
     overdueExpanded: Boolean,
     onEvent: (RecurringUiEvent) -> Unit,
     onRuleClick: (String) -> Unit,
@@ -178,6 +184,7 @@ private fun RuleList(
     val spacing = MoneybookTheme.spacing
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
+        state = listState,
         contentPadding = PaddingValues(top = spacing.sm, bottom = spacing.xxl + spacing.xxl + spacing.xl),
     ) {
         item(key = "intro") { IntroCard() }

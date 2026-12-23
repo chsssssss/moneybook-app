@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.component.AddFab
+import io.github.chsssssss.moneybook.core.designsystem.component.rememberFabVisible
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
@@ -82,11 +85,13 @@ private fun AssetContent(
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
             overview.isEmpty -> AssetEmpty(onAddAccount, Modifier.align(Alignment.Center))
             else -> {
-                AccountList(overview, state.maturities, onAccountClick, onOpenSavings)
+                val listState = rememberLazyListState()
+                AccountList(overview, listState, state.maturities, onAccountClick, onOpenSavings)
                 AddFab(
                     label = stringResource(Res.string.asset_add_account),
                     onClick = onAddAccount,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(MoneybookTheme.spacing.lg),
+                    visible = rememberFabVisible(listState),
                 )
             }
         }
@@ -116,6 +121,7 @@ private fun AssetEmpty(onAddAccount: () -> Unit, modifier: Modifier = Modifier) 
 @Composable
 private fun AccountList(
     overview: AccountOverview,
+    listState: LazyListState,
     maturities: Map<String, LocalDate>,
     onAccountClick: (String) -> Unit,
     onOpenSavings: () -> Unit,
@@ -123,6 +129,7 @@ private fun AccountList(
     val spacing = MoneybookTheme.spacing
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
+        state = listState,
         // FAB에 마지막 항목이 가려지지 않게 아래 여백을 둔다.
         contentPadding = PaddingValues(top = spacing.sm, bottom = spacing.xxl + spacing.xxl + spacing.xl),
     ) {

@@ -1,12 +1,9 @@
 package io.github.chsssssss.moneybook.feature.ledger.presentation
 
-import io.github.chsssssss.moneybook.core.model.CategoryIcon
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.chsssssss.moneybook.core.model.TransactionValidationError
 import io.github.chsssssss.moneybook.core.model.LedgerPeriod
-import io.github.chsssssss.moneybook.core.model.PaymentMethod
-import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.feature.ledger.domain.service.LedgerTotals
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.LedgerMonth
@@ -70,16 +67,6 @@ data class ScheduledAction(
     val amountInvalid: Boolean = false,
     val errors: List<TransactionValidationError> = emptyList(),
     val isWorking: Boolean = false,
-)
-
-/** 목록 한 줄. 이름은 표시용으로 미리 찾아 둔다(없는 ID면 null). */
-data class LedgerItem(
-    val transaction: Transaction,
-    val categoryName: String?,
-    val accountName: String?,
-    val toAccountName: String?,
-    /** 카테고리 아이콘(지출·수입·환불). 없으면 첫 글자로 표시한다. */
-    val categoryIcon: CategoryIcon? = null,
 )
 
 data class LedgerUiState(
@@ -189,13 +176,13 @@ class LedgerViewModel(
         selected: LocalDate?,
         mode: LedgerViewMode,
     ): LedgerUiState {
-        val names = Names(reference, today)
+        val items = LedgerItemFactory(reference)
         // 오늘이 이 기간에 있으면 오늘, 아니면 기간 첫날을 기본 선택.
         val selectedDate = selected?.takeIf { it in month.period }
             ?: today.takeIf { it in month.period }
             ?: month.period.start
-        val selectedItems = month.transactions.filter { it.date == selectedDate }.map(names::item)
-        val selectedScheduled = scheduled.entries.filter { it.schedule.date == selectedDate }.map { names.scheduled(it) }
+        val selectedItems = month.transactions.filter { it.date == selectedDate }.map(items::create)
+        val selectedScheduled = scheduled.entries.filter { it.schedule.date == selectedDate }.map { scheduledItem(it, items) }
         pendingById = scheduled.entries.associateBy { it.schedule.id }
         return LedgerUiState(
             isLoading = false,
@@ -215,7 +202,7 @@ class LedgerViewModel(
             ),
             history = history.transactions
                 .groupBy { it.date }
-                .map { (date, list) -> LedgerDay(date, history.dailyTotals[date] ?: LedgerTotals(), list.map(names::item)) },
+                .map { (date, list) -> LedgerDay(date, history.dailyTotals[date] ?: LedgerTotals(), list.map(items::create)) },
             historyHasMore = history.hasMore,
             scheduledTotals = scheduled.totals,
             scheduledDailyTotals = scheduled.dailyTotals,
@@ -299,36 +286,11 @@ class LedgerViewModel(
         extraHistoryPeriods.value = 0
     }
 
-    private class Names(reference: LedgerReferenceData, private val today: LocalDate) {
-        private val accounts = reference.accounts.associate { it.id to it.name }
-        private val categories = reference.categories.associate { it.id to it.name }
-        private val icons = reference.categories.associate { it.id to it.icon }
-
-        fun item(transaction: Transaction): LedgerItem = when (transaction) {
-            is Transaction.Expense ->
-                LedgerItem(transaction, categories[transaction.categoryId], account(transaction.payment), null, icons[transaction.categoryId])
-            is Transaction.Income ->
-                LedgerItem(transaction, categories[transaction.categoryId], accounts[transaction.accountId], null, icons[transaction.categoryId])
-            is Transaction.Transfer ->
-                LedgerItem(transaction, null, accounts[transaction.fromAccountId], accounts[transaction.toAccountId])
-            is Transaction.Refund ->
-                LedgerItem(transaction, categories[transaction.categoryId], account(transaction.payment), null, icons[transaction.categoryId])
-            is Transaction.CardPayment -> LedgerItem(transaction, null, accounts[transaction.accountId], null)
-            is Transaction.BalanceAdjustment -> LedgerItem(transaction, null, accounts[transaction.accountId], null)
-        }
-
-        fun scheduled(pending: PendingSchedule): ScheduledLedgerItem = ScheduledLedgerItem(
-            scheduleId = pending.schedule.id,
-            ruleName = pending.rule.name,
-            item = item(pending.preview),
-            isVariableAmount = pending.rule.isVariableAmount,
-            isOverdue = pending.schedule.isOverdue(today),
-        )
-
-        private fun account(payment: PaymentMethod): String? = when (payment) {
-            is PaymentMethod.Account -> accounts[payment.accountId]
-            is PaymentMethod.CheckCard -> accounts[payment.accountId]
-            is PaymentMethod.CreditCard -> null
-        }
-    }
+    private fun scheduledItem(pending: PendingSchedule, items: LedgerItemFactory) = ScheduledLedgerItem(
+        scheduleId = pending.schedule.id,
+        ruleName = pending.rule.name,
+        item = items.create(pending.preview),
+        isVariableAmount = pending.rule.isVariableAmount,
+        isOverdue = pending.schedule.isOverdue(today),
+    )
 }

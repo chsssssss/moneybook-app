@@ -62,6 +62,7 @@ import io.github.chsssssss.moneybook.feature.savings.domain.usecase.ObserveSavin
 import io.github.chsssssss.moneybook.feature.savings.domain.usecase.RegisterSavingsUseCase
 import io.github.chsssssss.moneybook.feature.savings.domain.repository.SavingsRepository
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.PaymentCardSource
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetNextDayStartUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetPerformanceTagUseCase
 import io.github.chsssssss.moneybook.feature.card.domain.repository.CardRepository
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.AddPerformanceAdjustmentUseCase
@@ -102,9 +103,13 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveRecord
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveCategoryUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SetCategoryActiveUseCase
 import io.github.chsssssss.moneybook.feature.ledger.presentation.category.CategoryManageViewModel
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveSpendingSummaryUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveTransactionHistoryUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveTransactionUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveMultiEntryReaderUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SubmitTransactionUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SubmitTransactionsUseCase
+import io.github.chsssssss.moneybook.feature.ledger.presentation.multi.MultiEntryViewModel
 import io.github.chsssssss.moneybook.feature.ledger.presentation.LedgerViewModel
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditArgs
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditViewModel
@@ -226,6 +231,12 @@ val ledgerModule = module {
     factoryOf(::ObserveLedgerMonthUseCase)
     factoryOf(::ObserveRecordedPeriodsUseCase)
     factoryOf(::ObserveTransactionHistoryUseCase)
+    // 시간대는 부를 때마다 새로 읽는다(앱이 켜진 채 시간대가 바뀔 수 있다).
+    factory { ObserveSpendingSummaryUseCase(get(), get(), get(), timeZone = { get() }) }
+    factory { GetNextDayStartUseCase(get(), timeZone = { get() }) }
+    factoryOf(::ObserveMultiEntryReaderUseCase)
+    factoryOf(::SubmitTransactionsUseCase)
+    viewModelOf(::MultiEntryViewModel)
     viewModelOf(::LedgerViewModel)
     factoryOf(::ObserveCategoriesUseCase)
     factoryOf(::SaveCategoryUseCase)
