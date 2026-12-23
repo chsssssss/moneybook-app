@@ -3,8 +3,6 @@ package io.github.chsssssss.moneybook.feature.search.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.chsssssss.moneybook.core.model.CategoryType
-import io.github.chsssssss.moneybook.core.model.PaymentMethod
-import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.core.model.TransactionType
 import io.github.chsssssss.moneybook.core.util.AmountInput
 import io.github.chsssssss.moneybook.feature.ledger.domain.service.LedgerTotals
@@ -12,6 +10,7 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCa
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.LedgerReferenceData
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
 import io.github.chsssssss.moneybook.feature.ledger.presentation.LedgerItem
+import io.github.chsssssss.moneybook.feature.ledger.presentation.LedgerItemFactory
 import io.github.chsssssss.moneybook.feature.search.domain.model.FilterError
 import io.github.chsssssss.moneybook.feature.search.domain.model.SearchPeriod
 import io.github.chsssssss.moneybook.feature.search.domain.model.TransactionFilter
@@ -138,9 +137,6 @@ class SearchViewModel(
         result: SearchResult,
         reference: LedgerReferenceData,
     ): SearchUiState {
-        val categoryNames = reference.categories.associate { it.id to it.name }
-        val accountNames = reference.accounts.associate { it.id to it.name }
-        val categoryIcons = reference.categories.associate { it.id to it.icon }
         val base = SearchUiState(
             input = input,
             filtersExpanded = expanded,
@@ -155,37 +151,10 @@ class SearchViewModel(
             is SearchResult.Invalid -> base.copy(isIdle = false, error = result.error)
             is SearchResult.Found -> base.copy(
                 isIdle = false,
-                results = result.transactions.map { transaction ->
-                    itemOf(transaction, categoryNames, accountNames)
-                        .copy(categoryIcon = categoryIdOf(transaction)?.let { categoryIcons[it] })
-                },
+                results = result.transactions.map(LedgerItemFactory(reference)::create),
                 totals = result.totals,
             )
         }
-    }
-
-    private fun itemOf(transaction: Transaction, categories: Map<String, String>, accounts: Map<String, String>): LedgerItem {
-        fun account(payment: PaymentMethod): String? = when (payment) {
-            is PaymentMethod.Account -> accounts[payment.accountId]
-            is PaymentMethod.CheckCard -> accounts[payment.accountId]
-            is PaymentMethod.CreditCard -> null
-        }
-        return when (transaction) {
-            is Transaction.Expense -> LedgerItem(transaction, categories[transaction.categoryId], account(transaction.payment), null)
-            is Transaction.Income -> LedgerItem(transaction, categories[transaction.categoryId], accounts[transaction.accountId], null)
-            is Transaction.Transfer ->
-                LedgerItem(transaction, null, accounts[transaction.fromAccountId], accounts[transaction.toAccountId])
-            is Transaction.Refund -> LedgerItem(transaction, categories[transaction.categoryId], account(transaction.payment), null)
-            is Transaction.CardPayment -> LedgerItem(transaction, null, accounts[transaction.accountId], null)
-            is Transaction.BalanceAdjustment -> LedgerItem(transaction, null, accounts[transaction.accountId], null)
-        }
-    }
-
-    private fun categoryIdOf(transaction: Transaction): String? = when (transaction) {
-        is Transaction.Expense -> transaction.categoryId
-        is Transaction.Income -> transaction.categoryId
-        is Transaction.Refund -> transaction.categoryId
-        is Transaction.Transfer, is Transaction.CardPayment, is Transaction.BalanceAdjustment -> null
     }
 
     private companion object {

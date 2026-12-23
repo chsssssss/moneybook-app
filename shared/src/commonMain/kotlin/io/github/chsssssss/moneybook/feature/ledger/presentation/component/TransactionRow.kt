@@ -33,7 +33,7 @@ import moneybook.shared.generated.resources.ledger_transfer_title
 import moneybook.shared.generated.resources.ledger_unknown
 import org.jetbrains.compose.resources.stringResource
 
-/** 거래 한 줄: 카테고리(또는 이체 계좌)·내용·계좌와 금액. */
+/** 거래 한 줄: 카테고리(또는 이체 계좌)·내용·결제수단(카드 또는 계좌)과 금액. */
 @Composable
 fun TransactionRow(item: LedgerItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val spacing = MoneybookTheme.spacing
@@ -48,11 +48,12 @@ fun TransactionRow(item: LedgerItem, onClick: () -> Unit, modifier: Modifier = M
         is Transaction.Expense, is Transaction.Income -> item.categoryName ?: unknown
     }
     val excludedTag = stringResource(Res.string.ledger_excluded_tag)
-    val subtitle = listOfNotNull(
-        excludedTag.takeIf { transaction.excludedFromStats },
-        transaction.description.takeIf { it.isNotBlank() },
-        item.accountName.takeIf { transaction !is Transaction.Transfer },
-    ).joinToString(" · ")
+    val subtitle = (
+        listOfNotNull(
+            excludedTag.takeIf { transaction.excludedFromStats },
+            transaction.description.takeIf { it.isNotBlank() },
+        ) + item.paymentNames
+        ).joinToString(" · ")
     Row(
         modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = spacing.lg, vertical = spacing.md),
         verticalAlignment = Alignment.CenterVertically,
