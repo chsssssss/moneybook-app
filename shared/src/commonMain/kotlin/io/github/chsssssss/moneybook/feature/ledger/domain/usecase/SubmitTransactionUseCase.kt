@@ -98,6 +98,9 @@ class SubmitTransactionUseCase(
                 id, form.amount, form.date, checkNotNull(form.fromAccountId), checkNotNull(form.toAccountId),
                 description, memo, createdAt, updatedAt,
             )
+            is TransactionForm.CardPayment -> Transaction.CardPayment(
+                id, form.amount, form.date, checkNotNull(form.accountId), form.cardId, description, memo, createdAt, updatedAt,
+            )
             is TransactionForm.Refund -> {
                 val expense = checkNotNull(original)
                 Transaction.Refund(
@@ -136,6 +139,7 @@ class SubmitTransactionUseCase(
                 if (form.fromAccountId == null) add(TransactionFormField.ACCOUNT)
                 if (form.toAccountId == null) add(TransactionFormField.TO_ACCOUNT)
             }
+            is TransactionForm.CardPayment -> if (form.accountId == null) add(TransactionFormField.ACCOUNT)
             is TransactionForm.Refund -> Unit
         }
     }

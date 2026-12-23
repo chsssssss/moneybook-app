@@ -74,6 +74,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.FitText
 import io.github.chsssssss.moneybook.core.designsystem.component.FormSectionLabel
 import io.github.chsssssss.moneybook.core.designsystem.component.NumberKeypad
 import io.github.chsssssss.moneybook.core.designsystem.component.fullDateLabel
+import io.github.chsssssss.moneybook.core.designsystem.component.monthDayLabel
 import io.github.chsssssss.moneybook.core.designsystem.component.label
 import io.github.chsssssss.moneybook.core.designsystem.theme.AmountTextStyles
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
@@ -103,6 +104,7 @@ import moneybook.shared.generated.resources.tx_account_from
 import moneybook.shared.generated.resources.tx_account_income
 import moneybook.shared.generated.resources.tx_account_to
 import moneybook.shared.generated.resources.tx_amount_question_adjustment
+import moneybook.shared.generated.resources.tx_amount_question_card_payment
 import moneybook.shared.generated.resources.tx_amount_question_expense
 import moneybook.shared.generated.resources.tx_amount_question_income
 import moneybook.shared.generated.resources.tx_amount_question_refund
@@ -149,6 +151,11 @@ import moneybook.shared.generated.resources.tx_performance_exclude
 import moneybook.shared.generated.resources.tx_performance_exclusions
 import moneybook.shared.generated.resources.tx_performance_exclusions_hint
 import moneybook.shared.generated.resources.tx_performance_include
+import moneybook.shared.generated.resources.ledger_card_payment
+import moneybook.shared.generated.resources.tx_card_payment_card
+import moneybook.shared.generated.resources.tx_card_payment_fill_unpaid
+import moneybook.shared.generated.resources.tx_card_payment_help
+import moneybook.shared.generated.resources.tx_card_payment_suggested
 import moneybook.shared.generated.resources.tx_quick_add_description
 import moneybook.shared.generated.resources.tx_quick_add_man
 import moneybook.shared.generated.resources.tx_recent
@@ -260,6 +267,8 @@ private fun TransactionEditContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+
+            if (state.type == EntryType.CARD_PAYMENT) CardPaymentSection(state, onEvent)
 
             LabeledRow(stringResource(Res.string.tx_date)) {
                 TextButton(onClick = { showDatePicker = true }, enabled = !state.isReadOnly) {
@@ -552,6 +561,7 @@ private fun amountQuestion(type: EntryType): StringResource = when (type) {
     EntryType.INCOME -> Res.string.tx_amount_question_income
     EntryType.TRANSFER -> Res.string.tx_amount_question_transfer
     EntryType.REFUND -> Res.string.tx_amount_question_refund
+    EntryType.CARD_PAYMENT -> Res.string.tx_amount_question_card_payment
     EntryType.ADJUSTMENT -> Res.string.tx_amount_question_adjustment
 }
 
@@ -638,6 +648,36 @@ private fun CardChooser(
                 }
             }
         }
+    }
+}
+
+/** 카드 대금 상환: 갚는 카드(고정), 제안 금액의 근거, '미상환 전액' 버튼. */
+@Composable
+private fun CardPaymentSection(state: TransactionEditUiState, onEvent: (TransactionEditUiEvent) -> Unit) {
+    val suggestion = state.cardPaymentSuggestion
+    Column(verticalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.sm)) {
+        suggestion?.billedPeriod?.let { period ->
+            Hint(
+                stringResource(
+                    Res.string.tx_card_payment_suggested,
+                    monthDayLabel(period.start),
+                    monthDayLabel(period.endInclusive),
+                    MoneyFormatter.format(suggestion.amount ?: 0L),
+                ),
+            )
+        }
+        if (suggestion != null && suggestion.unpaidAmount > 0) {
+            OutlinedButton(onClick = { onEvent(TransactionEditUiEvent.FillUnpaidAmount) }) {
+                Text(stringResource(Res.string.tx_card_payment_fill_unpaid, MoneyFormatter.format(suggestion.unpaidAmount)))
+            }
+        }
+        LabeledRow(stringResource(Res.string.tx_card_payment_card)) {
+            Text(
+                state.cards.firstOrNull { it.id == state.cardId }?.name.orEmpty(),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        Hint(stringResource(Res.string.tx_card_payment_help))
     }
 }
 
@@ -866,6 +906,7 @@ private fun accountLabel(type: EntryType): StringResource = when (type) {
     EntryType.INCOME -> Res.string.tx_account_income
     EntryType.TRANSFER -> Res.string.tx_account_from
     EntryType.REFUND -> Res.string.tx_account_expense
+    EntryType.CARD_PAYMENT -> Res.string.tx_account_from
     EntryType.ADJUSTMENT -> Res.string.tx_account
 }
 
@@ -875,6 +916,7 @@ val EntryType.label: StringResource
         EntryType.INCOME -> Res.string.entry_type_income
         EntryType.TRANSFER -> Res.string.entry_type_transfer
         EntryType.REFUND -> Res.string.entry_type_refund
+        EntryType.CARD_PAYMENT -> Res.string.ledger_card_payment
         EntryType.ADJUSTMENT -> Res.string.ledger_balance_adjustment
     }
 
