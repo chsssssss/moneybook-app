@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -130,6 +131,8 @@ fun MultiEntrySheet(state: MultiEntryUiState, onEvent: (MultiEntryUiEvent) -> Un
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surfaceBright,
     ) {
+        // 고르는 창을 닫은 뒤 키보드가 다시 올라와 목록을 가리지 않게 한다.
+        val focusManager = LocalFocusManager.current
         Column(
             Modifier.fillMaxWidth().imePadding().padding(start = spacing.lg, end = spacing.lg, bottom = spacing.lg),
             verticalArrangement = Arrangement.spacedBy(spacing.sm),
@@ -141,7 +144,10 @@ fun MultiEntrySheet(state: MultiEntryUiState, onEvent: (MultiEntryUiEvent) -> Un
                         draft = draft,
                         state = state,
                         failed = index == state.failedIndex,
-                        onEdit = { editing = Editing(index, it) },
+                        onEdit = {
+                            focusManager.clearFocus()
+                            editing = Editing(index, it)
+                        },
                         onToggleType = { onEvent(MultiEntryUiEvent.TypeToggled(index)) },
                         onRemove = { onEvent(MultiEntryUiEvent.Removed(index)) },
                     )
@@ -149,10 +155,21 @@ fun MultiEntrySheet(state: MultiEntryUiState, onEvent: (MultiEntryUiEvent) -> Un
                 }
             }
             if (state.hasMissingPayment) {
-                TextButton(onClick = { fillingPayments = true }) { Text(stringResource(Res.string.multi_entry_fill_payments)) }
+                TextButton(
+                    onClick = {
+                        focusManager.clearFocus()
+                        fillingPayments = true
+                    },
+                ) { Text(stringResource(Res.string.multi_entry_fill_payments)) }
             }
             if (state.drafts.isEmpty()) HintText(stringResource(Res.string.multi_entry_help))
-            CaptureSection(state, onClick = { onEvent(MultiEntryUiEvent.CaptureRequested) })
+            CaptureSection(
+                state,
+                onClick = {
+                    focusManager.clearFocus()
+                    onEvent(MultiEntryUiEvent.CaptureRequested)
+                },
+            )
             OutlinedTextField(
                 value = state.text,
                 onValueChange = { onEvent(MultiEntryUiEvent.TextChanged(it)) },
