@@ -79,11 +79,19 @@ data class BillingPeriod(
     fun next(): BillingPeriod = cycle.periodContaining(endInclusive.plus(DatePeriod(days = 1)))
 }
 
-/** 이용기간 하나의 예상 청구 금액. [confirmedAmount]는 확정 거래, [scheduledAmount]는 예정 거래 합계. */
+/**
+ * 이용기간 하나의 예상 청구 금액.
+ *
+ * @property confirmedAmount 확정 거래 합계(지출 − 환불).
+ * @property scheduledAmount 예정 거래 합계.
+ * @property paidAmount 확정 거래 가운데 이미 갚은 금액. 0 이상이고 [confirmedAmount]를 넘지 않는다.
+ */
 data class BillingStatement(
     val period: BillingPeriod,
     val confirmedAmount: Long,
     val scheduledAmount: Long,
+    val paidAmount: Long = 0,
 ) {
-    val expectedAmount: Long get() = confirmedAmount + scheduledAmount
+    /** 앞으로 결제될 예상 금액. */
+    val expectedAmount: Long get() = confirmedAmount + scheduledAmount - paidAmount
 }

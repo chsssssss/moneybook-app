@@ -1,7 +1,9 @@
 package io.github.chsssssss.moneybook.feature.card.domain
 
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
+import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.feature.card.domain.model.BillingCycle
+import io.github.chsssssss.moneybook.feature.card.domain.model.BillingStatement
 import io.github.chsssssss.moneybook.feature.card.domain.service.CardBillingCalculator
 import io.github.chsssssss.moneybook.feature.card.domain.service.PlannedCardSpend
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.cardPayment
@@ -87,6 +89,62 @@ class CardBillingTest {
         assertEquals(20_000, statement.confirmedAmount)
         assertEquals(13_900, statement.scheduledAmount)
         assertEquals(33_900, statement.expectedAmount)
+    }
+
+    /** 이용기간 11/22~12/21, 결제일 1/5. 오늘은 12/23. */
+    private fun upcoming(vararg transactions: Transaction, planned: List<PlannedCardSpend> = emptyList()): BillingStatement {
+        val today = LocalDate(2026, 12, 23)
+        val period = BillingCycle(startDay = 22, paymentDay = 5).nextBilledPeriod(today)
+        return CardBillingCalculator.upcomingStatement(card, period, transactions.toList(), planned, today)
+    }
+
+    private fun pay(amount: Long, month: Int, day: Int) = cardPayment("bank", card, amount, LocalDate(2026, month, day))
+
+    @Test
+    fun upcomingStatementSubtractsPaymentAfterPeriodEnd() {
+        val billed = expense(credit, 115_550, LocalDate(2026, 12, 21))
+        val nextPeriod = expense(credit, 36_600, LocalDate(2026, 12, 22))
+
+        assertEquals(115_550, upcoming(billed, nextPeriod).expectedAmount)
+        assertEquals(0, upcoming(billed, nextPeriod).paidAmount)
+
+        val partial = upcoming(billed, nextPeriod, pay(15_550, 12, 22))
+        assertEquals(100_000, partial.expectedAmount)
+        assertEquals(15_550, partial.paidAmount)
+        assertEquals(115_550, partial.confirmedAmount)
+
+        assertEquals(0, upcoming(billed, nextPeriod, pay(115_550, 12, 23)).expectedAmount)
+    }
+
+    @Test
+    fun upcomingStatementNeverGoesBelowZeroAndKeepsPlanned() {
+        val billed = expense(credit, 50_000, LocalDate(2026, 12, 1))
+        val overpaid = upcoming(billed, pay(60_000, 12, 23), planned = listOf(PlannedCardSpend("s", LocalDate(2026, 12, 10), 13_900)))
+
+        assertEquals(50_000, overpaid.paidAmount)
+        assertEquals(13_900, overpaid.expectedAmount)
+    }
+
+    @Test
+    fun paymentInsidePeriodOnlyCapsAtUnpaidAmount() {
+        val earlier = expense(credit, 70_000, LocalDate(2026, 11, 5))
+        val billed = expense(credit, 50_000, LocalDate(2026, 12, 1))
+
+        // 이용기간 마지막 날 낸 돈은 지난 청구분이다.
+        assertEquals(50_000, upcoming(earlier, billed, pay(70_000, 12, 21)).expectedAmount)
+        // 지난 청구분보다 30,000원 더 냈으면 미상환 20,000원만 남는다.
+        assertEquals(20_000, upcoming(earlier, billed, pay(100_000, 12, 21)).expectedAmount)
+    }
+
+    @Test
+    fun upcomingStatementIgnoresOtherCardsAndKeepsRefundSurplus() {
+        val billed = expense(credit, 50_000, LocalDate(2026, 12, 1))
+        assertEquals(50_000, upcoming(billed, cardPayment("bank", "other", 50_000, LocalDate(2026, 12, 23))).expectedAmount)
+
+        val old = expense(credit, 30_000, LocalDate(2026, 11, 1))
+        val refunded = upcoming(old, refund(old, 30_000, LocalDate(2026, 12, 1)), pay(10_000, 12, 23))
+        assertEquals(-30_000, refunded.expectedAmount)
+        assertEquals(0, refunded.paidAmount)
     }
 
     @Test
