@@ -3,6 +3,8 @@ package io.github.chsssssss.moneybook.di
 import io.github.chsssssss.moneybook.core.database.appDatabaseBuilder
 import io.github.chsssssss.moneybook.core.util.DocumentPicker
 import io.github.chsssssss.moneybook.core.util.IosDocumentPicker
+import io.github.chsssssss.moneybook.feature.ledger.data.capture.IosCaptureTextSource
+import io.github.chsssssss.moneybook.feature.ledger.domain.repository.CaptureTextSource
 import io.github.chsssssss.moneybook.feature.settings.data.reminder.IosEntryReminderScheduler
 import io.github.chsssssss.moneybook.feature.settings.data.reminder.IosNotificationPermission
 import io.github.chsssssss.moneybook.feature.settings.data.reminder.ReminderTapDelegate
@@ -15,6 +17,7 @@ import platform.UserNotifications.UNUserNotificationCenter
 private val iosPlatformModule = module {
     single { appDatabaseBuilder() }
     single<DocumentPicker> { IosDocumentPicker() }
+    single<CaptureTextSource> { IosCaptureTextSource() }
     single<EntryReminderScheduler> { IosEntryReminderScheduler(get()) }
     single<NotificationPermission> { IosNotificationPermission() }
     single { ReminderTapDelegate(get()) }

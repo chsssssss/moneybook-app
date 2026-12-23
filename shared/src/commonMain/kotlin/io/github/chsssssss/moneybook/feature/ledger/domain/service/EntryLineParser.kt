@@ -128,13 +128,13 @@ object EntryLineParser {
     private fun dayOfWeek(letter: String): DayOfWeek = DayOfWeek.entries["월화수목금토일".indexOf(letter)]
 
     /** 오늘 또는 그 전의 가장 가까운 [month]월 [day]일. 2월 29일은 지난 윤년까지 찾는다. */
-    private fun latestMonthDay(month: Int, day: Int, today: LocalDate): LocalDate? =
+    internal fun latestMonthDay(month: Int, day: Int, today: LocalDate): LocalDate? =
         (0..LEAP_SEARCH_YEARS).firstNotNullOfOrNull { back ->
             dateOrNull(today.year - back, month, day)?.takeIf { it <= today }
         }
 
     /** 오늘 또는 그 전의 가장 가까운 [day]일. 31일이 없는 달은 건너뛴다. */
-    private fun latestDay(day: Int, today: LocalDate): LocalDate? {
+    internal fun latestDay(day: Int, today: LocalDate): LocalDate? {
         val firstOfMonth = LocalDate(today.year, today.month, 1)
         return (0..MONTH_SEARCH).firstNotNullOfOrNull { back ->
             val month = firstOfMonth.minus(DatePeriod(months = back))
@@ -142,7 +142,7 @@ object EntryLineParser {
         }
     }
 
-    private fun dateOrNull(year: Int, month: Int, day: Int): LocalDate? = LocalDate.parseOrNull(
+    internal fun dateOrNull(year: Int, month: Int, day: Int): LocalDate? = LocalDate.parseOrNull(
         "${year.toString().padStart(4, '0')}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}",
     )
 

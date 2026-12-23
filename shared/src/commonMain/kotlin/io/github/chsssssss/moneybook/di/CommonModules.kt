@@ -105,6 +105,7 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SetCategoryAc
 import io.github.chsssssss.moneybook.feature.ledger.presentation.category.CategoryManageViewModel
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveSpendingSummaryUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveTransactionHistoryUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ReadCaptureUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveTransactionUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveMultiEntryReaderUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SubmitTransactionUseCase
@@ -236,6 +237,7 @@ val ledgerModule = module {
     factory { GetNextDayStartUseCase(get(), timeZone = { get() }) }
     factoryOf(::ObserveMultiEntryReaderUseCase)
     factoryOf(::SubmitTransactionsUseCase)
+    factoryOf(::ReadCaptureUseCase)
     viewModelOf(::MultiEntryViewModel)
     viewModelOf(::LedgerViewModel)
     factoryOf(::ObserveCategoriesUseCase)
