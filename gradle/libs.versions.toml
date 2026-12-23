@@ -19,6 +19,7 @@ kotlinx-datetime = "0.8.0"
 kotlinx-serialization = "1.13.0"
 ksp = "2.3.15"
 ktor = "3.6.2"
+mlkit-textRecognition = "16.0.1"
 material3 = "1.13.0"
 navigation3 = "1.2.0"
 room3 = "3.0.3"
@@ -45,6 +46,8 @@ navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui",
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
 # 홈 화면 위젯 (ADR-0020)
 androidx-glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
+# 캡처 글자 인식, 앱 포함 모델 (ADR-0021)
+mlkit-textRecognition-korean = { module = "com.google.mlkit:text-recognition-korean", version.ref = "mlkit-textRecognition" }
 androidx-testRunner = { module = "androidx.test:runner", version.ref = "androidx-testRunner" }
 
 # Database (Room 3)

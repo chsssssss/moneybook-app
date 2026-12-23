@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -68,6 +69,14 @@ import moneybook.shared.generated.resources.ic_delete
 import moneybook.shared.generated.resources.multi_entry_amount
 import moneybook.shared.generated.resources.multi_entry_amount_missing
 import moneybook.shared.generated.resources.multi_entry_amount_not_found
+import moneybook.shared.generated.resources.multi_entry_capture
+import moneybook.shared.generated.resources.multi_entry_capture_added
+import moneybook.shared.generated.resources.multi_entry_capture_cancelled
+import moneybook.shared.generated.resources.multi_entry_capture_failed
+import moneybook.shared.generated.resources.multi_entry_capture_help
+import moneybook.shared.generated.resources.multi_entry_capture_nothing
+import moneybook.shared.generated.resources.multi_entry_capture_reading
+import moneybook.shared.generated.resources.multi_entry_capture_undated
 import moneybook.shared.generated.resources.multi_entry_card_payment
 import moneybook.shared.generated.resources.multi_entry_count
 import moneybook.shared.generated.resources.multi_entry_count_incomplete
@@ -143,6 +152,7 @@ fun MultiEntrySheet(state: MultiEntryUiState, onEvent: (MultiEntryUiEvent) -> Un
                 TextButton(onClick = { fillingPayments = true }) { Text(stringResource(Res.string.multi_entry_fill_payments)) }
             }
             if (state.drafts.isEmpty()) HintText(stringResource(Res.string.multi_entry_help))
+            CaptureSection(state, onClick = { onEvent(MultiEntryUiEvent.CaptureRequested) })
             OutlinedTextField(
                 value = state.text,
                 onValueChange = { onEvent(MultiEntryUiEvent.TextChanged(it)) },
@@ -181,6 +191,40 @@ fun MultiEntrySheet(state: MultiEntryUiState, onEvent: (MultiEntryUiEvent) -> Un
             onDismiss = { fillingPayments = false },
         )
     }
+}
+
+/** 결제 내역 캡처 가져오기 버튼과 결과 안내. */
+@Composable
+private fun CaptureSection(state: MultiEntryUiState, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = !state.isReadingCapture && !state.isSaving,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(stringResource(if (state.isReadingCapture) Res.string.multi_entry_capture_reading else Res.string.multi_entry_capture))
+    }
+    when (val capture = state.capture) {
+        null -> if (state.drafts.isEmpty()) HintText(stringResource(Res.string.multi_entry_capture_help))
+        CaptureStatus.Reading -> Unit
+        CaptureStatus.Failed -> HintText(stringResource(Res.string.multi_entry_capture_failed), MaterialTheme.colorScheme.error)
+        is CaptureStatus.Added -> {
+            HintText(stringResource(Res.string.multi_entry_capture_added, capture.count))
+            if (capture.undatedCount > 0) {
+                HintText(stringResource(Res.string.multi_entry_capture_undated, capture.undatedCount), MaterialTheme.colorScheme.error)
+            }
+            CancelledHint(capture.cancelledCount)
+        }
+        is CaptureStatus.NothingFound -> {
+            HintText(stringResource(Res.string.multi_entry_capture_nothing), MaterialTheme.colorScheme.error)
+            CancelledHint(capture.cancelledCount)
+        }
+    }
+}
+
+@Composable
+private fun CancelledHint(count: Int) {
+    if (count > 0) HintText(stringResource(Res.string.multi_entry_capture_cancelled, count))
 }
 
 @Composable

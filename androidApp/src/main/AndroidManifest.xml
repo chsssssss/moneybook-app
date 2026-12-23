@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- 카드 카탈로그 GET 전용(ADR-0007). 사용자 데이터는 보내지 않는다. -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -50,6 +51,11 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/home_widget_info" />
         </receiver>
+        <!-- ML Kit은 앱을 켤 때가 아니라 캡처 가져오기를 처음 쓸 때 시작한다(ADR-0021, ActivityCaptureTextSource). -->
+        <provider
+            android:authorities="${applicationId}.mlkitinitprovider"
+            android:name="com.google.mlkit.common.internal.MlKitInitProvider"
+            tools:node="remove" />
     </application>
 
 </manifest>
