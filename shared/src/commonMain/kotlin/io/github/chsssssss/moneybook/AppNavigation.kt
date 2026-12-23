@@ -108,6 +108,7 @@ import moneybook.shared.generated.resources.title_account_edit
 import moneybook.shared.generated.resources.title_card_add
 import moneybook.shared.generated.resources.title_card_detail
 import moneybook.shared.generated.resources.title_card_edit
+import moneybook.shared.generated.resources.title_card_payment_add
 import moneybook.shared.generated.resources.title_card_policy
 import moneybook.shared.generated.resources.title_catalog_search
 import moneybook.shared.generated.resources.title_categories
@@ -326,6 +327,7 @@ private fun moneybookEntryProvider(
                 cardId = route.cardId,
                 onEdit = { navigator.navigate(CardEditRoute(route.cardId)) },
                 onEditPolicy = { navigator.navigate(CardPolicyRoute(route.cardId)) },
+                onPay = { navigator.navigate(TransactionEditRoute(payCardId = route.cardId)) },
                 onTransactionClick = { navigator.navigate(TransactionEditRoute(transactionId = it)) },
                 onDone = { navigator.goBack() },
                 topBarKey = route,
@@ -365,6 +367,7 @@ private fun moneybookEntryProvider(
                     transactionId = route.transactionId,
                     copyFromId = route.copyFromId,
                     refundOfId = route.refundOfId,
+                    payCardId = route.payCardId,
                     date = route.date?.let(LocalDate::parse),
                     presetType = route.presetType?.let { name -> EntryType.entries.firstOrNull { it.name == name } },
                     presetAccountId = route.presetAccountId,
@@ -417,6 +420,7 @@ private fun titleOf(key: NavKey, tab: TopLevelDestination): StringResource = whe
     is TransactionEditRoute -> when {
         route.transactionId != null -> Res.string.title_transaction_edit
         route.refundOfId != null -> Res.string.title_refund_add
+        route.payCardId != null -> Res.string.title_card_payment_add
         else -> Res.string.title_transaction_add
     }
     is AccountEditRoute -> if (route.accountId == null) Res.string.title_account_add else Res.string.title_account_edit

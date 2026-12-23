@@ -30,13 +30,14 @@ data object SearchRoute : Route
 
 /**
  * 거래 입력. 인자가 모두 null이면 새 거래. [date]는 ISO-8601(yyyy-MM-dd) 문자열.
- * 수정([transactionId]), 복사([copyFromId]), 환불 등록([refundOfId]) 중 하나만 쓴다.
+ * 수정([transactionId]), 복사([copyFromId]), 환불 등록([refundOfId]), 카드 대금 상환([payCardId]) 중 하나만 쓴다.
  */
 @Serializable
 data class TransactionEditRoute(
     val transactionId: String? = null,
     val copyFromId: String? = null,
     val refundOfId: String? = null,
+    val payCardId: String? = null,
     val date: String? = null,
     /** 새 거래의 처음 유형 이름(EXPENSE·INCOME·TRANSFER). */
     val presetType: String? = null,

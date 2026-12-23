@@ -1,10 +1,8 @@
 package io.github.chsssssss.moneybook.feature.card.domain.usecase
 
-import io.github.chsssssss.moneybook.core.model.AssetEffect
 import io.github.chsssssss.moneybook.core.model.CardKind
 import io.github.chsssssss.moneybook.core.model.PerformanceTag
 import io.github.chsssssss.moneybook.core.model.Transaction
-import io.github.chsssssss.moneybook.core.model.assetEffectsOf
 import io.github.chsssssss.moneybook.feature.card.domain.model.BillingStatement
 import io.github.chsssssss.moneybook.feature.card.domain.model.CardPerformance
 import io.github.chsssssss.moneybook.feature.card.domain.model.CardPerformanceSettings
@@ -13,6 +11,7 @@ import io.github.chsssssss.moneybook.feature.card.domain.model.UserCard
 import io.github.chsssssss.moneybook.feature.card.domain.model.shift
 import io.github.chsssssss.moneybook.feature.card.domain.repository.CardRepository
 import io.github.chsssssss.moneybook.feature.card.domain.service.CardBillingCalculator
+import io.github.chsssssss.moneybook.feature.card.domain.service.CardPaymentSuggester
 import io.github.chsssssss.moneybook.feature.card.domain.service.CardPerformanceComparison
 import io.github.chsssssss.moneybook.feature.card.domain.service.CardPerformanceEngine
 import io.github.chsssssss.moneybook.feature.card.domain.service.CardPerformanceInput
@@ -95,11 +94,7 @@ internal object CardStatusAssembler {
         val input = input(card, settings, cardTransactions, planned, tags)
         val isCredit = card.kind == CardKind.CREDIT
         val unpaid = if (isCredit) {
-            cardTransactions.filter { it.date <= today }.sumOf { transaction ->
-                assetEffectsOf(transaction).filterIsInstance<AssetEffect.CardDebtDelta>()
-                    .filter { it.cardId == card.id }
-                    .sumOf { it.delta }
-            }
+            CardPaymentSuggester.unpaidAmount(card.id, cardTransactions, today)
         } else {
             null
         }

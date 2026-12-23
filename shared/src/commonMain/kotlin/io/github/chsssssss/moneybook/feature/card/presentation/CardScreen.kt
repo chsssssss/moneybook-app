@@ -38,21 +38,19 @@ import io.github.chsssssss.moneybook.core.designsystem.component.AddFab
 import io.github.chsssssss.moneybook.core.designsystem.component.rememberFabVisible
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
 import io.github.chsssssss.moneybook.core.designsystem.component.label
-import io.github.chsssssss.moneybook.core.designsystem.component.monthDayLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.AmountTextStyles
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.CardKind
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.feature.card.domain.model.CardPerformance
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.CardStatus
+import io.github.chsssssss.moneybook.feature.card.presentation.component.CardBillingLines
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.card_add
 import moneybook.shared.generated.resources.card_empty_body
 import moneybook.shared.generated.resources.card_empty_title
 import moneybook.shared.generated.resources.card_estimate_notice
 import moneybook.shared.generated.resources.card_inactive
-import moneybook.shared.generated.resources.card_next_bill
-import moneybook.shared.generated.resources.card_next_bill_scheduled
 import moneybook.shared.generated.resources.card_performance_achieved
 import moneybook.shared.generated.resources.card_performance_current
 import moneybook.shared.generated.resources.card_performance_previous
@@ -61,7 +59,6 @@ import moneybook.shared.generated.resources.card_performance_scheduled
 import moneybook.shared.generated.resources.card_performance_target
 import moneybook.shared.generated.resources.card_performance_unknown
 import moneybook.shared.generated.resources.card_performance_unknown_amount
-import moneybook.shared.generated.resources.card_unpaid
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -177,26 +174,7 @@ private fun CardItem(status: CardStatus, onClick: (String) -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            status.unpaidAmount?.let {
-                Text(stringResource(Res.string.card_unpaid, MoneyFormatter.format(it)), style = MaterialTheme.typography.bodyMedium)
-            }
-            status.nextStatement?.let { statement ->
-                Text(
-                    stringResource(
-                        Res.string.card_next_bill,
-                        monthDayLabel(statement.period.paymentDate),
-                        MoneyFormatter.format(statement.expectedAmount),
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                if (statement.scheduledAmount != 0L) {
-                    Text(
-                        stringResource(Res.string.card_next_bill_scheduled, MoneyFormatter.format(statement.scheduledAmount)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            CardBillingLines(status)
         }
     }
 }

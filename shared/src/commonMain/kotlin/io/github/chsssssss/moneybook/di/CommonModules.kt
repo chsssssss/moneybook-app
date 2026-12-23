@@ -78,6 +78,8 @@ import io.github.chsssssss.moneybook.feature.card.domain.usecase.GetCardPolicies
 import io.github.chsssssss.moneybook.feature.card.presentation.edit.CardEditArgs
 import io.github.chsssssss.moneybook.feature.card.presentation.edit.CardEditViewModel
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.ObserveCardDetailUseCase
+import io.github.chsssssss.moneybook.feature.card.domain.usecase.SuggestCardPaymentUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.repository.CardPaymentSuggestions
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.ObserveCardOverviewUseCase
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.SaveCardPolicyUseCase
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.SaveCardUseCase
@@ -260,7 +262,7 @@ val ledgerModule = module {
     factoryOf(::SetCategoryActiveUseCase)
     factoryOf(::MoveCategoryUseCase)
     viewModelOf(::CategoryManageViewModel)
-    viewModel { (args: TransactionEditArgs) -> TransactionEditViewModel(args, get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { (args: TransactionEditArgs) -> TransactionEditViewModel(args, get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
 }
 
 val recurringModule = module {
@@ -306,6 +308,7 @@ val cardModule = module {
     factoryOf(::DeletePerformanceAdjustmentUseCase)
     factoryOf(::ObserveCardOverviewUseCase)
     factoryOf(::ObserveCardDetailUseCase)
+    factoryOf(::SuggestCardPaymentUseCase) bind CardPaymentSuggestions::class
     factoryOf(::GetCardUseCase)
     factoryOf(::ObserveCardAccountsUseCase)
     viewModelOf(::CardViewModel)

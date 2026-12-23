@@ -219,4 +219,31 @@ class SubmitTransactionUseCaseTest {
             submit(null, TransactionForm.Expense(1_000, DAY, accountId = null, categoryId = null, cardId = "visa")),
         )
     }
+
+    @Test
+    fun cardPaymentIsSavedAndEditedKeepingCreatedAt() = runTest {
+        assertEquals(SubmitTransactionResult.Saved("tx-1"), submit(null, TransactionForm.CardPayment(50_000, DAY, "bank", "visa", " 12월 ")))
+        val saved = assertIs<Transaction.CardPayment>(transactions.findById("tx-1"))
+        assertEquals("bank" to "visa", saved.accountId to saved.cardId)
+        assertEquals("12월", saved.description)
+
+        clock.current += 1.hours
+        submit("tx-1", TransactionForm.CardPayment(40_000, DAY, "cash", "visa"))
+        val edited = assertIs<Transaction.CardPayment>(transactions.findById("tx-1"))
+        assertEquals(40_000L, edited.amount)
+        assertEquals("cash", edited.accountId)
+        assertEquals(T0, edited.createdAt)
+        assertEquals(T0 + 1.hours, edited.updatedAt)
+    }
+
+    @Test
+    fun cardPaymentNeedsAmountAccountAndCreditCard() = runTest {
+        assertEquals(
+            SubmitTransactionResult.Missing(setOf(TransactionFormField.AMOUNT, TransactionFormField.ACCOUNT)),
+            submit(null, TransactionForm.CardPayment(0, DAY, null, "visa")),
+        )
+        val result = assertIs<SubmitTransactionResult.Invalid>(submit(null, TransactionForm.CardPayment(1_000, DAY, "bank", "debit")))
+        assertIs<TransactionValidationError.CardKindMismatch>(result.errors.single())
+        assertEquals(null, transactions.findById("tx-1"))
+    }
 }

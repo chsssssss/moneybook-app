@@ -38,14 +38,15 @@ data class CaptureReading(val entries: List<CaptureEntry>, val cancelledCount: I
  * 결제 내역 캡처의 글자를 거래로 묶는 순수 함수. 글자 위치만 쓰고, 못 읽은 값은 추측하지 않는다.
  *
  * - "원"·"₩"가 붙었거나 천 단위 쉼표가 있는 숫자를 금액으로 보고, 금액 하나를 거래 1건으로 만든다.
+ *   쉼표와 "원"을 모두 못 읽은 숫자는 다른 금액들과 같은 세로줄에 있을 때만 금액으로 본다.
  * - 잔액·합계·이용금액 같은 말이 붙은 금액과, 거래 금액 바로 아래의 이름 없는 금액(잔액)은 거래가 아니다.
- * - 이름은 금액과 같은 높이의 글, 없으면 가까이 있는 글 중 맨 위 것.
+ * - 이름은 금액과 같은 높이의 글, 없으면 가까이 있는 글 중 맨 위 것. 같은 높이에 가게 아이콘의 글자 하나뿐이면 그 위의 글이 이름이다.
  * - 날짜만 있는 줄은 아래 거래들의 날짜(머리글)이고, 바로 위 거래에 더 가까우면 그 거래의 날짜다.
  * - 취소 표시가 있는 거래는 빼고 건수만 센다.
  */
 object CaptureReader {
     fun read(lines: List<CaptureLine>, today: LocalDate): CaptureReading {
-        val rows = toRows(lines, today)
+        val rows = toRows(restoreAmountColumn(lines), today)
         val items = findItems(rows)
         if (items.isEmpty()) return CaptureReading(emptyList(), 0)
         assignDetails(rows, items)
@@ -79,10 +80,31 @@ object CaptureReader {
 
         fun toEntry() = CaptureEntry(
             date = row.date ?: details.firstNotNullOfOrNull { it.date } ?: headerDate,
-            name = row.name.ifEmpty { details.sortedBy { it.top }.firstOrNull { it.name.isNotEmpty() }?.name.orEmpty() },
+            name = name(),
             amount = amount.value,
             isIncome = amount.sign == '+' || (amount.sign == null && all.any { DEPOSIT in it.tokens }),
         )
+
+        private fun name(): String {
+            val named = details.filter { it.name.isNotEmpty() }.sortedBy { it.top }
+            return when (row.name.length) {
+                0 -> named.firstOrNull()?.name.orEmpty()
+                1 -> named.firstOrNull { it.top < row.top && it.name.length > 1 }?.name ?: row.name
+                else -> row.name
+            }
+        }
+    }
+
+    /** "4,500원"을 "4500"으로 읽은 칸을 되살린다. 금액 세로줄은 확실한 금액이 둘 이상일 때만 정한다. */
+    private fun restoreAmountColumn(lines: List<CaptureLine>): List<CaptureLine> {
+        val amounts = lines.filter { CaptureAmounts.isOnlyAmount(it.text) }
+        if (amounts.size < 2) return lines
+        val left = amounts.minOf { it.left }
+        val right = amounts.maxOf { it.right }
+        return lines.map { line ->
+            val inColumn = line.left >= left - line.height && line.right <= right + line.height
+            if (inColumn && BARE_AMOUNT.matches(line.text.trim())) line.copy(text = line.text.trim() + "원") else line
+        }
     }
 
     private fun toRows(lines: List<CaptureLine>, today: LocalDate): List<Row> {
@@ -191,6 +213,7 @@ object CaptureReader {
     private const val DEPOSIT = "입금"
     private const val NEAR = 2
     private const val EDGE_SYMBOLS = " ,.:;-–−()[]/"
+    private val BARE_AMOUNT = Regex("[+\\-–−]?[1-9]\\d{2,6}")
     private val SYMBOLS = Regex("[·ㆍ•∙|>›〉▾▼∨\\s]+")
     private val TIME = Regex("(?:(?:오전|오후)\\s*)?\\b\\d{1,2}:\\d{2}(?::\\d{2})?\\b")
     private val MONTH_TITLE = Regex("^(?:(\\d{4})년 )?(\\d{1,2})월(?: |$)")
@@ -212,9 +235,14 @@ private object CaptureAmounts {
         found.sign != null || before == null || !(before.isLetterOrDigit() || before in ".,-")
     }
 
+    fun isOnlyAmount(text: String): Boolean = find(text)?.let { text.removeRange(it.range).isBlank() } == true
+
     private fun toFound(match: MatchResult): Found? {
-        val (sign, won, digits, unit) = match.destructured
+        val (sign, won, digits, tail) = match.destructured
+        val unit = tail.takeIf { it == "원" }.orEmpty()
         val grouped = digits.any { it in ",." }
+        // "28,900%"·"16,800l": "원"을 비슷한 모양으로 잘못 읽은 것. 천 단위 쉼표가 있을 때만 받는다.
+        if (tail.isNotEmpty() && unit.isEmpty() && ',' !in digits) return null
         // 마침표는 쉼표를 잘못 읽은 것일 수 있다. 원화에는 소수가 없으므로 "원"이 붙었을 때만 쉼표로 본다.
         if ('.' in digits && unit.isEmpty()) return null
         if (won.isEmpty() && unit.isEmpty() && !grouped) return null
@@ -224,7 +252,7 @@ private object CaptureAmounts {
         return Found(value, sign.firstOrNull()?.let { if (it == '+') '+' else '-' }, start..match.range.last)
     }
 
-    private val PATTERN = Regex("([+\\-–−]?) ?([₩￦]?) ?(\\d{1,3}(?:[,.] ?\\d{3})+(?!\\d)|\\d+) ?(원?)(?![\\p{L}\\d:.,/%-])")
+    private val PATTERN = Regex("([+\\-–−]?) ?([₩￦]?) ?(\\d{1,3}(?:[,.] ?\\d{3})+(?!\\d)|\\d+) ?(원|[%lI!](?=\\s|$)|)(?![\\p{L}\\d:.,/%-])")
 }
 
 /** 캡처의 날짜. 글 전체가 날짜일 때만 "오늘"·"22일" 같은 짧은 표현을 받는다. */

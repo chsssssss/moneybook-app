@@ -9,6 +9,7 @@ import io.github.chsssssss.moneybook.core.model.PerformanceTag
 import io.github.chsssssss.moneybook.core.model.TaxTreatment
 import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionFormField
+import io.github.chsssssss.moneybook.feature.ledger.domain.repository.CardPaymentSuggestion
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.DeleteTransactionUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetPerformanceTagUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetRefundableAmountUseCase
@@ -33,6 +34,7 @@ import io.github.chsssssss.moneybook.testing.FixedClock
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.T0
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.account
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.adjustment
+import io.github.chsssssss.moneybook.testing.LedgerFixtures.cardPayment
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.category
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.expense
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.refund
@@ -79,6 +81,7 @@ class TransactionEditViewModelTest {
     )
     private val yearEndTax = FakeYearEndTaxRepository(rules = mapOf("cafe" to TaxTreatment.CULTURE))
     private var seq = 0
+    private var suggestion: CardPaymentSuggestion? = null
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -103,6 +106,7 @@ class TransactionEditViewModelTest {
         deleteTransaction = DeleteTransactionUseCase(transactions, FakeTransactionRunner()),
         saveCategory = SaveCategoryUseCase(categories, { "cat-${++seq}" }, clock, FakeTransactionRunner()),
         observeCategoryTaxRules = ObserveCategoryTaxRulesUseCase(yearEndTax),
+        cardPaymentSuggestions = { suggestion },
     )
 
     @Test
@@ -397,5 +401,80 @@ class TransactionEditViewModelTest {
         vm.onEvent(TransactionEditUiEvent.TaxTreatmentSelected(TaxTreatment.EXCLUDE))
         vm.onEvent(TransactionEditUiEvent.Save)
         assertEquals(TaxTreatment.EXCLUDE, (transactions.findById("r") as Transaction.Refund).taxTreatment)
+    }
+
+    private val paymentDay = LocalDate(2026, 12, 14)
+
+    private fun suggested(amount: Long? = 50_000, accountId: String? = "cash", unpaid: Long = 80_000) =
+        CardPaymentSuggestion(amount, null, paymentDay, accountId, unpaid)
+
+    @Test
+    fun cardPaymentStartsWithSuggestionAndSaves() = runTest {
+        suggestion = suggested()
+        val vm = viewModel(TransactionEditArgs(payCardId = "visa"))
+        val state = vm.uiState.value
+
+        assertEquals(EntryType.CARD_PAYMENT, state.type)
+        assertEquals(50_000L, state.amount)
+        assertEquals(paymentDay, state.date)
+        assertEquals("cash", state.accountId)
+        assertFalse(state.keypadVisible)
+        assertFalse(state.canChangeType)
+        assertFalse(state.hasUnsavedChanges)
+
+        vm.onEvent(TransactionEditUiEvent.AccountSelected("bank")) // 계좌를 바꿔도 갚을 카드는 그대로
+        vm.onEvent(TransactionEditUiEvent.Save)
+
+        assertTrue(vm.uiState.value.isDone)
+        val saved = transactions.findById("tx-1") as Transaction.CardPayment
+        assertEquals("bank" to "visa", saved.accountId to saved.cardId)
+        assertEquals(50_000L, saved.amount)
+    }
+
+    @Test
+    fun cardPaymentFillsUnpaidAmount() = runTest {
+        suggestion = suggested(amount = null)
+        val vm = viewModel(TransactionEditArgs(payCardId = "visa"))
+        assertEquals(0L, vm.uiState.value.amount)
+        assertTrue(vm.uiState.value.keypadVisible)
+
+        vm.onEvent(TransactionEditUiEvent.FillUnpaidAmount)
+
+        assertEquals(80_000L, vm.uiState.value.amount)
+        assertTrue(vm.uiState.value.hasUnsavedChanges)
+    }
+
+    @Test
+    fun cardPaymentAsksForAccountWhenCardHasNoUsableOne() = runTest {
+        for (accountId in listOf(null, "old")) { // 없음, 비활성 계좌
+            suggestion = suggested(accountId = accountId)
+            val vm = viewModel(TransactionEditArgs(payCardId = "visa"))
+            assertNull(vm.uiState.value.accountId)
+
+            vm.onEvent(TransactionEditUiEvent.Save)
+            assertEquals(setOf(TransactionFormField.ACCOUNT), vm.uiState.value.missing)
+        }
+    }
+
+    @Test
+    fun cardPaymentForUnknownCardIsNotFound() = runTest {
+        assertTrue(viewModel(TransactionEditArgs(payCardId = "ghost")).uiState.value.notFound)
+    }
+
+    @Test
+    fun cardPaymentCanBeEditedAndDeleted() = runTest {
+        transactions.insert(cardPayment("bank", "closed", 30_000, id = "cp-1"))
+        val vm = viewModel(TransactionEditArgs(transactionId = "cp-1"))
+        val state = vm.uiState.value
+        assertFalse(state.notFound)
+        assertEquals(EntryType.CARD_PAYMENT, state.type)
+        assertTrue(state.cards.any { it.id == "closed" }) // 사용 안 함 카드도 이름을 보여준다
+
+        vm.onEvent(TransactionEditUiEvent.Digits("0"))
+        vm.onEvent(TransactionEditUiEvent.Save)
+        assertEquals(300_000L, transactions.findById("cp-1")?.amount)
+
+        viewModel(TransactionEditArgs(transactionId = "cp-1")).onEvent(TransactionEditUiEvent.Delete)
+        assertNull(transactions.findById("cp-1"))
     }
 }
