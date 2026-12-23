@@ -3,6 +3,7 @@ package io.github.chsssssss.moneybook.core.designsystem.component
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -17,6 +19,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import moneybook.shared.generated.resources.Res
@@ -74,7 +77,12 @@ private fun KeypadRow(content: @Composable RowScope.() -> Unit) {
 @Composable
 private fun RowScope.DigitKey(digits: String, onDigits: (String) -> Unit) {
     KeyButton(onClick = { onDigits(digits) }) {
-        Text(digits, style = MaterialTheme.typography.headlineSmall)
+        // 키 높이는 고정이라 시스템 글자를 크게 하면 숫자가 잘린다. 키 안에 다 보이는 크기까지만 키운다.
+        FitText(
+            text = digits,
+            style = MaterialTheme.typography.headlineSmall.copy(lineHeight = TextUnit.Unspecified),
+            color = LocalContentColor.current,
+        )
     }
 }
 
@@ -83,6 +91,7 @@ private fun RowScope.KeyButton(onClick: () -> Unit, content: @Composable () -> U
     TextButton(
         onClick = onClick,
         modifier = Modifier.weight(1f).height(MoneybookTheme.spacing.xxl + MoneybookTheme.spacing.lg),
+        contentPadding = PaddingValues(horizontal = MoneybookTheme.spacing.xs),
     ) {
         Box(contentAlignment = Alignment.Center) { content() }
     }
