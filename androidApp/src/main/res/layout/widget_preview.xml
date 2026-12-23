@@ -23,7 +23,8 @@
         android:textSize="22sp"
         android:textStyle="bold" />
 
-    <Space
+    <!-- 위젯(RemoteViews)에는 Space를 쓸 수 없다. -->
+    <FrameLayout
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_weight="1" />
