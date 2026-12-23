@@ -221,6 +221,8 @@ class CardUseCasesTest {
         assertEquals(LocalDate(2027, 1, 14), statement.period.paymentDate)
         assertEquals(130_000, statement.confirmedAmount)
         assertEquals(13_900, statement.scheduledAmount)
+        // 12/14 상환은 11월 청구분이라 이번 예상액에서 빼지 않는다.
+        assertEquals(0, statement.paidAmount)
 
         val check = overview.first { it.card.id == checkId }
         assertNull(check.unpaidAmount)

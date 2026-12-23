@@ -434,6 +434,7 @@
     <string name="card_unpaid">미상환 %1$s</string>
     <string name="card_overpaid">초과 상환 %1$s</string>
     <string name="card_next_bill">%1$s 결제 예상 %2$s</string>
+    <string name="card_next_bill_paid">이미 갚은 %1$s 제외</string>
     <string name="card_next_bill_scheduled">예정 거래 %1$s 포함</string>
     <string name="card_estimate_notice">실적과 청구 금액은 가계부 기록으로 계산한 예상값이에요</string>
     <string name="card_name">카드 이름</string>

@@ -8,6 +8,7 @@ import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.CardStatus
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.card_next_bill
+import moneybook.shared.generated.resources.card_next_bill_paid
 import moneybook.shared.generated.resources.card_next_bill_scheduled
 import moneybook.shared.generated.resources.card_overpaid
 import moneybook.shared.generated.resources.card_unpaid
@@ -36,6 +37,13 @@ fun CardBillingLines(status: CardStatus) {
             ),
             style = MaterialTheme.typography.bodyMedium,
         )
+        if (statement.paidAmount != 0L) {
+            Text(
+                stringResource(Res.string.card_next_bill_paid, MoneyFormatter.format(statement.paidAmount)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (statement.scheduledAmount != 0L) {
             Text(
                 stringResource(Res.string.card_next_bill_scheduled, MoneyFormatter.format(statement.scheduledAmount)),

@@ -11,7 +11,6 @@ import io.github.chsssssss.moneybook.feature.card.domain.model.UserCard
 import io.github.chsssssss.moneybook.feature.card.domain.model.shift
 import io.github.chsssssss.moneybook.feature.card.domain.repository.CardRepository
 import io.github.chsssssss.moneybook.feature.card.domain.service.CardBillingCalculator
-import io.github.chsssssss.moneybook.feature.card.domain.service.CardPaymentSuggester
 import io.github.chsssssss.moneybook.feature.card.domain.service.CardPerformanceComparison
 import io.github.chsssssss.moneybook.feature.card.domain.service.CardPerformanceEngine
 import io.github.chsssssss.moneybook.feature.card.domain.service.CardPerformanceInput
@@ -33,7 +32,7 @@ import kotlin.time.Clock
  *
  * @property performance 전월·이번 달 실적(예정 인정 실적 포함). 정책이 없으면 미확인으로 계산된다.
  * @property unpaidAmount 신용카드 미상환 총액(오늘까지의 확정 거래). 체크카드는 null.
- * @property nextStatement 다음 결제일의 예상 청구. 이용기간을 넣지 않은 신용카드와 체크카드는 null.
+ * @property nextStatement 다음 결제일의 예상 청구(이미 갚은 금액 제외). 이용기간을 넣지 않은 신용카드와 체크카드는 null.
  */
 data class CardStatus(
     val card: UserCard,
@@ -94,12 +93,12 @@ internal object CardStatusAssembler {
         val input = input(card, settings, cardTransactions, planned, tags)
         val isCredit = card.kind == CardKind.CREDIT
         val unpaid = if (isCredit) {
-            CardPaymentSuggester.unpaidAmount(card.id, cardTransactions, today)
+            CardBillingCalculator.unpaidAmount(card.id, cardTransactions, today)
         } else {
             null
         }
         val statement = card.billingCycle?.takeIf { isCredit }?.let { cycle ->
-            CardBillingCalculator.statement(card.id, cycle.nextBilledPeriod(today), cardTransactions, input.planned)
+            CardBillingCalculator.upcomingStatement(card.id, cycle.nextBilledPeriod(today), cardTransactions, input.planned, today)
         }
         return CardStatus(card, CardPerformanceEngine.previousAndCurrent(input, today), unpaid, statement)
     }
