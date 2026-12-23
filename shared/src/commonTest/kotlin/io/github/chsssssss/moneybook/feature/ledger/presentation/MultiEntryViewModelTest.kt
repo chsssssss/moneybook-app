@@ -7,15 +7,20 @@ import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.DefaultCategory
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.EntryPayment
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionFormField
+import io.github.chsssssss.moneybook.feature.ledger.domain.repository.CaptureLine
+import io.github.chsssssss.moneybook.feature.ledger.domain.repository.CaptureTextResult
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveMultiEntryReaderUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ReadCaptureUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveTransactionUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SubmitTransactionUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SubmitTransactionsUseCase
+import io.github.chsssssss.moneybook.feature.ledger.presentation.multi.CaptureStatus
 import io.github.chsssssss.moneybook.feature.ledger.presentation.multi.MultiEntryUiEvent
 import io.github.chsssssss.moneybook.feature.ledger.presentation.multi.MultiEntryViewModel
 import io.github.chsssssss.moneybook.testing.FakeAccountRepository
+import io.github.chsssssss.moneybook.testing.FakeCaptureTextSource
 import io.github.chsssssss.moneybook.testing.FakeCategoryRepository
 import io.github.chsssssss.moneybook.testing.FakePaymentCardSource
 import io.github.chsssssss.moneybook.testing.FakeTransactionRepository
@@ -31,6 +36,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -56,6 +62,7 @@ class MultiEntryViewModelTest {
         ),
     )
     private val cards = FakePaymentCardSource(listOf(FakePaymentCardSource.credit("visa")))
+    private val capture = FakeCaptureTextSource()
     private var seq = 0
 
     @BeforeTest
@@ -71,6 +78,7 @@ class MultiEntryViewModelTest {
             getToday,
             ObserveMultiEntryReaderUseCase(ObserveLedgerReferenceDataUseCase(accounts, categories, transactions, cards), transactions, getToday),
             SubmitTransactionsUseCase(SubmitTransactionUseCase(transactions, save, { "tx-${++seq}" }, clock, cards), FakeTransactionRunner()),
+            ReadCaptureUseCase(capture, getToday),
         ).also { it.onEvent(MultiEntryUiEvent.Opened(date)) }
     }
 
@@ -182,5 +190,62 @@ class MultiEntryViewModelTest {
         vm.onEvent(MultiEntryUiEvent.Opened(LocalDate(2026, 12, 5)))
         assertEquals("점심 12000", vm.state.text)
         assertEquals(LocalDate(2026, 12, 5), vm.state.drafts.single().date)
+    }
+
+    private fun captured(vararg rows: Pair<String, String>) = CaptureTextResult.Recognized(
+        rows.flatMapIndexed { index, (name, amount) ->
+            listOf(CaptureLine(name, 0, index * 60, 100, index * 60 + 20), CaptureLine(amount, 200, index * 60, 300, index * 60 + 20))
+        },
+    )
+
+    @Test
+    fun captureIsAppendedAndKeepsEdits() = runTest {
+        val vm = viewModel(date = LocalDate(2026, 12, 5))
+        vm.type("점심 12000")
+        vm.onEvent(MultiEntryUiEvent.CategorySelected(0, "etc"))
+        capture.result = captured("동네김밥" to "8,500원", "모퉁이카페" to "4,800원")
+
+        vm.onEvent(MultiEntryUiEvent.CaptureRequested)
+
+        assertEquals("점심 12000\n동네김밥 8,500원\n모퉁이카페 4,800원", vm.state.text)
+        assertEquals("etc", vm.state.drafts[0].categoryId)
+        assertEquals(LocalDate(2026, 12, 5), vm.state.drafts[1].date)
+        assertEquals(CaptureStatus.Added(count = 2, undatedCount = 2, cancelledCount = 0), vm.state.capture)
+        // 저장은 사용자가 확인한 뒤에만 한다.
+        assertTrue(transactions.state.value.isEmpty())
+    }
+
+    @Test
+    fun readingCaptureBlocksSaveAndSecondRequest() = runTest {
+        val vm = viewModel()
+        vm.type("점심 12000 bank")
+        val gate = CompletableDeferred<Unit>()
+        capture.gate = gate
+        capture.result = captured("동네김밥" to "8,500원")
+        vm.onEvent(MultiEntryUiEvent.CaptureRequested)
+        vm.onEvent(MultiEntryUiEvent.CaptureRequested)
+        assertEquals(1, capture.calls)
+        assertFalse(vm.state.canSave)
+        // 읽는 동안 고친 글이 남는다.
+        vm.type("점심 13000 bank")
+        gate.complete(Unit)
+        assertEquals("점심 13000 bank\n동네김밥 8,500원", vm.state.text)
+    }
+
+    @Test
+    fun captureFailuresLeaveTextUntouched() = runTest {
+        val vm = viewModel()
+        vm.type("점심 12000 bank")
+        listOf(
+            CaptureTextResult.Cancelled to null,
+            CaptureTextResult.Failed to CaptureStatus.Failed,
+            CaptureTextResult.Recognized(emptyList()) to CaptureStatus.NothingFound(0),
+        ).forEach { (result, status) ->
+            capture.result = result
+            vm.onEvent(MultiEntryUiEvent.CaptureRequested)
+            assertEquals(status, vm.state.capture)
+            assertEquals("점심 12000 bank", vm.state.text)
+        }
+        assertTrue(vm.state.canSave)
     }
 }

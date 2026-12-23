@@ -164,6 +164,14 @@
     <string name="category_icon">아이콘</string>
     <string name="tx_category_add">추가</string>
     <!-- 여러 줄 입력 -->
+    <string name="multi_entry_capture">캡처에서 가져오기</string>
+    <string name="multi_entry_capture_help">결제 내역 캡처의 글자를 휴대폰 안에서 읽어요. 사진은 저장하거나 보내지 않아요.</string>
+    <string name="multi_entry_capture_reading">글자를 읽고 있어요</string>
+    <string name="multi_entry_capture_added">캡처에서 %1$d건을 읽었어요. 금액과 날짜가 맞는지, 수입·지출이 바뀌지 않았는지 확인해 주세요.</string>
+    <string name="multi_entry_capture_undated">%1$d건은 날짜를 못 읽어 달력에서 고른 날로 넣었어요.</string>
+    <string name="multi_entry_capture_cancelled">취소 표시가 있는 %1$d건은 뺐어요. 원래 결제가 함께 있으면 지워 주세요.</string>
+    <string name="multi_entry_capture_nothing">이 사진에서 결제 내역을 찾지 못했어요.</string>
+    <string name="multi_entry_capture_failed">사진을 읽지 못했어요. 다시 시도해 주세요.</string>
     <string name="multi_entry_open">여러 건</string>
     <string name="multi_entry_title">여러 건 입력</string>
     <string name="multi_entry_help">한 줄에 한 건씩 적어 주세요. 날짜를 적지 않으면 달력에서 고른 날로 기록해요.</string>

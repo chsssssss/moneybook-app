@@ -13,6 +13,8 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.service.EntryLinePars
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.MultiEntryReader
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveMultiEntryReaderUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ReadCaptureResult
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ReadCaptureUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SubmitTransactionsResult
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SubmitTransactionsUseCase
 import kotlinx.coroutines.Job
@@ -22,6 +24,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+
+/** 캡처에서 가져오기의 진행·결과 안내. */
+sealed interface CaptureStatus {
+    data object Reading : CaptureStatus
+    data class Added(val count: Int, val undatedCount: Int, val cancelledCount: Int) : CaptureStatus
+    data class NothingFound(val cancelledCount: Int) : CaptureStatus
+    data object Failed : CaptureStatus
+}
 
 data class MultiEntryUiState(
     val isOpen: Boolean = false,
@@ -34,11 +44,13 @@ data class MultiEntryUiState(
     val isSaving: Boolean = false,
     /** 저장하지 못한 줄([drafts]의 위치). 아무것도 저장되지 않은 상태다. */
     val failedIndex: Int? = null,
+    val capture: CaptureStatus? = null,
 ) {
     val savableCount: Int get() = drafts.count { it.isSavable }
     val incompleteCount: Int get() = drafts.count { it.missing.isNotEmpty() }
     val hasMissingPayment: Boolean get() = drafts.any { TransactionFormField.ACCOUNT in it.missing }
-    val canSave: Boolean get() = savableCount > 0 && incompleteCount == 0 && !isSaving
+    val canSave: Boolean get() = savableCount > 0 && incompleteCount == 0 && !isSaving && !isReadingCapture
+    val isReadingCapture: Boolean get() = capture == CaptureStatus.Reading
 }
 
 sealed interface MultiEntryUiEvent {
@@ -57,6 +69,9 @@ sealed interface MultiEntryUiEvent {
     /** 결제수단이 빈 줄을 모두 [payment]로 채운다. 카드는 수입에 넣지 않는다. */
     data class MissingPaymentsFilled(val payment: EntryPayment) : MultiEntryUiEvent
     data class Removed(val index: Int) : MultiEntryUiEvent
+
+    /** 결제 내역 캡처를 골라 읽은 내용을 글 아래에 덧붙인다. */
+    data object CaptureRequested : MultiEntryUiEvent
     data object Save : MultiEntryUiEvent
 }
 
@@ -65,6 +80,7 @@ class MultiEntryViewModel(
     private val getToday: GetTodayUseCase,
     private val observeReader: ObserveMultiEntryReaderUseCase,
     private val submitTransactions: SubmitTransactionsUseCase,
+    private val readCapture: ReadCaptureUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(MultiEntryUiState())
     val uiState: StateFlow<MultiEntryUiState> = _uiState.asStateFlow()
@@ -77,7 +93,7 @@ class MultiEntryViewModel(
 
     private fun open(date: LocalDate?) {
         defaultDate = date ?: getToday()
-        _uiState.update { it.copy(isOpen = true, failedIndex = null).reread() }
+        _uiState.update { it.copy(isOpen = true, failedIndex = null, capture = it.capture.takeIf { status -> status == CaptureStatus.Reading }).reread() }
         observing?.cancel()
         observing = viewModelScope.launch {
             observeReader().collect { next ->
@@ -135,6 +151,7 @@ class MultiEntryViewModel(
                     drafts = state.drafts - draft,
                 ).reread()
             }
+            MultiEntryUiEvent.CaptureRequested -> addFromCapture()
             MultiEntryUiEvent.Save -> save()
         }
     }
@@ -153,6 +170,28 @@ class MultiEntryViewModel(
         return copy(drafts = EntryDraft.merge(drafts, suggestions))
     }
 
+    private fun addFromCapture() {
+        val state = _uiState.value
+        if (state.isReadingCapture || state.isSaving) return
+        _uiState.update { it.copy(capture = CaptureStatus.Reading) }
+        viewModelScope.launch {
+            val result = readCapture()
+            // 읽는 동안 사용자가 글을 고쳤을 수 있으므로 지금 글에 덧붙인다.
+            _uiState.update {
+                when (result) {
+                    is ReadCaptureResult.Read -> it.copy(
+                        text = if (it.text.isBlank()) result.text else it.text.trimEnd() + "\n" + result.text,
+                        failedIndex = null,
+                        capture = CaptureStatus.Added(result.count, result.undatedCount, result.cancelledCount),
+                    ).reread()
+                    is ReadCaptureResult.NothingFound -> it.copy(capture = CaptureStatus.NothingFound(result.cancelledCount))
+                    ReadCaptureResult.Cancelled -> it.copy(capture = null)
+                    ReadCaptureResult.Failed -> it.copy(capture = CaptureStatus.Failed)
+                }
+            }
+        }
+    }
+
     private fun save() {
         val state = _uiState.value
         if (!state.canSave) return
@@ -163,7 +202,7 @@ class MultiEntryViewModel(
             val result = submitTransactions(targets.map { it.second })
             _uiState.update {
                 when (result) {
-                    is SubmitTransactionsResult.Saved -> it.copy(isOpen = false, isSaving = false, text = "", drafts = emptyList())
+                    is SubmitTransactionsResult.Saved -> it.copy(isOpen = false, isSaving = false, text = "", drafts = emptyList(), capture = null)
                     is SubmitTransactionsResult.Failed -> it.copy(isSaving = false, failedIndex = targets[result.index].first)
                 }
             }

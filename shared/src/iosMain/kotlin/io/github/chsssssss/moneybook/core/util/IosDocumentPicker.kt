@@ -13,10 +13,8 @@ import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.create
 import platform.Foundation.stringWithContentsOfURL
 import platform.Foundation.writeToURL
-import platform.UIKit.UIApplication
 import platform.UIKit.UIDocumentPickerDelegateProtocol
 import platform.UIKit.UIDocumentPickerViewController
-import platform.UIKit.UIViewController
 import platform.UniformTypeIdentifiers.UTType
 import platform.UniformTypeIdentifiers.UTTypeCommaSeparatedText
 import platform.UniformTypeIdentifiers.UTTypeJSON
@@ -64,12 +62,6 @@ class IosDocumentPicker : DocumentPicker {
             host.presentViewController(picker, animated = true, completion = null)
             continuation.invokeOnCancellation { activeDelegate = null }
         }
-    }
-
-    private fun topViewController(): UIViewController? {
-        var controller = UIApplication.sharedApplication.keyWindow?.rootViewController
-        while (controller?.presentedViewController != null) controller = controller.presentedViewController
-        return controller
     }
 
     private val DocumentType.utType: UTType
