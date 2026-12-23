@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.CircularProgressIndicator
@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.component.AddFab
+import io.github.chsssssss.moneybook.core.designsystem.component.rememberFabVisible
 import io.github.chsssssss.moneybook.core.designsystem.component.ConfirmDialog
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.Category
@@ -74,8 +76,10 @@ private fun CategoryManageContent(
             CircularProgressIndicator(Modifier.align(Alignment.Center))
             return@Box
         }
+        val listState = rememberLazyListState()
         LazyColumn(
             Modifier.fillMaxSize(),
+            state = listState,
             contentPadding = PaddingValues(bottom = spacing.xxl + spacing.xxl + spacing.xl),
         ) {
             item(key = "types") {
@@ -94,6 +98,7 @@ private fun CategoryManageContent(
             label = stringResource(Res.string.category_add),
             onClick = { onEvent(CategoryManageUiEvent.AddClicked) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(spacing.lg),
+            visible = rememberFabVisible(listState),
         )
     }
 
