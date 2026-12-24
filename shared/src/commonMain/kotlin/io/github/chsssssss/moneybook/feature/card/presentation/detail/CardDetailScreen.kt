@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -66,6 +67,8 @@ import io.github.chsssssss.moneybook.feature.card.domain.model.CardPerformance
 import io.github.chsssssss.moneybook.feature.card.domain.model.CardPerformancePolicy
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.CardDetail
 import io.github.chsssssss.moneybook.feature.card.presentation.component.CardBillingLines
+import io.github.chsssssss.moneybook.feature.card.presentation.component.CardUnpaidLine
+import io.github.chsssssss.moneybook.feature.card.presentation.component.LockedPerformanceCard
 import kotlinx.datetime.number
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.action_cancel
@@ -126,6 +129,9 @@ fun CardDetailScreen(
     modifier: Modifier = Modifier,
     /** 탑바에 삭제 버튼을 올릴 때 쓰는 화면 키(내비게이션 키). null이면 탑바 버튼 없음. */
     topBarKey: Any? = null,
+    /** 실적이 잠겨 있으면 실적·보정 대신 예시를 보인다. 카드 거래와 대금 상환은 그대로다. */
+    isPaidLocked: Boolean = false,
+    onOpenUnlock: () -> Unit = {},
     viewModel: CardDetailViewModel = koinViewModel { parametersOf(CardDetailArgs(cardId)) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -162,7 +168,17 @@ fun CardDetailScreen(
                 stringResource(Res.string.card_error_not_found),
                 modifier = Modifier.padding(MoneybookTheme.spacing.lg),
             )
-            else -> DetailContent(state, detail, viewModel::onEvent, onEdit, onEditPolicy, onPay, onTransactionClick)
+            else -> DetailContent(
+                state = state,
+                detail = detail,
+                isPaidLocked = isPaidLocked,
+                onEvent = viewModel::onEvent,
+                onEdit = onEdit,
+                onEditPolicy = onEditPolicy,
+                onPay = onPay,
+                onTransactionClick = onTransactionClick,
+                onOpenUnlock = onOpenUnlock,
+            )
         }
     }
     state.adjustmentDraft?.let { AdjustmentDialog(it, viewModel::onEvent) }
@@ -172,33 +188,41 @@ fun CardDetailScreen(
 private fun DetailContent(
     state: CardDetailUiState,
     detail: CardDetail,
+    isPaidLocked: Boolean,
     onEvent: (CardDetailUiEvent) -> Unit,
     onEdit: () -> Unit,
     onEditPolicy: () -> Unit,
     onPay: () -> Unit,
     onTransactionClick: (String) -> Unit,
+    onOpenUnlock: () -> Unit,
 ) {
     val spacing = MoneybookTheme.spacing
     val policy = CardPerformancePolicy.effectiveAt(detail.settings.policies, state.month)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = spacing.xxl)) {
         item(key = "header") {
             DetailHeader(title = detail.status.card.name) {
-                CardBillingLines(detail.status)
-                Text(
-                    stringResource(Res.string.card_estimate_notice),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (isPaidLocked) {
+                    CardUnpaidLine(detail.status)
+                } else {
+                    CardBillingLines(detail.status)
+                    Text(
+                        stringResource(Res.string.card_estimate_notice),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
         item(key = "actions") {
             ActionButtonRow {
                 ActionButton(stringResource(Res.string.card_edit), onEdit)
                 // 정책이 이미 있으면(직접 입력 또는 카탈로그) '수정', 없으면 '입력'.
-                ActionButton(
-                    stringResource(if (detail.settings.policies.isEmpty()) Res.string.card_policy_edit else Res.string.card_policy_change),
-                    onEditPolicy,
-                )
+                if (!isPaidLocked) {
+                    ActionButton(
+                        stringResource(if (detail.settings.policies.isEmpty()) Res.string.card_policy_edit else Res.string.card_policy_change),
+                        onEditPolicy,
+                    )
+                }
             }
         }
         if (detail.status.card.kind == CardKind.CREDIT && detail.status.card.isActive) {
@@ -219,39 +243,12 @@ private fun DetailContent(
                 )
             }
         }
-        item(key = "stats") { PerformanceStats(detail.selected) }
-        if (policy != null) {
-            item(key = "tiers") { TierSection(detail.selected, policy) }
-        }
-        item(key = "adjust-header") {
-            Column {
-                SectionBand(Modifier.padding(top = spacing.sm))
-                SectionTitle(stringResource(Res.string.card_adjustments)) {
-                    TextButton(onClick = { onEvent(CardDetailUiEvent.AddAdjustment) }) {
-                        Text(stringResource(Res.string.card_adjustment_add))
-                    }
-                }
+        if (isPaidLocked) {
+            item(key = "locked-example") {
+                LockedPerformanceCard(onOpenUnlock, Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm))
             }
-        }
-        val adjustments = detail.settings.adjustments.filter { it.month == state.month }
-        if (adjustments.isEmpty()) {
-            item(key = "adj-empty") { EmptyListText(stringResource(Res.string.card_adjustments_empty)) }
-        }
-        items(adjustments, key = { "adj-${it.id}" }) { adjustment ->
-            Row(
-                Modifier.fillMaxWidth().padding(start = spacing.lg, end = spacing.sm, top = spacing.xxs, bottom = spacing.xxs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val amountBelow = isAmountBelowText()
-                Column(Modifier.weight(1f)) {
-                    Text(adjustment.memo, style = MaterialTheme.typography.bodyLarge)
-                    if (amountBelow) AmountText(adjustment.amount, AmountKind.NEUTRAL, signStyle = MoneyFormatter.SignStyle.ALWAYS)
-                }
-                if (!amountBelow) AmountText(adjustment.amount, AmountKind.NEUTRAL, signStyle = MoneyFormatter.SignStyle.ALWAYS)
-                TextButton(onClick = { onEvent(CardDetailUiEvent.DeleteAdjustment(adjustment.id)) }) {
-                    Text(stringResource(Res.string.card_adjustment_delete))
-                }
-            }
+        } else {
+            performanceSection(state, detail, policy, onEvent)
         }
         if (detail.planned.isNotEmpty()) {
             item(key = "planned-header") {
@@ -277,6 +274,50 @@ private fun DetailContent(
         }
         items(detail.transactions, key = { "tx-${it.id}" }) { transaction ->
             CardTransactionRow(transaction, state.categoryNames, onTransactionClick)
+        }
+    }
+}
+
+/** 이번 달 실적, 구간, 수동 보정. */
+private fun LazyListScope.performanceSection(
+    state: CardDetailUiState,
+    detail: CardDetail,
+    policy: CardPerformancePolicy?,
+    onEvent: (CardDetailUiEvent) -> Unit,
+) {
+    item(key = "stats") { PerformanceStats(detail.selected) }
+    if (policy != null) {
+        item(key = "tiers") { TierSection(detail.selected, policy) }
+    }
+    item(key = "adjust-header") {
+        Column {
+            SectionBand(Modifier.padding(top = MoneybookTheme.spacing.sm))
+            SectionTitle(stringResource(Res.string.card_adjustments)) {
+                TextButton(onClick = { onEvent(CardDetailUiEvent.AddAdjustment) }) {
+                    Text(stringResource(Res.string.card_adjustment_add))
+                }
+            }
+        }
+    }
+    val adjustments = detail.settings.adjustments.filter { it.month == state.month }
+    if (adjustments.isEmpty()) {
+        item(key = "adj-empty") { EmptyListText(stringResource(Res.string.card_adjustments_empty)) }
+    }
+    items(adjustments, key = { "adj-${it.id}" }) { adjustment ->
+        val spacing = MoneybookTheme.spacing
+        Row(
+            Modifier.fillMaxWidth().padding(start = spacing.lg, end = spacing.sm, top = spacing.xxs, bottom = spacing.xxs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val amountBelow = isAmountBelowText()
+            Column(Modifier.weight(1f)) {
+                Text(adjustment.memo, style = MaterialTheme.typography.bodyLarge)
+                if (amountBelow) AmountText(adjustment.amount, AmountKind.NEUTRAL, signStyle = MoneyFormatter.SignStyle.ALWAYS)
+            }
+            if (!amountBelow) AmountText(adjustment.amount, AmountKind.NEUTRAL, signStyle = MoneyFormatter.SignStyle.ALWAYS)
+            TextButton(onClick = { onEvent(CardDetailUiEvent.DeleteAdjustment(adjustment.id)) }) {
+                Text(stringResource(Res.string.card_adjustment_delete))
+            }
         }
     }
 }

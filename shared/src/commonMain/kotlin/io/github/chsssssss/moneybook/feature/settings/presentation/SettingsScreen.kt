@@ -70,6 +70,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun SettingsScreen(
     onManageCategories: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenUnlock: () -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -78,6 +79,7 @@ fun SettingsScreen(
         state = state,
         onEvent = viewModel::onEvent,
         onManageCategories = onManageCategories,
+        onOpenUnlock = onOpenUnlock,
         modifier = modifier,
     )
 }
@@ -87,6 +89,7 @@ private fun SettingsContent(
     state: SettingsUiState,
     onEvent: (SettingsUiEvent) -> Unit,
     onManageCategories: () -> Unit,
+    onOpenUnlock: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = MoneybookTheme.spacing
@@ -97,6 +100,7 @@ private fun SettingsContent(
             .verticalScroll(rememberScrollState())
             .padding(bottom = spacing.xl),
     ) {
+        UnlockSection(onOpenUnlock)
         SettingsSectionHeader(stringResource(Res.string.settings_section_display))
         SettingsCard {
             SettingsItemTitle(

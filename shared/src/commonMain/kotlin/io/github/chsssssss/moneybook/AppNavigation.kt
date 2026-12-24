@@ -48,6 +48,7 @@ import io.github.chsssssss.moneybook.core.navigation.CardRoute
 import io.github.chsssssss.moneybook.core.navigation.CatalogSearchRoute
 import io.github.chsssssss.moneybook.core.navigation.CategoryManageRoute
 import io.github.chsssssss.moneybook.core.navigation.LedgerRoute
+import io.github.chsssssss.moneybook.core.navigation.LocalPaidLocked
 import io.github.chsssssss.moneybook.core.navigation.LocalTopBarActions
 import io.github.chsssssss.moneybook.core.navigation.RecurringEditRoute
 import io.github.chsssssss.moneybook.core.navigation.RecurringRoute
@@ -63,6 +64,7 @@ import io.github.chsssssss.moneybook.core.navigation.TaxClassifyRoute
 import io.github.chsssssss.moneybook.core.navigation.TopBarActionsState
 import io.github.chsssssss.moneybook.core.navigation.TopLevelBackStacks
 import io.github.chsssssss.moneybook.core.navigation.TransactionEditRoute
+import io.github.chsssssss.moneybook.core.navigation.UnlockRoute
 import io.github.chsssssss.moneybook.core.navigation.YearEndTaxRoute
 import io.github.chsssssss.moneybook.core.navigation.YearEndTaxSettingRoute
 import io.github.chsssssss.moneybook.core.navigation.BackGuardState
@@ -81,6 +83,7 @@ import io.github.chsssssss.moneybook.feature.ledger.presentation.category.Catego
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.EntryType
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditArgs
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditScreen
+import io.github.chsssssss.moneybook.feature.purchase.presentation.UnlockScreen
 import io.github.chsssssss.moneybook.feature.recurring.presentation.RecurringScreen
 import io.github.chsssssss.moneybook.feature.recurring.presentation.edit.RecurringEditScreen
 import io.github.chsssssss.moneybook.feature.savings.domain.usecase.SavingsCloseKind
@@ -124,6 +127,7 @@ import moneybook.shared.generated.resources.title_search
 import moneybook.shared.generated.resources.title_settings
 import moneybook.shared.generated.resources.title_transaction_add
 import moneybook.shared.generated.resources.title_transaction_edit
+import moneybook.shared.generated.resources.title_unlock
 import moneybook.shared.generated.resources.title_year_end_tax
 import moneybook.shared.generated.resources.title_year_end_tax_classify
 import moneybook.shared.generated.resources.title_year_end_tax_setting
@@ -139,6 +143,10 @@ import org.jetbrains.compose.resources.stringResource
 fun MoneybookNavigation(
     newEntryRequested: Boolean,
     onNewEntryOpened: () -> Unit,
+    unlockRequested: Boolean,
+    onUnlockOpened: () -> Unit,
+    /** 유료 기능이 잠겨 있는지(ADR-0022). */
+    isPaidLocked: Boolean,
     modifier: Modifier = Modifier,
 ) {
     var currentTabName by rememberSaveable { mutableStateOf(TopLevelDestination.LEDGER.name) }
@@ -165,6 +173,13 @@ fun MoneybookNavigation(
         }
     }
 
+    LaunchedEffect(unlockRequested) {
+        if (unlockRequested) {
+            navigator.navigateIfAbsent(UnlockRoute)
+            onUnlockOpened()
+        }
+    }
+
     // 탭마다 데코레이터(상태 저장소·ViewModel 저장소)를 따로 두어, 보이지 않는 탭의 화면 상태도 유지한다.
     val entriesByTab: Map<TopLevelDestination, List<NavEntry<NavKey>>> =
         TopLevelDestination.entries.associateWith { tab ->
@@ -187,12 +202,16 @@ fun MoneybookNavigation(
     // 입력 중인 화면이 가로채면(버릴까요? 확인) 닫지 않는다.
     val goBack: () -> Unit = { if (!backGuard.intercept(currentKey)) navigator.goBack() }
 
-    CompositionLocalProvider(LocalTopBarActions provides topBarActions, LocalBackGuard provides backGuard) {
+    CompositionLocalProvider(
+        LocalTopBarActions provides topBarActions,
+        LocalBackGuard provides backGuard,
+        LocalPaidLocked provides isPaidLocked,
+    ) {
         Scaffold(
             modifier = modifier,
             topBar = {
                 CenterAlignedTopAppBar(
-                    title = { Text(stringResource(titleOf(currentKey, currentTab))) },
+                    title = { Text(stringResource(titleOf(if (isPaidLocked && isPaidRoute(currentKey)) UnlockRoute else currentKey, currentTab))) },
                     navigationIcon = {
                         if (!isTabRoot) {
                             IconButton(onClick = goBack) {
@@ -266,40 +285,54 @@ private fun moneybookEntryProvider(
 ): (NavKey) -> NavEntry<NavKey> =
     entryProvider {
         val key: (NavKey) -> Any = { "${tab.name}/$it" }
+        val openUnlock = { navigator.navigate(UnlockRoute) }
         entry<LedgerRoute>(clazzContentKey = key) {
             LedgerScreen(
                 onAddTransaction = { date -> navigator.navigate(TransactionEditRoute(date = date?.toString())) },
                 onTransactionClick = { navigator.navigate(TransactionEditRoute(transactionId = it)) },
+                isPaidLocked = LocalPaidLocked.current,
+                onOpenUnlock = openUnlock,
             )
         }
         entry<StatisticsRoute>(clazzContentKey = key) {
-            StatisticsScreen(onOpenYearEndTax = { navigator.navigate(YearEndTaxRoute(it)) })
-        }
-        entry<YearEndTaxRoute>(clazzContentKey = key) { route ->
-            YearEndTaxScreen(
-                year = route.year,
-                onOpenSetting = { navigator.navigate(YearEndTaxSettingRoute(it)) },
-                onOpenClassify = { navigator.navigate(TaxClassifyRoute) },
+            StatisticsScreen(
+                onOpenYearEndTax = { navigator.navigate(YearEndTaxRoute(it)) },
+                isPaidLocked = LocalPaidLocked.current,
             )
         }
-        entry<YearEndTaxSettingRoute>(clazzContentKey = key) { route ->
-            YearEndTaxSettingScreen(year = route.year, onDone = { navigator.goBack() }, topBarKey = route)
+        entry<YearEndTaxRoute>(clazzContentKey = key) { route ->
+            PaidScreen {
+                YearEndTaxScreen(
+                    year = route.year,
+                    onOpenSetting = { navigator.navigate(YearEndTaxSettingRoute(it)) },
+                    onOpenClassify = { navigator.navigate(TaxClassifyRoute) },
+                )
+            }
         }
-        entry<TaxClassifyRoute>(clazzContentKey = key) { TaxClassifyScreen() }
+        entry<YearEndTaxSettingRoute>(clazzContentKey = key) { route ->
+            PaidScreen { YearEndTaxSettingScreen(year = route.year, onDone = { navigator.goBack() }, topBarKey = route) }
+        }
+        entry<TaxClassifyRoute>(clazzContentKey = key) { PaidScreen { TaxClassifyScreen() } }
         entry<AssetRoute>(clazzContentKey = key) {
             AssetScreen(
                 onAccountClick = { navigator.navigate(AccountDetailRoute(it)) },
                 onAddAccount = { navigator.navigate(AccountEditRoute()) },
                 onOpenSavings = { navigator.navigate(SavingsRoute) },
+                isPaidLocked = LocalPaidLocked.current,
             )
         }
         entry<SavingsRoute>(clazzContentKey = key) {
-            SavingsListScreen(
-                onSavingsClick = { navigator.navigate(SavingsDetailRoute(it)) },
-                onAddSavings = { navigator.navigate(SavingsEditRoute) },
-            )
+            PaidScreen {
+                SavingsListScreen(
+                    onSavingsClick = { navigator.navigate(SavingsDetailRoute(it)) },
+                    onAddSavings = { navigator.navigate(SavingsEditRoute) },
+                )
+            }
         }
-        entry<SavingsEditRoute>(clazzContentKey = key) { SavingsEditScreen(onDone = { navigator.goBack() }) }
+        entry<SavingsEditRoute>(clazzContentKey = key) {
+            PaidScreen { SavingsEditScreen(onDone = { navigator.goBack() }) }
+        }
+        // 이미 등록한 예적금은 기록이라 잠겨도 상세와 만기·해지를 열어 둔다(자산 탭의 계좌에서 들어온다).
         entry<SavingsDetailRoute>(clazzContentKey = key) { route ->
             SavingsDetailScreen(
                 productId = route.productId,
@@ -317,9 +350,12 @@ private fun moneybookEntryProvider(
             )
         }
         entry<CardRoute>(clazzContentKey = key) {
+            val isPaidLocked = LocalPaidLocked.current
             CardScreen(
                 onCardClick = { navigator.navigate(CardDetailRoute(it)) },
-                onAddCard = { navigator.navigate(CatalogSearchRoute) },
+                onAddCard = { navigator.navigate(cardAddRoute(isPaidLocked)) },
+                isPaidLocked = isPaidLocked,
+                onOpenUnlock = openUnlock,
             )
         }
         entry<CardDetailRoute>(clazzContentKey = key) { route ->
@@ -331,19 +367,23 @@ private fun moneybookEntryProvider(
                 onTransactionClick = { navigator.navigate(TransactionEditRoute(transactionId = it)) },
                 onDone = { navigator.goBack() },
                 topBarKey = route,
+                isPaidLocked = LocalPaidLocked.current,
+                onOpenUnlock = openUnlock,
             )
         }
         entry<CardPolicyRoute>(clazzContentKey = key) { route ->
-            CardPolicyScreen(cardId = route.cardId, onDone = { navigator.goBack() })
+            PaidScreen { CardPolicyScreen(cardId = route.cardId, onDone = { navigator.goBack() }) }
         }
         entry<CardEditRoute>(clazzContentKey = key) { route ->
             CardEditScreen(cardId = route.cardId, catalogProductId = route.catalogProductId, onDone = { navigator.goBack() })
         }
         entry<CatalogSearchRoute>(clazzContentKey = key) {
-            CatalogSearchScreen(
-                onSelect = { navigator.replace(CardEditRoute(catalogProductId = it)) },
-                onDirect = { navigator.replace(CardEditRoute()) },
-            )
+            PaidScreen {
+                CatalogSearchScreen(
+                    onSelect = { navigator.replace(CardEditRoute(catalogProductId = it)) },
+                    onDirect = { navigator.replace(CardEditRoute()) },
+                )
+            }
         }
         entry<RecurringRoute>(clazzContentKey = key) {
             RecurringScreen(
@@ -355,13 +395,15 @@ private fun moneybookEntryProvider(
             RecurringEditScreen(ruleId = route.ruleId, onDone = { navigator.goBack() })
         }
         entry<SearchRoute>(clazzContentKey = key) {
-            SearchScreen(onTransactionClick = { navigator.navigate(TransactionEditRoute(transactionId = it)) })
+            PaidScreen { SearchScreen(onTransactionClick = { navigator.navigate(TransactionEditRoute(transactionId = it)) }) }
         }
         entry<SettingsRoute>(clazzContentKey = key) {
-            SettingsScreen(onManageCategories = { navigator.navigate(CategoryManageRoute) })
+            SettingsScreen(onManageCategories = { navigator.navigate(CategoryManageRoute) }, onOpenUnlock = openUnlock)
         }
+        entry<UnlockRoute>(clazzContentKey = key) { UnlockScreen() }
         entry<CategoryManageRoute>(clazzContentKey = key) { CategoryManageScreen() }
         entry<TransactionEditRoute>(clazzContentKey = key) { route ->
+            val isPaidLocked = LocalPaidLocked.current
             TransactionEditScreen(
                 args = TransactionEditArgs(
                     transactionId = route.transactionId,
@@ -383,7 +425,7 @@ private fun moneybookEntryProvider(
                     navigator.navigate(TransactionEditRoute(refundOfId = it))
                 },
                 onAddAccount = { navigator.navigate(AccountEditRoute()) },
-                onAddCard = { navigator.navigate(CatalogSearchRoute) },
+                onAddCard = { navigator.navigate(cardAddRoute(isPaidLocked)) },
                 topBarKey = route,
             )
         }
@@ -404,6 +446,23 @@ private fun moneybookEntryProvider(
             AccountEditScreen(accountId = route.accountId, onDone = { navigator.goBack() })
         }
     }
+
+/** 유료 화면. 잠겨 있으면 같은 자리에 결제 안내를 보여 주고, 결제하면 바로 [content]로 바뀐다. */
+@Composable
+private fun PaidScreen(content: @Composable () -> Unit) {
+    if (LocalPaidLocked.current) UnlockScreen() else content()
+}
+
+/** 통째로 유료인 화면. [PaidScreen]으로 감싼 화면과 같게 유지한다. */
+private fun isPaidRoute(key: NavKey): Boolean = when (key) {
+    SearchRoute, SavingsRoute, SavingsEditRoute, CatalogSearchRoute, is CardPolicyRoute,
+    is YearEndTaxRoute, is YearEndTaxSettingRoute, TaxClassifyRoute,
+    -> true
+    else -> false
+}
+
+/** 카드 상품 검색은 유료라 잠겨 있으면 직접 등록으로 바로 간다. */
+private fun cardAddRoute(isPaidLocked: Boolean): Route = if (isPaidLocked) CardEditRoute() else CatalogSearchRoute
 
 /** 탭바를 숨기는 입력·수정 화면. */
 private fun isFormRoute(key: NavKey): Boolean = when (key) {
@@ -440,6 +499,7 @@ private fun titleOf(key: NavKey, tab: TopLevelDestination): StringResource = whe
     is YearEndTaxSettingRoute -> Res.string.title_year_end_tax_setting
     TaxClassifyRoute -> Res.string.title_year_end_tax_classify
     SettingsRoute -> Res.string.title_settings
+    UnlockRoute -> Res.string.title_unlock
     LedgerRoute, StatisticsRoute, AssetRoute, CardRoute, RecurringRoute -> tab.label
 }
 

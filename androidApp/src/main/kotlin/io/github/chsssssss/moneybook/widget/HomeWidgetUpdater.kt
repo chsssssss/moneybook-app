@@ -8,8 +8,13 @@ import androidx.glance.appwidget.updateAll
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetNextDayStartUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveSpendingSummaryUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SpendingSummary
+import io.github.chsssssss.moneybook.feature.purchase.domain.model.UnlockStatus
+import io.github.chsssssss.moneybook.feature.purchase.domain.usecase.ObserveUnlockStatusUseCase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 
 /** 위젯에 보일 합계를 들고, 거래나 날짜가 바뀔 때 다시 그린다. 앱에 하나만 둔다. */
@@ -17,13 +22,18 @@ class HomeWidgetUpdater(
     private val context: Context,
     observeSpendingSummary: ObserveSpendingSummaryUseCase,
     private val getNextDayStart: GetNextDayStartUseCase,
+    observeUnlockStatus: ObserveUnlockStatusUseCase,
 ) {
     private val refreshes = MutableStateFlow(0)
 
-    val summary: Flow<SpendingSummary> = observeSpendingSummary(refreshes)
+    /** 보일 합계. 위젯이 잠겨 있으면 null이다. 구매 상태를 확인하는 동안에는 값을 내지 않는다. */
+    val content: Flow<SpendingSummary?> =
+        combine(observeSpendingSummary(refreshes), observeUnlockStatus().filter { it != UnlockStatus.CHECKING }) { summary, unlock ->
+            summary.takeUnless { unlock.isLocked }
+        }.distinctUntilChanged()
 
     /** 앱 프로세스가 살아 있는 동안 합계가 바뀔 때마다 다시 그린다. 거래는 이 프로세스에서만 바뀐다. */
-    suspend fun keepUpdated() = summary.collect { HomeWidget().updateAll(context) }
+    suspend fun keepUpdated() = content.collect { HomeWidget().updateAll(context) }
 
     /** 날짜·시각·시간대가 바뀌었을 때 부른다. */
     suspend fun refreshToday() {

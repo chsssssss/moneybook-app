@@ -53,24 +53,26 @@ import org.koin.mp.KoinPlatform
  * - 넓고 높으면(4×2) 오늘 지출과 이번 달 수입을 더한다.
  * - 그 밖(2×2)은 지출 아래에 버튼.
  *
+ * 유료 기능이라 잠겨 있으면 금액 대신 안내를 보이고, 누르면 결제 안내를 연다(ADR-0022).
+ *
  * 색은 앱의 화면 테마 설정이 아니라 시스템 라이트·다크를 따른다.
  */
 class HomeWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val summaries = KoinPlatform.getKoin().get<HomeWidgetUpdater>().summary
+        val contents = KoinPlatform.getKoin().get<HomeWidgetUpdater>().content
         // 빈 화면이 먼저 보이지 않게 첫 값을 읽은 뒤 그린다.
-        val initial = summaries.first()
+        val initial = contents.first()
         provideContent {
-            val summary by summaries.collectAsState(initial)
+            val summary by contents.collectAsState(initial)
             Content(summary)
         }
     }
 }
 
 @Composable
-private fun Content(summary: SpendingSummary) {
+private fun Content(summary: SpendingSummary?) {
     val size = LocalSize.current
     val padding = when {
         size.height < TALL_MIN_HEIGHT -> SHORT_PADDING
@@ -82,15 +84,42 @@ private fun Content(summary: SpendingSummary) {
             .fillMaxSize()
             .appWidgetBackground()
             .background(ImageProvider(R.drawable.widget_background))
-            .clickable(actionStartActivity(mainIntent(LocalContext.current, Intent.ACTION_MAIN)))
+            .clickable(actionStartActivity(mainIntent(LocalContext.current, if (summary == null) MainActivity.ACTION_UNLOCK else Intent.ACTION_MAIN)))
             .padding(horizontal = PADDING, vertical = padding),
         contentAlignment = Alignment.CenterStart,
     ) {
         val width = size.width - PADDING * 2
         when {
+            summary == null -> LockedContent(isTall = size.height >= TALL_MIN_HEIGHT, isWide = size.width >= WIDE_MIN_WIDTH)
             size.width >= WIDE_MIN_WIDTH && size.height >= WIDE_MIN_HEIGHT -> WideContent(summary, width)
             size.height >= TALL_MIN_HEIGHT -> SquareContent(summary, width)
             else -> ShortContent(summary, width, showButton = size.width >= SHORT_BUTTON_MIN_WIDTH)
+        }
+    }
+}
+
+/** 잠긴 위젯. 낮으면 앱 이름과 안내만, 낮고 좁으면 안내만 보인다. */
+@Composable
+private fun LockedContent(isTall: Boolean, isWide: Boolean) {
+    val context = LocalContext.current
+    // 문구는 좁은 위젯에서 낱말 가운데가 끊기지 않게 두 줄로 나눠 두었고, 넓으면 한 줄로 잇는다.
+    val message = context.getString(R.string.widget_locked).let { if (isWide) it.replace('\n', ' ') else it }
+    Column(if (isTall) GlanceModifier.fillMaxSize() else GlanceModifier.fillMaxWidth()) {
+        if (isTall || isWide) {
+            Text(context.getString(R.string.app_name), style = TextStyle(color = LabelColor, fontSize = scaledSp(12f)), maxLines = 1)
+        }
+        Text(
+            message,
+            style = TextStyle(color = TitleColor, fontSize = scaledSp(if (isTall) 16f else 14f), fontWeight = FontWeight.Bold),
+            maxLines = if (isTall) 3 else 2,
+        )
+        if (isTall) {
+            Spacer(GlanceModifier.defaultWeight())
+            Text(
+                context.getString(R.string.widget_locked_action),
+                style = TextStyle(color = IncomeColor, fontSize = scaledSp(13f), fontWeight = FontWeight.Medium),
+                maxLines = 1,
+            )
         }
     }
 }
@@ -203,4 +232,5 @@ private val SHORT_BUTTON_MIN_WIDTH = 170.dp
 private val ExpenseColor = ColorProvider(day = Color(0xFFD12F3A), night = Color(0xFFFF8A80))
 private val IncomeColor = ColorProvider(day = Color(0xFF1F63E6), night = Color(0xFF6EA0FF))
 private val LabelColor = ColorProvider(day = Color(0xFF6B7079), night = Color(0xFF9A9CA3))
+private val TitleColor = ColorProvider(day = Color(0xFF15171A), night = Color(0xFFF2F3F5))
 private val OnButtonColor = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF0A1F45))

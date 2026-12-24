@@ -4,6 +4,7 @@ import android.app.Application
 import io.github.chsssssss.moneybook.core.util.DocumentPicker
 import io.github.chsssssss.moneybook.di.initKoin
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.CaptureTextSource
+import io.github.chsssssss.moneybook.feature.purchase.domain.usecase.RefreshUnlockUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.repository.EntryReminderScheduler
 import io.github.chsssssss.moneybook.feature.settings.domain.repository.NotificationPermission
 import io.github.chsssssss.moneybook.widget.HomeWidgetUpdater
@@ -27,9 +28,11 @@ class MoneybookApplication : Application() {
                 single { ActivityNotificationPermission(this@MoneybookApplication) } bind NotificationPermission::class
                 single { ActivityCaptureTextSource(this@MoneybookApplication) } bind CaptureTextSource::class
                 single<EntryReminderScheduler> { AlarmEntryReminderScheduler(this@MoneybookApplication) }
-                single { HomeWidgetUpdater(this@MoneybookApplication, get(), get()) }
+                single { HomeWidgetUpdater(this@MoneybookApplication, get(), get(), get()) }
             },
         )
+        // 위젯만 켜진 경우에도 구매 상태를 확인한다. 화면이 열리면 AppViewModel이 다시 확인한다.
+        applicationScope.launch { KoinPlatform.getKoin().get<RefreshUnlockUseCase>()() }
         applicationScope.launch { KoinPlatform.getKoin().get<HomeWidgetUpdater>().keepUpdated() }
     }
 }

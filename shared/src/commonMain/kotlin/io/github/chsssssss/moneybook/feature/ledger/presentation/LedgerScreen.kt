@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -52,6 +53,7 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.service.LedgerTotals
 import io.github.chsssssss.moneybook.feature.ledger.presentation.component.LedgerCalendar
 import io.github.chsssssss.moneybook.feature.ledger.presentation.component.MonthPickerSheet
 import io.github.chsssssss.moneybook.feature.ledger.presentation.component.TransactionRow
+import io.github.chsssssss.moneybook.feature.ledger.presentation.multi.MultiEntryLockedSheet
 import io.github.chsssssss.moneybook.feature.ledger.presentation.multi.MultiEntrySheet
 import io.github.chsssssss.moneybook.feature.ledger.presentation.multi.MultiEntryUiEvent
 import io.github.chsssssss.moneybook.feature.ledger.presentation.multi.MultiEntryViewModel
@@ -92,21 +94,43 @@ fun LedgerScreen(
     onAddTransaction: (date: LocalDate?) -> Unit,
     onTransactionClick: (transactionId: String) -> Unit,
     modifier: Modifier = Modifier,
+    /** 여러 건 입력이 잠겨 있으면 입력 창 대신 안내를 보인다. */
+    isPaidLocked: Boolean = false,
+    onOpenUnlock: () -> Unit = {},
     viewModel: LedgerViewModel = koinViewModel(),
     multiEntryViewModel: MultiEntryViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val multiEntry by multiEntryViewModel.uiState.collectAsStateWithLifecycle()
+    // 잠긴 채 누른 날짜. 안내에서 '한 건씩 적기'를 고르면 그 날짜로 연다.
+    var lockedEntry by remember { mutableStateOf<LockedMultiEntry?>(null) }
     LedgerContent(
         state = state,
         onEvent = viewModel::onEvent,
         onAddTransaction = onAddTransaction,
-        onAddMultiple = { multiEntryViewModel.onEvent(MultiEntryUiEvent.Opened(it)) },
+        onAddMultiple = {
+            if (isPaidLocked) lockedEntry = LockedMultiEntry(it) else multiEntryViewModel.onEvent(MultiEntryUiEvent.Opened(it))
+        },
         onTransactionClick = onTransactionClick,
         modifier = modifier,
     )
     if (multiEntry.isOpen) MultiEntrySheet(multiEntry, multiEntryViewModel::onEvent)
+    lockedEntry?.let { entry ->
+        MultiEntryLockedSheet(
+            onOpenUnlock = {
+                lockedEntry = null
+                onOpenUnlock()
+            },
+            onAddSingle = {
+                lockedEntry = null
+                onAddTransaction(entry.date)
+            },
+            onDismiss = { lockedEntry = null },
+        )
+    }
 }
+
+private data class LockedMultiEntry(val date: LocalDate?)
 
 @Composable
 private fun LedgerContent(

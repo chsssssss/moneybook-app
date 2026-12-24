@@ -8,6 +8,8 @@
     <string name="widget_add">+ 기록하기</string>
     <string name="widget_add_short">+</string>
     <string name="widget_add_description">새 거래 기록하기</string>
+    <string name="widget_locked">위젯은 유료\n기능이에요</string>
+    <string name="widget_locked_action">눌러서 알아보기</string>
     <!-- 위젯 고르는 화면의 미리보기에만 쓰는 예시 -->
     <string name="widget_preview_label">이번 달 지출</string>
     <string name="widget_preview_amount">123,000원</string>

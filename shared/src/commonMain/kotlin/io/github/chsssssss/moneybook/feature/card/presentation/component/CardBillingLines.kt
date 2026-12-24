@@ -14,9 +14,9 @@ import moneybook.shared.generated.resources.card_overpaid
 import moneybook.shared.generated.resources.card_unpaid
 import org.jetbrains.compose.resources.stringResource
 
-/** 신용카드의 미상환 총액과 다음 결제 예상 금액. 체크카드는 아무것도 보여주지 않는다. */
+/** 신용카드의 미상환 총액. 체크카드는 아무것도 보여주지 않는다. */
 @Composable
-fun CardBillingLines(status: CardStatus) {
+fun CardUnpaidLine(status: CardStatus) {
     status.unpaidAmount?.let { unpaid ->
         Text(
             // 미상환이 음수면 더 갚은 금액이다(ACCOUNTING_RULES 3.2).
@@ -28,6 +28,12 @@ fun CardBillingLines(status: CardStatus) {
             style = MaterialTheme.typography.bodyMedium,
         )
     }
+}
+
+/** 신용카드의 미상환 총액과 다음 결제 예상 금액. 체크카드는 아무것도 보여주지 않는다. */
+@Composable
+fun CardBillingLines(status: CardStatus) {
+    CardUnpaidLine(status)
     status.nextStatement?.let { statement ->
         Text(
             stringResource(

@@ -5,6 +5,7 @@ import io.github.chsssssss.moneybook.core.database.AppDatabase
 import io.github.chsssssss.moneybook.core.database.RoomTransactionRunner
 import io.github.chsssssss.moneybook.core.database.createAppDatabase
 import io.github.chsssssss.moneybook.core.navigation.NewEntryRequests
+import io.github.chsssssss.moneybook.core.navigation.UnlockRequests
 import io.github.chsssssss.moneybook.core.util.IdGenerator
 import io.github.chsssssss.moneybook.core.util.TransactionRunner
 import io.github.chsssssss.moneybook.core.util.UuidIdGenerator
@@ -172,6 +173,17 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.module.dsl.viewModel
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.LinkedScheduleReleaser
+import io.github.chsssssss.moneybook.feature.purchase.data.NoPurchaseStore
+import io.github.chsssssss.moneybook.feature.purchase.data.NoUnlockCopy
+import io.github.chsssssss.moneybook.feature.purchase.domain.repository.PurchaseStore
+import io.github.chsssssss.moneybook.feature.purchase.domain.repository.UnlockCopy
+import io.github.chsssssss.moneybook.feature.purchase.domain.service.UnlockTracker
+import io.github.chsssssss.moneybook.feature.purchase.domain.usecase.GetPurchaseOfferUseCase
+import io.github.chsssssss.moneybook.feature.purchase.domain.usecase.ObserveUnlockStatusUseCase
+import io.github.chsssssss.moneybook.feature.purchase.domain.usecase.PurchaseUnlockUseCase
+import io.github.chsssssss.moneybook.feature.purchase.domain.usecase.RefreshUnlockUseCase
+import io.github.chsssssss.moneybook.feature.purchase.domain.usecase.RestorePurchaseUseCase
+import io.github.chsssssss.moneybook.feature.purchase.presentation.UnlockViewModel
 import io.github.chsssssss.moneybook.feature.recurring.data.repository.RoomRecurringRepository
 import io.github.chsssssss.moneybook.feature.recurring.domain.repository.RecurringRepository
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.CatchUpSchedulesUseCase
@@ -387,11 +399,25 @@ val settingsModule = module {
     viewModelOf(::DataViewModel)
 }
 
+/** 스토어 결제를 연결하면 플랫폼 모듈이 [PurchaseStore]와 [UnlockCopy]를 제공하고 아래 기본 구현을 뺀다(ADR-0022). */
+val purchaseModule = module {
+    single<PurchaseStore> { NoPurchaseStore() }
+    single<UnlockCopy> { NoUnlockCopy() }
+    singleOf(::UnlockTracker)
+    factoryOf(::ObserveUnlockStatusUseCase)
+    factoryOf(::RefreshUnlockUseCase)
+    factoryOf(::RestorePurchaseUseCase)
+    factoryOf(::PurchaseUnlockUseCase)
+    factoryOf(::GetPurchaseOfferUseCase)
+    viewModelOf(::UnlockViewModel)
+}
+
 val appModule = module {
+    single { UnlockRequests() }
     single { NewEntryRequests() }
     viewModelOf(::AppViewModel)
 }
 
 /** 플랫폼 모듈(`RoomDatabase.Builder<AppDatabase>` 등)을 받아 전체 모듈 목록을 만든다. */
 fun appModules(platformModule: Module): List<Module> =
-    listOf(platformModule, coreModule, databaseModule, assetModule, ledgerModule, recurringModule, cardModule, catalogModule, savingsModule, statisticsModule, yearEndTaxModule, searchModule, settingsModule, appModule)
+    listOf(platformModule, coreModule, databaseModule, assetModule, ledgerModule, recurringModule, cardModule, catalogModule, savingsModule, statisticsModule, yearEndTaxModule, searchModule, settingsModule, purchaseModule, appModule)
