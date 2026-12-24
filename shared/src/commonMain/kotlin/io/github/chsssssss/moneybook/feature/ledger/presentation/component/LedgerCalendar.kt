@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -163,7 +164,8 @@ private fun Amount(amount: Long, color: Color, sign: String) {
         color = color,
         minFontSize = 7.sp,
         // 선택 칸 테두리에 글자가 닿지 않게 양옆을 조금 비운다(그만큼 글자가 줄어든다).
-        modifier = Modifier.padding(horizontal = CELL_AMOUNT_INSET),
+        // 글자 크기는 칸 폭으로만 정한다. 남은 높이에 맞추면 마지막 줄만 작아진다.
+        modifier = Modifier.padding(horizontal = CELL_AMOUNT_INSET).wrapContentHeight(unbounded = true),
     )
 }
 

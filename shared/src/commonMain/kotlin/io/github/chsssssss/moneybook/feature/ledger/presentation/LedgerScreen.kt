@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -269,13 +270,25 @@ private fun PeriodHeader(
                 modifier = Modifier.padding(horizontal = spacing.xs),
             )
         }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = spacing.xs, vertical = spacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(spacing.lg),
-        ) {
-            TotalCell(stringResource(Res.string.ledger_income), totals.income, colors.income, Modifier.weight(1f))
-            TotalCell(stringResource(Res.string.ledger_expense), totals.expense, colors.expense, Modifier.weight(1f))
-            TotalCell(stringResource(Res.string.ledger_saving), totals.saving, colors.saving, Modifier.weight(1f))
+        if (isAmountBelowText()) {
+            // 큰 글씨에서는 세 칸이 좁아 금액이 작아지므로 한 줄에 하나씩 보여 준다.
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = spacing.xs, vertical = spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
+                TotalLine(stringResource(Res.string.ledger_income), totals.income, colors.income)
+                TotalLine(stringResource(Res.string.ledger_expense), totals.expense, colors.expense)
+                TotalLine(stringResource(Res.string.ledger_saving), totals.saving, colors.saving)
+            }
+        } else {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = spacing.xs, vertical = spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(spacing.lg),
+            ) {
+                TotalCell(stringResource(Res.string.ledger_income), totals.income, colors.income, Modifier.weight(1f))
+                TotalCell(stringResource(Res.string.ledger_expense), totals.expense, colors.expense, Modifier.weight(1f))
+                TotalCell(stringResource(Res.string.ledger_saving), totals.saving, colors.saving, Modifier.weight(1f))
+            }
         }
         if (!scheduledTotals.isEmpty) {
             // 예정 거래는 확정 합계에 넣지 않고 따로 보여 준다.
@@ -329,13 +342,36 @@ private fun PeriodHeader(
 @Composable
 private fun TotalCell(label: String, amount: Long, color: Color, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.xxs)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        FitText(
-            MoneyFormatter.format(amount),
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-            color = color,
-        )
+        TotalLabel(label)
+        TotalAmount(amount, color)
     }
+}
+
+/** 큰 글씨용 월 합계 한 줄: 이름 왼쪽, 금액 오른쪽. */
+@Composable
+private fun TotalLine(label: String, amount: Long, color: Color) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MoneybookTheme.spacing.sm),
+    ) {
+        TotalLabel(label)
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { TotalAmount(amount, color) }
+    }
+}
+
+@Composable
+private fun TotalLabel(label: String) {
+    Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun TotalAmount(amount: Long, color: Color) {
+    FitText(
+        MoneyFormatter.format(amount),
+        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+        color = color,
+    )
 }
 
 @Composable
@@ -345,19 +381,22 @@ private fun DayHeader(date: LocalDate, totals: LedgerTotals) {
     Column {
         // 달력·날짜 묶음 사이를 굵은 연회색 띠로 나눈다.
         Box(Modifier.fillMaxWidth().padding(top = spacing.sm).height(spacing.sm).background(MaterialTheme.colorScheme.surfaceContainer))
-        Row(
+        // 날짜 옆에 합계가 다 안 들어가면(큰 금액·큰 글씨) 합계를 다음 줄로 내린다.
+        FlowRow(
             Modifier.fillMaxWidth().padding(start = spacing.lg, end = spacing.lg, top = spacing.md, bottom = spacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 fullDateLabel(date),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.padding(end = spacing.sm),
             )
-            if (totals.income != 0L) SmallAmount(totals.income, colors.income)
-            if (totals.expense != 0L) SmallAmount(totals.expense, colors.expense)
-            if (totals.saving != 0L) SmallAmount(totals.saving, colors.saving)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                if (totals.income != 0L) SmallAmount(totals.income, colors.income)
+                if (totals.expense != 0L) SmallAmount(totals.expense, colors.expense)
+                if (totals.saving != 0L) SmallAmount(totals.saving, colors.saving)
+            }
         }
     }
 }
