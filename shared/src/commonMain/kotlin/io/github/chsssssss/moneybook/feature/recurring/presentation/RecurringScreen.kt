@@ -40,6 +40,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.rememberFabVisi
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
+import io.github.chsssssss.moneybook.core.designsystem.component.isAmountBelowText
 import io.github.chsssssss.moneybook.core.designsystem.component.FitText
 import io.github.chsssssss.moneybook.core.designsystem.component.InitialBadge
 import io.github.chsssssss.moneybook.core.designsystem.component.ScheduledConfirmDialog
@@ -258,6 +259,7 @@ private fun OverdueBanner(count: Int, expanded: Boolean, onToggle: () -> Unit) {
 @Composable
 private fun OverdueRow(item: OverdueSchedule, onClick: () -> Unit) {
     val spacing = MoneybookTheme.spacing
+    val amountBelow = isAmountBelowText()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -274,8 +276,9 @@ private fun OverdueRow(item: OverdueSchedule, onClick: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
+            if (amountBelow) AmountText(item.schedule.amount, item.rule.target.amountKind())
         }
-        AmountText(item.schedule.amount, item.rule.target.amountKind())
+        if (!amountBelow) AmountText(item.schedule.amount, item.rule.target.amountKind())
     }
 }
 
@@ -315,6 +318,7 @@ private fun RuleRow(item: RecurringRuleSummary, onClick: (String) -> Unit) {
     val spacing = MoneybookTheme.spacing
     val rule = item.rule
     val inactive = rule.status != RuleStatus.ACTIVE
+    val amountBelow = isAmountBelowText()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -352,17 +356,23 @@ private fun RuleRow(item: RecurringRuleSummary, onClick: (String) -> Unit) {
                     color = MaterialTheme.colorScheme.error,
                 )
             }
+            if (amountBelow) RuleAmount(item)
         }
-        Column(horizontalAlignment = Alignment.End) {
-            AmountText(item.next?.amount ?: rule.amount, rule.target.amountKind())
-            if (rule.kind == RecurringKind.SUBSCRIPTION && item.monthlyCost > 0) {
-                Text(
-                    stringResource(Res.string.recurring_monthly_cost, MoneyFormatter.format(item.monthlyCost)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        if (!amountBelow) Column(horizontalAlignment = Alignment.End) { RuleAmount(item) }
+    }
+}
+
+/** 다음 회차 금액과 구독의 월 환산 금액. */
+@Composable
+private fun RuleAmount(item: RecurringRuleSummary) {
+    val rule = item.rule
+    AmountText(item.next?.amount ?: rule.amount, rule.target.amountKind())
+    if (rule.kind == RecurringKind.SUBSCRIPTION && item.monthlyCost > 0) {
+        Text(
+            stringResource(Res.string.recurring_monthly_cost, MoneyFormatter.format(item.monthlyCost)),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -370,6 +380,7 @@ private fun RuleRow(item: RecurringRuleSummary, onClick: (String) -> Unit) {
 private fun UpcomingRow(item: UpcomingSchedule, onClick: (String) -> Unit) {
     val spacing = MoneybookTheme.spacing
     val rule = item.summary.rule
+    val amountBelow = isAmountBelowText()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -386,8 +397,9 @@ private fun UpcomingRow(item: UpcomingSchedule, onClick: (String) -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (amountBelow) AmountText(item.amount, rule.target.amountKind())
         }
-        AmountText(item.amount, rule.target.amountKind())
+        if (!amountBelow) AmountText(item.amount, rule.target.amountKind())
     }
 }
 

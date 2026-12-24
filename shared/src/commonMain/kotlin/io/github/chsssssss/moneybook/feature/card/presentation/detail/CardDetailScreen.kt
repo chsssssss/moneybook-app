@@ -55,6 +55,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.PeriodNavigator
 import io.github.chsssssss.moneybook.core.designsystem.component.SectionBand
 import io.github.chsssssss.moneybook.core.designsystem.component.SectionTitle
 import io.github.chsssssss.moneybook.core.designsystem.component.label
+import io.github.chsssssss.moneybook.core.designsystem.component.isAmountBelowText
 import io.github.chsssssss.moneybook.core.designsystem.component.monthDayLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.AmountTextStyles
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
@@ -241,8 +242,12 @@ private fun DetailContent(
                 Modifier.fillMaxWidth().padding(start = spacing.lg, end = spacing.sm, top = spacing.xxs, bottom = spacing.xxs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(adjustment.memo, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                AmountText(adjustment.amount, AmountKind.NEUTRAL, signStyle = MoneyFormatter.SignStyle.ALWAYS)
+                val amountBelow = isAmountBelowText()
+                Column(Modifier.weight(1f)) {
+                    Text(adjustment.memo, style = MaterialTheme.typography.bodyLarge)
+                    if (amountBelow) AmountText(adjustment.amount, AmountKind.NEUTRAL, signStyle = MoneyFormatter.SignStyle.ALWAYS)
+                }
+                if (!amountBelow) AmountText(adjustment.amount, AmountKind.NEUTRAL, signStyle = MoneyFormatter.SignStyle.ALWAYS)
                 TextButton(onClick = { onEvent(CardDetailUiEvent.DeleteAdjustment(adjustment.id)) }) {
                     Text(stringResource(Res.string.card_adjustment_delete))
                 }

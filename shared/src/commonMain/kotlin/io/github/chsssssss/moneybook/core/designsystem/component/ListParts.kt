@@ -29,6 +29,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -59,6 +60,15 @@ fun InitialBadge(
         )
     }
 }
+
+/**
+ * 목록 행에서 금액을 이름 옆이 아니라 아래 줄에 둘지. 시스템 글씨가 크면 금액이 폭을 다 차지해
+ * 이름이 한 글자씩 세로로 쌓이므로 아래로 내린다.
+ */
+@Composable
+fun isAmountBelowText(): Boolean = LocalDensity.current.fontScale >= AMOUNT_BELOW_FONT_SCALE
+
+private const val AMOUNT_BELOW_FONT_SCALE = 1.5f
 
 /** 화면 안 구역 사이의 굵은 연회색 띠. 얇은 줄 대신 면으로 나눈다. */
 @Composable
