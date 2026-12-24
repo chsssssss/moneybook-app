@@ -26,16 +26,11 @@
 카드 상품 정보는 공개된 상품 안내를 바탕으로 하며, 실제 혜택·실적 조건은 카드사 안내를 확인해 주세요.
 예상 이자는 참고용이며 실제 지급액과 다를 수 있어요.
 
-## Google Play 데이터 보안 양식 (작성 메모)
-- 데이터 수집: 있음 — ML Kit 글자 인식(ADR-0021)이 기기 정보·설치 식별자·성능 기록을 Google로 보냄. 가계부 기록·사진·읽은 글은 전송하지 않음
-  - 고를 항목(제출 전에 [ML Kit 데이터 공개 문서](https://developers.google.com/ml-kit/android-data-disclosure)와 Play Console 문항으로 다시 확인): 기기 또는 기타 ID, 앱 정보 및 성능(진단). 목적은 분석, 선택 기능(캡처 가져오기를 쓸 때만)
-- 데이터 공유: 없음(ML Kit 문서: 제3자에게 전달하지 않음) [Play Console 정의 확인 후 선택]
-- 전송 중 암호화: ML Kit 진단 정보와 카드 상품 파일 다운로드 모두 HTTPS [배포 URL 확정 후 확인]
-- 데이터 삭제 요청: 서버 저장 데이터 없음(앱 삭제 시 삭제)
-- 금융 기능 선언: [Play Console 문항을 보고 선택 — 대출·결제·송금 기능 없음, 개인 지출 기록만]
+## Google Play 데이터 보안 양식·금융 기능 선언
+답안과 근거: [play-data-safety.md](play-data-safety.md)
 
 ## App Store 개인정보 항목 (작성 메모)
-- "데이터를 수집하지 않음" [App Store Connect 정의 확인 후 선택]
+- "데이터를 수집하지 않음" — [Apple 정의](https://developer.apple.com/app-store/app-privacy-details/)에서 기기 안에서만 처리한 데이터는 수집이 아니다. iOS는 시스템 Vision으로 기기 안에서 읽고 ML Kit을 쓰지 않는다(2026-12-23 확인)
 - 개인정보 보호 매니페스트: `iosApp/iosApp/PrivacyInfo.xcprivacy`
 
 ## 스크린샷 (맥에서)
