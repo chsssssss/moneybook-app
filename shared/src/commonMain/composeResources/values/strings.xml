@@ -263,6 +263,9 @@
     <string name="settings_section_ledger">가계부</string>
     <string name="settings_section_about">앱 정보</string>
     <string name="settings_version">버전</string>
+    <string name="settings_privacy_policy">개인정보처리방침</string>
+    <string name="settings_privacy_policy_help">브라우저에서 열려요</string>
+    <string name="settings_privacy_policy_open_failed">브라우저를 열지 못했어요. 이 주소로 볼 수 있어요: %1$s</string>
     <string name="settings_licenses">오픈소스 라이선스</string>
     <string name="settings_licenses_help">앱에 쓰인 글꼴과 라이브러리</string>
     <string name="settings_categories">카테고리 관리</string>

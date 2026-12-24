@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
@@ -31,12 +32,15 @@ import moneybook.shared.generated.resources.action_ok
 import moneybook.shared.generated.resources.ic_chevron_right
 import moneybook.shared.generated.resources.settings_licenses
 import moneybook.shared.generated.resources.settings_licenses_help
+import moneybook.shared.generated.resources.settings_privacy_policy
+import moneybook.shared.generated.resources.settings_privacy_policy_help
+import moneybook.shared.generated.resources.settings_privacy_policy_open_failed
 import moneybook.shared.generated.resources.settings_section_about
 import moneybook.shared.generated.resources.settings_version
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** 앱 정보: 버전, 오픈소스 라이선스. */
+/** 앱 정보: 버전, 개인정보처리방침, 오픈소스 라이선스. */
 @Composable
 internal fun AboutSection() {
     val spacing = MoneybookTheme.spacing
@@ -54,6 +58,7 @@ internal fun AboutSection() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        PrivacyPolicyRow()
         Row(
             Modifier
                 .fillMaxWidth()
@@ -77,6 +82,46 @@ internal fun AboutSection() {
         }
     }
     if (showLicenses) LicensesDialog(onDismiss = { showLicenses = false })
+}
+
+/** 개인정보처리방침을 브라우저로 연다. 열 수 있는 앱이 없으면 주소를 보여 준다. */
+@Composable
+private fun PrivacyPolicyRow() {
+    val spacing = MoneybookTheme.spacing
+    val uriHandler = LocalUriHandler.current
+    var openFailed by rememberSaveable { mutableStateOf(false) }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable {
+                openFailed = try {
+                    uriHandler.openUri(AppInfo.PRIVACY_POLICY_URL)
+                    false
+                } catch (e: IllegalArgumentException) {
+                    true
+                }
+            }
+            .padding(horizontal = spacing.lg, vertical = spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            SettingsItemTitle(stringResource(Res.string.settings_privacy_policy))
+            Text(
+                if (openFailed) {
+                    stringResource(Res.string.settings_privacy_policy_open_failed, AppInfo.PRIVACY_POLICY_URL)
+                } else {
+                    stringResource(Res.string.settings_privacy_policy_help)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Icon(
+            painter = painterResource(Res.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable
@@ -110,9 +155,13 @@ private fun LicensesDialog(onDismiss: () -> Unit) {
     )
 }
 
-/** 앱 버전 표시값. androidApp versionName·iOS MARKETING_VERSION과 같게 올린다. */
+/** 앱 정보 화면에 쓰는 고정값. */
 internal object AppInfo {
+    /** 앱 버전 표시값. androidApp versionName·iOS MARKETING_VERSION과 같게 올린다. */
     const val VERSION_NAME = "1.0"
+
+    /** 개인정보처리방침 게시 주소. 스토어 등록 주소(`docs/store/listing.md`)와 같게 유지한다. */
+    const val PRIVACY_POLICY_URL = "https://app.notion.com/p/43b25d524d6b809e91ddfb5f427170f3"
 }
 
 private data class OpenSourceLibrary(val name: String, val license: String)
