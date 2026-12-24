@@ -14,7 +14,9 @@ import io.github.chsssssss.moneybook.feature.card.domain.repository.CardReposito
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
 /**
@@ -23,6 +25,8 @@ import kotlin.time.Clock
  *
  * 상품 검색 등록(PLAN 6.4): [catalogProductId]는 고른 카드 상품, [initialPolicy]는 상품의 실적 조건으로 만든 첫 정책 버전.
  * 둘 다 새 카드에만 쓰고 수정 때는 무시한다(등록 후 사용자 설정을 덮어쓰지 않는다).
+ *
+ * [autoPayment]는 결제일 자동 상환 기록(ACCOUNTING_RULES 5.6). 이용기간·결제일·출금 계좌가 모두 있을 때만 동작한다.
  */
 data class CardInput(
     val id: String?,
@@ -33,6 +37,7 @@ data class CardInput(
     val paymentDay: Int? = null,
     val catalogProductId: String? = null,
     val initialPolicy: CardPerformancePolicy? = null,
+    val autoPayment: Boolean = true,
 )
 
 sealed interface CardInputError {
@@ -66,7 +71,7 @@ sealed interface SaveCardResult {
  *
  * - 새 카드: 새 ID, 활성, 정렬 순서는 기존 최댓값 + 1. 상품 검색 등록이면 상품 ID와 첫 실적 정책을 같은 트랜잭션에 저장한다
  *   (규칙에 맞지 않는 정책은 저장하지 않는다).
- * - 수정: 이름·연결 계좌·이용기간만 바꾼다. 종류·활성 여부·정렬 순서·createdAt은 유지한다.
+ * - 수정: 이름·연결 계좌·이용기간·자동 상환 여부만 바꾼다. 종류·활성 여부·정렬 순서·createdAt은 유지한다.
  *   지금 연결된 계좌는 비활성이어도 그대로 둘 수 있다. 연결 계좌를 바꿔도 과거 체크카드 거래는 저장된 계좌를 쓴다.
  */
 class SaveCardUseCase(
@@ -75,6 +80,7 @@ class SaveCardUseCase(
     private val runner: TransactionRunner,
     private val ids: IdGenerator,
     private val clock: Clock,
+    private val timeZone: TimeZone,
 ) {
     suspend operator fun invoke(input: CardInput): SaveCardResult = runner.inTransaction {
         val previous = input.id?.let { cards.findById(it) ?: return@inTransaction SaveCardResult.NotFound }
@@ -82,6 +88,7 @@ class SaveCardUseCase(
         if (errors.isNotEmpty()) return@inTransaction SaveCardResult.Invalid(errors)
 
         val now = clock.now()
+        val today = clock.todayIn(timeZone)
         val cycle = input.billingStartDay?.let { start -> BillingCycle(start, requireNotNull(input.paymentDay)) }
         val name = input.name.trim()
         if (previous == null) {
@@ -96,12 +103,21 @@ class SaveCardUseCase(
                 sortOrder = cards.nextSortOrder(),
                 createdAt = now,
                 updatedAt = now,
-            )
+                autoPayment = input.autoPayment,
+            ).withAutoPaymentStart(previous = null, today)
             cards.insert(card)
             input.initialPolicy?.takeIf { it.validate() == null }?.let { cards.savePolicy(card.id, it) }
             SaveCardResult.Saved(card.id)
         } else {
-            cards.update(previous.copy(name = name, linkedAccountId = input.linkedAccountId, billingCycle = cycle, updatedAt = now))
+            cards.update(
+                previous.copy(
+                    name = name,
+                    linkedAccountId = input.linkedAccountId,
+                    billingCycle = cycle,
+                    updatedAt = now,
+                    autoPayment = input.autoPayment,
+                ).withAutoPaymentStart(previous, today),
+            )
             SaveCardResult.Saved(previous.id)
         }
     }
@@ -159,10 +175,16 @@ class ObserveCardAccountsUseCase(private val accounts: AccountRepository) {
 class SetCardActiveUseCase(
     private val cards: CardRepository,
     private val clock: Clock,
+    private val timeZone: TimeZone,
 ) {
     suspend operator fun invoke(cardId: String, active: Boolean): Boolean {
         val card = cards.findById(cardId) ?: return false
-        if (card.isActive != active) cards.update(card.copy(isActive = active, updatedAt = clock.now()))
+        if (card.isActive != active) {
+            // 다시 사용하면 자동 상환은 오늘부터 시작한다. 쓰지 않던 동안의 결제일은 채우지 않는다.
+            cards.update(
+                card.copy(isActive = active, updatedAt = clock.now()).withAutoPaymentStart(card, clock.todayIn(timeZone)),
+            )
+        }
         return true
     }
 }

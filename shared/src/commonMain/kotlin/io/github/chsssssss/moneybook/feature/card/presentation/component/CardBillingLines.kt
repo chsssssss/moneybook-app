@@ -5,8 +5,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import io.github.chsssssss.moneybook.core.designsystem.component.monthDayLabel
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
+import io.github.chsssssss.moneybook.core.model.CardKind
+import io.github.chsssssss.moneybook.feature.card.domain.model.UserCard
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.CardStatus
 import moneybook.shared.generated.resources.Res
+import moneybook.shared.generated.resources.card_auto_payment_hint
+import moneybook.shared.generated.resources.card_auto_payment_on
 import moneybook.shared.generated.resources.card_next_bill
 import moneybook.shared.generated.resources.card_next_bill_paid
 import moneybook.shared.generated.resources.card_next_bill_scheduled
@@ -58,4 +62,15 @@ fun CardBillingLines(status: CardStatus) {
             )
         }
     }
+}
+
+/** 자동 상환이 켜져 있는지, 켜려면 무엇이 필요한지 한 줄. 사용자가 끈 카드와 체크카드는 아무것도 보여주지 않는다. */
+@Composable
+fun CardAutoPaymentLine(card: UserCard) {
+    if (card.kind != CardKind.CREDIT || !card.isActive || !card.autoPayment) return
+    Text(
+        stringResource(if (card.canAutoPay) Res.string.card_auto_payment_on else Res.string.card_auto_payment_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }

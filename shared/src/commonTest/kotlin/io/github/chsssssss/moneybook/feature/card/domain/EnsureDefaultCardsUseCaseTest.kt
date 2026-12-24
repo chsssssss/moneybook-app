@@ -20,6 +20,7 @@ import io.github.chsssssss.moneybook.testing.FixedClock
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.T0
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.account
 import io.github.chsssssss.moneybook.testing.createTestDatabase
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -110,7 +111,7 @@ class EnsureDefaultCardsUseCaseTest {
         val cards = FakeCardRepository()
         useCase(accounts, cards)()
 
-        val save = SaveCardUseCase(cards, accounts, FakeTransactionRunner(), IdGenerator { "new" }, clock)
+        val save = SaveCardUseCase(cards, accounts, FakeTransactionRunner(), IdGenerator { "new" }, clock, TimeZone.UTC)
         val result = save(
             CardInput(
                 id = DefaultCardItem.CHECK_CARD.id,

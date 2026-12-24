@@ -451,6 +451,11 @@
     <string name="card_billing_help">카드사 명세서의 이용기간 시작일과 결제일을 넣으면 예상 청구 금액을 보여줘요</string>
     <string name="card_billing_start_day">이용기간 시작일</string>
     <string name="card_payment_day">결제일</string>
+    <string name="card_auto_payment">결제일에 상환 자동 기록</string>
+    <string name="card_auto_payment_help">결제일이 되면 카드 대금이 출금 계좌에서 나간 것으로 기록해요. 할부와 수수료는 빠져 있어서 실제 금액과 다르면 고쳐 주세요</string>
+    <string name="card_auto_payment_needs_info">출금 계좌, 이용기간 시작일, 결제일을 모두 넣으면 켤 수 있어요</string>
+    <string name="card_auto_payment_on">결제일이 되면 상환이 자동으로 기록돼요</string>
+    <string name="card_auto_payment_hint">카드 정보에 출금 계좌와 이용기간, 결제일을 넣으면 결제일마다 상환이 자동으로 기록돼요</string>
     <string name="card_day_suffix">일</string>
     <string name="card_deactivate">사용 안 함으로 바꾸기</string>
     <string name="card_delete_confirm_title">이 카드를 삭제할까요?</string>

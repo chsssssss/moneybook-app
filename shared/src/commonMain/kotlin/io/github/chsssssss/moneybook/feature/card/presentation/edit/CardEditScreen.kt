@@ -12,15 +12,19 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -40,6 +44,9 @@ import io.github.chsssssss.moneybook.feature.catalog.domain.model.ProductStatus
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.action_save
 import moneybook.shared.generated.resources.card_activate
+import moneybook.shared.generated.resources.card_auto_payment
+import moneybook.shared.generated.resources.card_auto_payment_help
+import moneybook.shared.generated.resources.card_auto_payment_needs_info
 import moneybook.shared.generated.resources.card_billing
 import moneybook.shared.generated.resources.card_billing_help
 import moneybook.shared.generated.resources.card_billing_start_day
@@ -204,6 +211,7 @@ private fun CardEditContent(
             }
             state.errors.firstOrNull { it is CardInputError.BillingIncomplete || it is CardInputError.BillingDayOutOfRange }
                 ?.let { ErrorText(it.message()) }
+            AutoPaymentRow(state, onEvent)
         }
         state.errors.firstOrNull { it is CardInputError.KindChangeNotAllowed || it is CardInputError.BillingNotForCheckCard }
             ?.let { ErrorText(it.message()) }
@@ -223,6 +231,33 @@ private fun CardEditContent(
                 destructive = state.isActive,
             )
         }
+    }
+}
+
+/** 결제일 자동 상환 켜기·끄기. 필요한 칸을 다 채우기 전에는 무엇이 필요한지 알려 주고 스위치를 끈 모습으로 보여준다. */
+@Composable
+private fun AutoPaymentRow(state: CardEditUiState, onEvent: (CardEditUiEvent) -> Unit) {
+    val spacing = MoneybookTheme.spacing
+    val checked = state.autoPayment && state.canAutoPay
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .toggleable(
+                value = checked,
+                enabled = state.canAutoPay,
+                role = Role.Switch,
+                onValueChange = { onEvent(CardEditUiEvent.AutoPaymentToggled(it)) },
+            )
+            .padding(vertical = spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = spacing.md)) {
+            Text(stringResource(Res.string.card_auto_payment), style = MaterialTheme.typography.bodyLarge)
+            HelpText(
+                stringResource(if (state.canAutoPay) Res.string.card_auto_payment_help else Res.string.card_auto_payment_needs_info),
+            )
+        }
+        Switch(checked = checked, onCheckedChange = null, enabled = state.canAutoPay)
     }
 }
 

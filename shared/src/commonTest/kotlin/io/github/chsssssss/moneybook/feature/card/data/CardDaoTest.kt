@@ -34,6 +34,8 @@ class CardDaoTest {
         linkedAccountId = "bank",
         billingStartDay = 1,
         paymentDay = 14,
+        autoPayment = true,
+        autoPaidThrough = null,
         catalogCardId = null,
         isActive = true,
         sortOrder = sortOrder,
