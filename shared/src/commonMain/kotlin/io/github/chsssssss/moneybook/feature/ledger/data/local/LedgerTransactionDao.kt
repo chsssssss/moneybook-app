@@ -29,6 +29,9 @@ interface LedgerTransactionDao {
     @Query("SELECT * FROM ledger_transaction WHERE id = :id")
     suspend fun findById(id: String): LedgerTransactionEntity?
 
+    @Query("SELECT * FROM ledger_transaction WHERE card_id = :cardId ORDER BY date, created_at")
+    suspend fun findByCard(cardId: String): List<LedgerTransactionEntity>
+
     /** [originalId]에 연결된 환불 금액 합계. [excludeId]인 환불은 뺀다(수정 중인 환불 자신). */
     @Query(
         "SELECT COALESCE(SUM(amount), 0) FROM ledger_transaction " +

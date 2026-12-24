@@ -71,7 +71,7 @@ class CardUseCasesTest {
     private val recurring = FakeRecurringRepository()
     private val runner = FakeTransactionRunner()
 
-    private val saveCard = SaveCardUseCase(cards, accounts, runner, ids, clock)
+    private val saveCard = SaveCardUseCase(cards, accounts, runner, ids, clock, TimeZone.UTC)
     private fun credit(name: String = "가상 신용카드", start: Int? = 1, payment: Int? = 14, id: String? = null) =
         CardInput(id, name, CardKind.CREDIT, "bank", start, payment)
 
@@ -130,7 +130,7 @@ class CardUseCasesTest {
     @Test
     fun deactivatedCardIsKeptAndRejectedForNewTransactions() = runTest {
         val id = savedId(credit())
-        val setActive = SetCardActiveUseCase(cards, clock)
+        val setActive = SetCardActiveUseCase(cards, clock, TimeZone.UTC)
         val save = SaveTransactionUseCase(
             transactions,
             accounts,

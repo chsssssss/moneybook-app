@@ -43,6 +43,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -56,7 +57,7 @@ class CardEditViewModelTest {
     private var seq = 0
     private val accounts = FakeAccountRepository(listOf(account("bank"), account("old", isActive = false)))
     private val cards = FakeCardRepository()
-    private val save = SaveCardUseCase(cards, accounts, FakeTransactionRunner(), IdGenerator { "card-${++seq}" }, clock)
+    private val save = SaveCardUseCase(cards, accounts, FakeTransactionRunner(), IdGenerator { "card-${++seq}" }, clock, TimeZone.UTC)
 
     private val catalog = FakeCatalogRepository()
 
@@ -65,7 +66,7 @@ class CardEditViewModelTest {
         GetCardUseCase(cards),
         ObserveCardAccountsUseCase(accounts),
         save,
-        SetCardActiveUseCase(cards, clock),
+        SetCardActiveUseCase(cards, clock, TimeZone.UTC),
         GetCatalogCardUseCase(catalog),
     )
 
@@ -206,5 +207,38 @@ class CardEditViewModelTest {
     @Test
     fun missingCatalogProductShowsNotFound() = runTest {
         assertTrue(viewModel(catalogProductId = "ghost").uiState.value.notFound)
+    }
+
+    @Test
+    fun autoPaymentNeedsAccountAndBothDays() = runTest {
+        val vm = viewModel()
+        vm.onEvent(CardEditUiEvent.NameChanged("가상 카드"))
+        assertTrue(vm.uiState.value.autoPayment)
+        assertFalse(vm.uiState.value.canAutoPay)
+
+        vm.onEvent(CardEditUiEvent.AccountSelected("bank"))
+        vm.onEvent(CardEditUiEvent.BillingStartChanged("1"))
+        assertFalse(vm.uiState.value.canAutoPay)
+        vm.onEvent(CardEditUiEvent.PaymentDayChanged("14"))
+        assertTrue(vm.uiState.value.canAutoPay)
+
+        vm.onEvent(CardEditUiEvent.KindSelected(CardKind.CHECK))
+        assertFalse(vm.uiState.value.canAutoPay)
+    }
+
+    @Test
+    fun savesAndReloadsAutoPaymentSwitch() = runTest {
+        val vm = viewModel()
+        vm.onEvent(CardEditUiEvent.NameChanged("가상 카드"))
+        vm.onEvent(CardEditUiEvent.AccountSelected("bank"))
+        vm.onEvent(CardEditUiEvent.BillingStartChanged("1"))
+        vm.onEvent(CardEditUiEvent.PaymentDayChanged("14"))
+        vm.onEvent(CardEditUiEvent.AutoPaymentToggled(false))
+        vm.onEvent(save())
+
+        val card = cards.getCards().single()
+        assertFalse(card.autoPayment)
+        assertNull(card.autoPaidThrough)
+        assertFalse(viewModel(card.id).uiState.value.autoPayment)
     }
 }
