@@ -37,6 +37,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.AddFab
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
+import io.github.chsssssss.moneybook.core.designsystem.component.isAmountBelowText
 import io.github.chsssssss.moneybook.core.designsystem.component.FitText
 import io.github.chsssssss.moneybook.core.designsystem.component.ScheduledConfirmDialog
 import io.github.chsssssss.moneybook.core.designsystem.component.SecondaryFab
@@ -386,6 +387,12 @@ private fun ScheduledRow(scheduled: ScheduledLedgerItem, onClick: () -> Unit) {
         stringResource(Res.string.recurring_variable).takeIf { scheduled.isVariableAmount },
         scheduled.item.categoryName,
     ).joinToString(" · ")
+    val (amount, kind) = when (transaction) {
+        is Transaction.Income -> transaction.amount to AmountKind.INCOME
+        is Transaction.Expense -> -transaction.amount to AmountKind.EXPENSE
+        else -> transaction.amount to AmountKind.NEUTRAL
+    }
+    val amountBelow = isAmountBelowText()
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = spacing.lg, vertical = spacing.md),
         verticalAlignment = Alignment.CenterVertically,
@@ -397,13 +404,9 @@ private fun ScheduledRow(scheduled: ScheduledLedgerItem, onClick: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = if (scheduled.isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (amountBelow) AmountText(amount, kind, scheduled = true)
         }
-        val (amount, kind) = when (transaction) {
-            is Transaction.Income -> transaction.amount to AmountKind.INCOME
-            is Transaction.Expense -> -transaction.amount to AmountKind.EXPENSE
-            else -> transaction.amount to AmountKind.NEUTRAL
-        }
-        AmountText(amount, kind, scheduled = true)
+        if (!amountBelow) AmountText(amount, kind, scheduled = true)
     }
 }
 

@@ -100,7 +100,7 @@ fun PeriodNavigator(
 
 /**
  * 거래·항목 한 줄: 첫 글자 배지 + 제목(굵게)·보조 줄 + 오른쪽 내용(금액 등).
- * 가계부 `TransactionRow`와 같은 모양이라 상세 화면 목록도 같은 느낌을 낸다.
+ * 가계부 `TransactionRow`와 같은 모양이라 상세 화면 목록도 같은 느낌을 낸다. 큰 글씨에서는 오른쪽 내용을 아래 줄에 둔다.
  */
 @Composable
 fun DetailListRow(
@@ -112,6 +112,7 @@ fun DetailListRow(
     trailing: @Composable () -> Unit = {},
 ) {
     val spacing = MoneybookTheme.spacing
+    val trailingBelow = isAmountBelowText()
     Row(
         modifier
             .fillMaxWidth()
@@ -126,8 +127,9 @@ fun DetailListRow(
             subtitle?.takeIf { it.isNotBlank() }?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            if (trailingBelow) trailing()
         }
-        trailing()
+        if (!trailingBelow) trailing()
     }
 }
 

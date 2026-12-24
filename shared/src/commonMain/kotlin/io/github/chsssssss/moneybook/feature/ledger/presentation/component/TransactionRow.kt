@@ -16,9 +16,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
+import io.github.chsssssss.moneybook.core.designsystem.component.isAmountBelowText
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.AdjustmentDirection
 import io.github.chsssssss.moneybook.core.model.Transaction
@@ -54,6 +56,20 @@ fun TransactionRow(item: LedgerItem, onClick: () -> Unit, modifier: Modifier = M
             transaction.description.takeIf { it.isNotBlank() },
         ) + item.paymentNames
         ).joinToString(" · ")
+    // 표시용 부호: 지출은 −, 수입·환불은 그대로. 금액 자체는 항상 양수로 저장된다.
+    val (amount, rawKind) = when (transaction) {
+        is Transaction.Income -> transaction.amount to AmountKind.INCOME
+        is Transaction.Expense -> -transaction.amount to AmountKind.EXPENSE
+        is Transaction.Refund -> transaction.amount to AmountKind.NEUTRAL
+        is Transaction.BalanceAdjustment ->
+            (if (transaction.direction == AdjustmentDirection.INCREASE) transaction.amount else -transaction.amount) to
+                AmountKind.NEUTRAL
+        is Transaction.Transfer, is Transaction.CardPayment -> transaction.amount to AmountKind.NEUTRAL
+    }
+    // 통계에서 뺀 거래는 수입·지출 색 대신 중립 색으로 보여 준다.
+    val kind = if (transaction.excludedFromStats) AmountKind.NEUTRAL else rawKind
+    val signStyle = if (rawKind == AmountKind.INCOME) MoneyFormatter.SignStyle.ALWAYS else MoneyFormatter.SignStyle.NEGATIVE_ONLY
+    val amountBelow = isAmountBelowText()
     Row(
         modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = spacing.lg, vertical = spacing.md),
         verticalAlignment = Alignment.CenterVertically,
@@ -64,24 +80,20 @@ fun TransactionRow(item: LedgerItem, onClick: () -> Unit, modifier: Modifier = M
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
             if (subtitle.isNotEmpty()) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // 카드 이름이 길어도 행이 길어지지 않게 두 줄까지만. 전체 내용은 눌러서 본다.
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = SUBTITLE_MAX_LINES,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
+            if (amountBelow) AmountText(amount, kind, signStyle = signStyle)
         }
-        // 표시용 부호: 지출은 −, 수입·환불은 그대로. 금액 자체는 항상 양수로 저장된다.
-        val (amount, rawKind) = when (transaction) {
-            is Transaction.Income -> transaction.amount to AmountKind.INCOME
-            is Transaction.Expense -> -transaction.amount to AmountKind.EXPENSE
-            is Transaction.Refund -> transaction.amount to AmountKind.NEUTRAL
-            is Transaction.BalanceAdjustment ->
-                (if (transaction.direction == AdjustmentDirection.INCREASE) transaction.amount else -transaction.amount) to
-                    AmountKind.NEUTRAL
-            is Transaction.Transfer, is Transaction.CardPayment -> transaction.amount to AmountKind.NEUTRAL
-        }
-        // 통계에서 뺀 거래는 수입·지출 색 대신 중립 색으로 보여 준다.
-        val kind = if (transaction.excludedFromStats) AmountKind.NEUTRAL else rawKind
-        val signStyle = if (rawKind == AmountKind.INCOME) MoneyFormatter.SignStyle.ALWAYS else MoneyFormatter.SignStyle.NEGATIVE_ONLY
-        AmountText(amount, kind, signStyle = signStyle)
+        if (!amountBelow) AmountText(amount, kind, signStyle = signStyle)
     }
 }
 
 private val LEADING_SIZE = 40.dp
+private const val SUBTITLE_MAX_LINES = 2

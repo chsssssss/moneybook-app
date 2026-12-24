@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +34,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.rememberFabVisi
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
+import io.github.chsssssss.moneybook.core.designsystem.component.isAmountBelowText
 import io.github.chsssssss.moneybook.core.designsystem.component.InitialBadge
 import io.github.chsssssss.moneybook.core.designsystem.component.SectionBand
 import io.github.chsssssss.moneybook.core.designsystem.component.SectionTitle
@@ -170,7 +172,8 @@ private fun SummaryCard(overview: AccountOverview) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         AmountText(overview.netWorth, AmountKind.NEUTRAL, style = AmountTextStyles.large)
-        Row(horizontalArrangement = Arrangement.spacedBy(spacing.lg), modifier = Modifier.padding(top = spacing.xs)) {
+        // 한 줄에 안 들어가면(큰 금액·큰 글씨) 카드 대금을 다음 줄로 내린다.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.lg), modifier = Modifier.padding(top = spacing.xs)) {
             LabeledAmount(stringResource(Res.string.asset_total_assets), overview.totalAssets, AmountKind.NEUTRAL)
             LabeledAmount(stringResource(Res.string.asset_total_liabilities), overview.totalLiabilities, AmountKind.EXPENSE)
         }
@@ -203,6 +206,8 @@ private fun AccountRow(
     modifier: Modifier = Modifier,
 ) {
     val spacing = MoneybookTheme.spacing
+    val balanceKind = if (item.balance < 0) AmountKind.EXPENSE else AmountKind.NEUTRAL
+    val amountBelow = isAmountBelowText()
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -220,8 +225,9 @@ private fun AccountRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (amountBelow) AmountText(item.balance, balanceKind)
         }
-        AmountText(item.balance, if (item.balance < 0) AmountKind.EXPENSE else AmountKind.NEUTRAL)
+        if (!amountBelow) AmountText(item.balance, balanceKind)
     }
 }
 
