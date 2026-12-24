@@ -71,7 +71,7 @@ class CardDetailPolicyViewModelTest {
     @BeforeTest
     fun setUp() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        val save = SaveCardUseCase(cards, accounts, runner, ids, clock)
+        val save = SaveCardUseCase(cards, accounts, runner, ids, clock, TimeZone.UTC)
         cardId = assertIs<SaveCardResult.Saved>(save(CardInput(null, "가상 카드", CardKind.CREDIT, "bank", 1, 14))).cardId
     }
 
@@ -127,7 +127,7 @@ class CardDetailPolicyViewModelTest {
             AddPerformanceAdjustmentUseCase(cards, ids, clock),
             DeletePerformanceAdjustmentUseCase(cards),
             ObserveCategoriesUseCase(FakeCategoryRepository()),
-            SetCardActiveUseCase(cards, clock),
+            SetCardActiveUseCase(cards, clock, TimeZone.UTC),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
 
@@ -162,7 +162,7 @@ class CardDetailPolicyViewModelTest {
             AddPerformanceAdjustmentUseCase(cards, ids, clock),
             DeletePerformanceAdjustmentUseCase(cards),
             ObserveCategoriesUseCase(FakeCategoryRepository()),
-            SetCardActiveUseCase(cards, clock),
+            SetCardActiveUseCase(cards, clock, TimeZone.UTC),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
 

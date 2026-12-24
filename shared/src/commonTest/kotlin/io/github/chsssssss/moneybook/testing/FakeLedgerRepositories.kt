@@ -2,6 +2,7 @@ package io.github.chsssssss.moneybook.testing
 
 import io.github.chsssssss.moneybook.core.model.Account
 import io.github.chsssssss.moneybook.core.model.Category
+import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.core.model.PerformanceTag
 import io.github.chsssssss.moneybook.core.model.TaxTreatment
 import io.github.chsssssss.moneybook.core.model.Transaction
@@ -58,6 +59,19 @@ class FakeTransactionRepository(initial: List<Transaction> = emptyList()) : Tran
     override fun observeEarliestDate(): Flow<LocalDate?> = state.map { map -> map.values.minOfOrNull { it.date } }
     override fun observeTransactionDates(): Flow<Set<LocalDate>> = state.map { map -> map.values.mapTo(mutableSetOf()) { it.date } }
     override suspend fun findById(id: String): Transaction? = state.value[id]
+    override suspend fun getByCard(cardId: String): List<Transaction> = state.value.values.filter { t ->
+        when (t) {
+            is Transaction.Expense -> t.payment.cardIdOrNull() == cardId
+            is Transaction.Refund -> t.payment.cardIdOrNull() == cardId
+            is Transaction.CardPayment -> t.cardId == cardId
+            else -> false
+        }
+    }.sortedWith(compareBy({ it.date }, { it.createdAt }))
+    private fun PaymentMethod.cardIdOrNull(): String? = when (this) {
+        is PaymentMethod.CreditCard -> cardId
+        is PaymentMethod.CheckCard -> cardId
+        else -> null
+    }
     override suspend fun refundTotal(originalId: String, excludeRefundId: String): Long =
         state.value.values.filterIsInstance<Transaction.Refund>()
             .filter { it.originalTransactionId == originalId && it.id != excludeRefundId }

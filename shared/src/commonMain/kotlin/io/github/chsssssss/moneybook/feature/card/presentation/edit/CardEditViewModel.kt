@@ -43,6 +43,7 @@ data class CardEditUiState(
     val linkedAccountId: String? = null,
     val billingStartText: String = "",
     val paymentDayText: String = "",
+    val autoPayment: Boolean = true,
     val isActive: Boolean = true,
     val accounts: List<Account> = emptyList(),
     val errors: List<CardInputError> = emptyList(),
@@ -51,6 +52,9 @@ data class CardEditUiState(
     val isDone: Boolean = false,
 ) {
     val showsBilling: Boolean get() = kind == CardKind.CREDIT
+    /** 출금 계좌·이용기간 시작일·결제일을 모두 넣어 자동 상환을 쓸 수 있는지. */
+    val canAutoPay: Boolean
+        get() = showsBilling && linkedAccountId != null && billingStartText.isNotEmpty() && paymentDayText.isNotEmpty()
     val canChangeKind: Boolean get() = isNew && catalogCard == null
 }
 
@@ -60,6 +64,7 @@ sealed interface CardEditUiEvent {
     data class AccountSelected(val accountId: String?) : CardEditUiEvent
     data class BillingStartChanged(val value: String) : CardEditUiEvent
     data class PaymentDayChanged(val value: String) : CardEditUiEvent
+    data class AutoPaymentToggled(val enabled: Boolean) : CardEditUiEvent
     /** [defaultTierName]은 상품 실적 구간에 붙일 이름("구간 N", 1부터)을 만든다. */
     data class Save(val defaultTierName: (Int) -> String) : CardEditUiEvent
     data object Deactivate : CardEditUiEvent
@@ -100,6 +105,7 @@ class CardEditViewModel(
                             linkedAccountId = card.linkedAccountId,
                             billingStartText = card.billingCycle?.startDay?.toString().orEmpty(),
                             paymentDayText = card.billingCycle?.paymentDay?.toString().orEmpty(),
+                            autoPayment = card.autoPayment,
                             isActive = card.isActive,
                         ).withAccounts()
                     }
@@ -135,6 +141,7 @@ class CardEditViewModel(
             is CardEditUiEvent.AccountSelected -> _uiState.update { it.copy(linkedAccountId = event.accountId, errors = emptyList()) }
             is CardEditUiEvent.BillingStartChanged -> _uiState.update { it.copy(billingStartText = event.value.dayDigits(), errors = emptyList()) }
             is CardEditUiEvent.PaymentDayChanged -> _uiState.update { it.copy(paymentDayText = event.value.dayDigits(), errors = emptyList()) }
+            is CardEditUiEvent.AutoPaymentToggled -> _uiState.update { it.copy(autoPayment = event.enabled) }
             is CardEditUiEvent.Save -> save(event.defaultTierName)
             CardEditUiEvent.Deactivate -> setActive(false)
             CardEditUiEvent.Activate -> setActive(true)
@@ -158,6 +165,7 @@ class CardEditViewModel(
             paymentDay = state.paymentDayText.toIntOrNull()?.takeIf { credit },
             catalogProductId = state.catalogCard?.id,
             initialPolicy = state.catalogCard?.let { CatalogPolicyMapper.policyOf(it, defaultTierName) },
+            autoPayment = state.autoPayment,
         )
         _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {

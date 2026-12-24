@@ -21,6 +21,9 @@ interface TransactionRepository {
 
     suspend fun findById(id: String): Transaction?
 
+    /** [cardId]로 결제·환불·상환한 모든 거래, 날짜 오름차순. */
+    suspend fun getByCard(cardId: String): List<Transaction>
+
     /** [originalId]에 연결된 환불 금액 합계. [excludeRefundId]인 환불은 뺀다. */
     suspend fun refundTotal(originalId: String, excludeRefundId: String = ""): Long
 

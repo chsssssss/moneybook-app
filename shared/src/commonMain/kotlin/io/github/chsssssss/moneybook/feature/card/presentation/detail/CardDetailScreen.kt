@@ -66,6 +66,7 @@ import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.feature.card.domain.model.CardPerformance
 import io.github.chsssssss.moneybook.feature.card.domain.model.CardPerformancePolicy
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.CardDetail
+import io.github.chsssssss.moneybook.feature.card.presentation.component.CardAutoPaymentLine
 import io.github.chsssssss.moneybook.feature.card.presentation.component.CardBillingLines
 import io.github.chsssssss.moneybook.feature.card.presentation.component.CardUnpaidLine
 import io.github.chsssssss.moneybook.feature.card.presentation.component.LockedPerformanceCard
@@ -211,6 +212,7 @@ private fun DetailContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                CardAutoPaymentLine(detail.status.card)
             }
         }
         item(key = "actions") {

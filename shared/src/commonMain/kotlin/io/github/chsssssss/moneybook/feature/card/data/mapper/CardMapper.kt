@@ -26,6 +26,8 @@ fun UserCardEntity.toDomain(): UserCard = UserCard(
     sortOrder = sortOrder,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    autoPayment = autoPayment,
+    autoPaidThrough = autoPaidThrough,
 )
 
 fun UserCard.toEntity(): UserCardEntity = UserCardEntity(
@@ -35,6 +37,8 @@ fun UserCard.toEntity(): UserCardEntity = UserCardEntity(
     linkedAccountId = linkedAccountId,
     billingStartDay = billingCycle?.startDay,
     paymentDay = billingCycle?.paymentDay,
+    autoPayment = autoPayment,
+    autoPaidThrough = autoPaidThrough,
     catalogCardId = catalogCardId,
     isActive = isActive,
     sortOrder = sortOrder,

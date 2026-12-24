@@ -375,6 +375,37 @@ internal val MIGRATION_8_9_SQL: List<String> = listOf(
         "FOREIGN KEY(`account_id`) REFERENCES `account`(`id`) $RESTRICT )",
 )
 
+/**
+ * v9 → v10: 카드 대금 자동 상환(ADR-0023). `user_card`에 `auto_payment`(1)와 `auto_paid_through`(NULL)를 더한다.
+ * 카드와 다른 데이터는 그대로다. 카드 테이블은 v8과 같은 방식으로 새로 만들어 옮긴다.
+ */
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        MIGRATION_9_10_SQL.forEach { connection.execSQL(it) }
+        connection.prepare("PRAGMA foreign_key_check").use { statement ->
+            check(!statement.step()) { "v10 마이그레이션 후 FK 위반: ${statement.getText(0)}" }
+        }
+    }
+}
+
+internal val MIGRATION_9_10_SQL: List<String> = listOf(
+    "CREATE TABLE IF NOT EXISTS `_new_user_card` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `kind` TEXT NOT NULL, " +
+        "`linked_account_id` TEXT, `billing_start_day` INTEGER, `payment_day` INTEGER, `auto_payment` INTEGER NOT NULL, " +
+        "`auto_paid_through` TEXT, `catalog_card_id` TEXT, `is_active` INTEGER NOT NULL, `sort_order` INTEGER NOT NULL, " +
+        "`created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`), " +
+        "FOREIGN KEY(`linked_account_id`) REFERENCES `account`(`id`) $RESTRICT )",
+    "INSERT INTO `_new_user_card` (`id`, `name`, `kind`, `linked_account_id`, `billing_start_day`, `payment_day`, `auto_payment`, " +
+        "`auto_paid_through`, `catalog_card_id`, `is_active`, `sort_order`, `created_at`, `updated_at`) " +
+        "SELECT `id`, `name`, `kind`, `linked_account_id`, `billing_start_day`, `payment_day`, 1, NULL, `catalog_card_id`, " +
+        "`is_active`, `sort_order`, `created_at`, `updated_at` FROM `user_card`",
+    "DROP TABLE `user_card`",
+    "ALTER TABLE `_new_user_card` RENAME TO `user_card`",
+    "CREATE INDEX IF NOT EXISTS `index_user_card_linked_account_id` ON `user_card` (`linked_account_id`)",
+)
+
 /** 앱이 등록하는 모든 마이그레이션. 새 버전을 만들면 여기에 추가한다. */
 val ALL_MIGRATIONS: Array<Migration> =
-    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+    arrayOf(
+        MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
+        MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
+    )

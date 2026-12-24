@@ -49,6 +49,7 @@ import io.github.chsssssss.moneybook.feature.yearend.data.local.YearEndTaxSubscr
  * - v7: ledger_transaction.excluded_from_stats '수입·지출에서 제외' (ADR-0012)
  * - v8: category.icon 카테고리 아이콘(ADR-0015)
  * - v9: year_end_tax_setting·category_rule·subscription_account, ledger_transaction.tax_treatment (ADR-0017)
+ * - v10: user_card.auto_payment·auto_paid_through 결제일 자동 상환(ADR-0023)
  */
 @Database(
     entities = [
@@ -70,7 +71,7 @@ import io.github.chsssssss.moneybook.feature.yearend.data.local.YearEndTaxSubscr
         YearEndTaxCategoryRuleEntity::class,
         YearEndTaxSubscriptionAccountEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true,
 )
 @ConstructedBy(AppDatabaseConstructor::class)

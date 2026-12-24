@@ -28,6 +28,8 @@ class RoomTransactionRepository(private val dao: LedgerTransactionDao) : Transac
 
     override suspend fun findById(id: String): Transaction? = dao.findById(id)?.toDomain()
 
+    override suspend fun getByCard(cardId: String): List<Transaction> = dao.findByCard(cardId).map { it.toDomain() }
+
     override suspend fun refundTotal(originalId: String, excludeRefundId: String): Long =
         dao.refundTotal(originalId, excludeRefundId)
 
