@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.asset.presentation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,6 +38,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
 import io.github.chsssssss.moneybook.core.designsystem.component.isAmountBelowText
 import io.github.chsssssss.moneybook.core.designsystem.component.InitialBadge
+import io.github.chsssssss.moneybook.core.designsystem.component.PaidChip
 import io.github.chsssssss.moneybook.core.designsystem.component.SectionBand
 import io.github.chsssssss.moneybook.core.designsystem.component.SectionTitle
 import io.github.chsssssss.moneybook.core.designsystem.theme.AmountTextStyles
@@ -65,15 +68,18 @@ fun AssetScreen(
     onAddAccount: () -> Unit,
     onOpenSavings: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 예적금이 잠겨 있으면 유료 표시를 붙인다. */
+    isPaidLocked: Boolean = false,
     viewModel: AssetViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    AssetContent(state, onAccountClick, onAddAccount, onOpenSavings, modifier)
+    AssetContent(state, isPaidLocked, onAccountClick, onAddAccount, onOpenSavings, modifier)
 }
 
 @Composable
 private fun AssetContent(
     state: AssetUiState,
+    isPaidLocked: Boolean,
     onAccountClick: (String) -> Unit,
     onAddAccount: () -> Unit,
     onOpenSavings: () -> Unit,
@@ -88,7 +94,7 @@ private fun AssetContent(
             overview.isEmpty -> AssetEmpty(onAddAccount, Modifier.align(Alignment.Center))
             else -> {
                 val listState = rememberLazyListState()
-                AccountList(overview, listState, state.maturities, onAccountClick, onOpenSavings)
+                AccountList(overview, listState, state.maturities, isPaidLocked, onAccountClick, onOpenSavings)
                 AddFab(
                     label = stringResource(Res.string.asset_add_account),
                     onClick = onAddAccount,
@@ -125,6 +131,7 @@ private fun AccountList(
     overview: AccountOverview,
     listState: LazyListState,
     maturities: Map<String, LocalDate>,
+    isPaidLocked: Boolean,
     onAccountClick: (String) -> Unit,
     onOpenSavings: () -> Unit,
 ) {
@@ -137,8 +144,12 @@ private fun AccountList(
     ) {
         item(key = "summary") { SummaryCard(overview) }
         item(key = "savings") {
-            TextButton(onClick = onOpenSavings, modifier = Modifier.padding(horizontal = spacing.sm)) {
-                Text(stringResource(Res.string.asset_open_savings))
+            if (isPaidLocked) {
+                LockedSavingsRow(onOpenSavings)
+            } else {
+                TextButton(onClick = onOpenSavings, modifier = Modifier.padding(horizontal = spacing.sm)) {
+                    Text(stringResource(Res.string.asset_open_savings))
+                }
             }
         }
         overview.groups.forEach { group ->
@@ -155,6 +166,28 @@ private fun AccountList(
                 AccountRow(it, maturities[it.account.id], onAccountClick, Modifier.alpha(0.6f))
             }
         }
+    }
+}
+
+@Composable
+private fun LockedSavingsRow(onClick: () -> Unit) {
+    val spacing = MoneybookTheme.spacing
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.xl, vertical = spacing.sm)
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .clickable(onClick = onClick)
+            .padding(horizontal = spacing.lg, vertical = spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(Res.string.asset_open_savings),
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+            modifier = Modifier.weight(1f),
+        )
+        PaidChip()
     }
 }
 

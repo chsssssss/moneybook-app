@@ -3,10 +3,13 @@ package io.github.chsssssss.moneybook
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.chsssssss.moneybook.core.navigation.NewEntryRequests
+import io.github.chsssssss.moneybook.core.navigation.UnlockRequests
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.EnsureDefaultCardsUseCase
 import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.CheckCatalogUpdateUseCase
 import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.LoadBundledCatalogUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.EnsureDefaultCategoriesUseCase
+import io.github.chsssssss.moneybook.feature.purchase.domain.usecase.ObserveUnlockStatusUseCase
+import io.github.chsssssss.moneybook.feature.purchase.domain.usecase.RefreshUnlockUseCase
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.CatchUpSchedulesUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.model.ThemeMode
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ObserveThemeModeUseCase
@@ -14,7 +17,7 @@ import io.github.chsssssss.moneybook.feature.settings.domain.usecase.SyncEntryRe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -22,6 +25,7 @@ import kotlinx.coroutines.sync.Mutex
 data class AppUiState(
     val isLoading: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val isPaidLocked: Boolean = false,
 )
 
 /**
@@ -29,6 +33,7 @@ data class AppUiState(
  * 예정 거래 따라잡기(빠진 회차 생성·자동 확정, ADR-0005). 따라잡기는 멱등이고 한 번에 하나만 돈다.
  * 카드 카탈로그: 시작 시 내장 파일 적재, 포그라운드마다 24시간 주기 업데이트 확인(ADR-0007).
  * 기록 알림: 설정·거래가 바뀔 때와 포그라운드마다 예약을 다시 맞춘다(ADR-0016).
+ * 유료 기능: 포그라운드마다 구매 상태를 확인한다(ADR-0022).
  * 카탈로그 확인은 실패해도 가계부 기능에 영향이 없다.
  */
 class AppViewModel(
@@ -40,6 +45,9 @@ class AppViewModel(
     private val checkCatalogUpdate: CheckCatalogUpdateUseCase,
     private val syncEntryReminder: SyncEntryReminderUseCase,
     private val newEntryRequests: NewEntryRequests,
+    observeUnlockStatus: ObserveUnlockStatusUseCase,
+    private val refreshUnlock: RefreshUnlockUseCase,
+    private val unlockRequests: UnlockRequests,
 ) : ViewModel() {
     private val catchUpLock = Mutex()
     private val catalogLock = Mutex()
@@ -48,6 +56,7 @@ class AppViewModel(
     init {
         viewModelScope.launch { ensureDefaultCategories() }
         viewModelScope.launch { ensureDefaultCards() }
+        viewModelScope.launch { refreshUnlock.followChanges() }
         viewModelScope.launch { syncEntryReminder.changes().collect { syncEntryReminder() } }
         viewModelScope.launch {
             try {
@@ -61,6 +70,7 @@ class AppViewModel(
     /** 앱 시작·포그라운드 복귀(ON_START) 때 부른다. 이미 도는 중이면 건너뛴다. */
     fun onForeground() {
         viewModelScope.launch { syncEntryReminder() }
+        viewModelScope.launch { refreshUnlock() }
         viewModelScope.launch {
             if (!catchUpLock.tryLock()) return@launch
             try {
@@ -85,8 +95,14 @@ class AppViewModel(
 
     fun onNewEntryOpened() = newEntryRequests.consume()
 
+    /** 잠긴 위젯을 눌러 결제 안내를 열어야 하는지. 연 뒤 [onUnlockOpened]를 부른다. */
+    val unlockRequested: StateFlow<Boolean> = unlockRequests.pending
+
+    fun onUnlockOpened() = unlockRequests.consume()
+
     val uiState: StateFlow<AppUiState> =
-        observeThemeMode()
-            .map { AppUiState(isLoading = false, themeMode = it) }
+        combine(observeThemeMode(), observeUnlockStatus()) { themeMode, unlock ->
+            AppUiState(isLoading = false, themeMode = themeMode, isPaidLocked = unlock.isLocked)
+        }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppUiState())
 }

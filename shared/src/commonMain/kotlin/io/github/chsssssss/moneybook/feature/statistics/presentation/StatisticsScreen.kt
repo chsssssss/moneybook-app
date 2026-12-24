@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
 import io.github.chsssssss.moneybook.core.designsystem.component.FitText
 import io.github.chsssssss.moneybook.core.designsystem.component.label
+import io.github.chsssssss.moneybook.core.designsystem.component.PaidChip
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.LedgerPeriod
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
@@ -117,6 +118,8 @@ import org.koin.compose.viewmodel.koinViewModel
 fun StatisticsScreen(
     onOpenYearEndTax: (year: Int) -> Unit,
     modifier: Modifier = Modifier,
+    /** 연말정산이 잠겨 있으면 유료 표시를 붙인다. */
+    isPaidLocked: Boolean = false,
     viewModel: StatisticsViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -124,7 +127,7 @@ fun StatisticsScreen(
         when {
             state.isError -> ErrorContent(Modifier.align(Alignment.Center))
             state.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-            else -> StatisticsContent(state, viewModel::onEvent, onOpenYearEndTax)
+            else -> StatisticsContent(state, viewModel::onEvent, isPaidLocked, onOpenYearEndTax)
         }
     }
 }
@@ -133,6 +136,7 @@ fun StatisticsScreen(
 private fun StatisticsContent(
     state: StatisticsUiState,
     onEvent: (StatisticsUiEvent) -> Unit,
+    isPaidLocked: Boolean,
     onOpenYearEndTax: (year: Int) -> Unit,
 ) {
     val spacing = MoneybookTheme.spacing
@@ -159,7 +163,7 @@ private fun StatisticsContent(
             state.mode == StatisticsMode.YEAR && yearly != null -> {
                 item(key = "header") { YearHeader(yearly.year, onEvent) }
                 item(key = "total") { YearTotal(yearly) }
-                item(key = "year-end-tax") { YearEndTaxCard { onOpenYearEndTax(yearly.year) } }
+                item(key = "year-end-tax") { YearEndTaxCard(isPaidLocked) { onOpenYearEndTax(yearly.year) } }
                 item(key = "chart") { MonthlyChartCard(yearly) }
                 item(key = "subscription") { SubscriptionCard(yearly) }
                 if (state.yearlyCategories.isNotEmpty()) item(key = "categories") { CategoryCard(state.yearlyCategories) }
@@ -566,7 +570,7 @@ private fun RowScope.MonthAmount(amount: Long, color: Color) {
 
 /** 연말정산 화면으로 가는 카드. */
 @Composable
-private fun YearEndTaxCard(onClick: () -> Unit) {
+private fun YearEndTaxCard(isPaidLocked: Boolean, onClick: () -> Unit) {
     val spacing = MoneybookTheme.spacing
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, colors = whiteCardColors()) {
         Row(Modifier.padding(spacing.xl - spacing.xs), verticalAlignment = Alignment.CenterVertically) {
@@ -577,7 +581,7 @@ private fun YearEndTaxCard(onClick: () -> Unit) {
                 )
                 NoteText(stringResource(Res.string.yet_open_body))
             }
-            Icon(painterResource(Res.drawable.ic_chevron_right), contentDescription = null)
+            if (isPaidLocked) PaidChip() else Icon(painterResource(Res.drawable.ic_chevron_right), contentDescription = null)
         }
     }
 }

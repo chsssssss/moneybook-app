@@ -105,6 +105,10 @@ data object TaxClassifyRoute : Route
 @Serializable
 data object SettingsRoute : Route
 
+/** 결제 안내(모든 기능 열기). */
+@Serializable
+data object UnlockRoute : Route
+
 /**
  * 백스택 저장·복원용 직렬화 설정. Android 이외 플랫폼에는 리플렉션이 없어서
  * NavKey 하위 타입을 모두 직접 등록해야 한다.
@@ -135,6 +139,7 @@ val navSavedStateConfiguration = SavedStateConfiguration {
             subclass(YearEndTaxRoute::class, YearEndTaxRoute.serializer())
             subclass(YearEndTaxSettingRoute::class, YearEndTaxSettingRoute.serializer())
             subclass(TaxClassifyRoute::class, TaxClassifyRoute.serializer())
+            subclass(UnlockRoute::class, UnlockRoute.serializer())
         }
     }
 }

@@ -45,6 +45,9 @@ import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.feature.card.domain.model.CardPerformance
 import io.github.chsssssss.moneybook.feature.card.domain.usecase.CardStatus
 import io.github.chsssssss.moneybook.feature.card.presentation.component.CardBillingLines
+import io.github.chsssssss.moneybook.feature.card.presentation.component.CardUnpaidLine
+import io.github.chsssssss.moneybook.feature.card.presentation.component.LockedPerformanceCard
+import io.github.chsssssss.moneybook.feature.card.presentation.component.LockedPerformanceRow
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.card_add
 import moneybook.shared.generated.resources.card_empty_body
@@ -68,6 +71,9 @@ fun CardScreen(
     onCardClick: (cardId: String) -> Unit,
     onAddCard: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 실적이 잠겨 있으면 카드와 미상환 금액만 보이고 실적 자리에는 예시를 보인다. */
+    isPaidLocked: Boolean = false,
+    onOpenUnlock: () -> Unit = {},
     viewModel: CardViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -78,7 +84,7 @@ fun CardScreen(
             state.cards.isEmpty() -> CardEmpty(onAddCard, Modifier.align(Alignment.Center))
             else -> {
                 val listState = rememberLazyListState()
-                CardList(state.cards, listState, onCardClick)
+                CardList(state.cards, listState, isPaidLocked, onCardClick, onOpenUnlock)
                 AddFab(
                     label = stringResource(Res.string.card_add),
                     onClick = onAddCard,
@@ -111,27 +117,40 @@ private fun CardEmpty(onAddCard: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CardList(cards: List<CardStatus>, listState: LazyListState, onCardClick: (String) -> Unit) {
+private fun CardList(
+    cards: List<CardStatus>,
+    listState: LazyListState,
+    isPaidLocked: Boolean,
+    onCardClick: (String) -> Unit,
+    onOpenUnlock: () -> Unit,
+) {
     val spacing = MoneybookTheme.spacing
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         state = listState,
         contentPadding = PaddingValues(top = spacing.sm, bottom = spacing.xxl + spacing.xxl + spacing.xl),
     ) {
-        item(key = "notice") {
-            Text(
-                stringResource(Res.string.card_estimate_notice),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm),
-            )
+        if (!isPaidLocked) {
+            item(key = "notice") {
+                Text(
+                    stringResource(Res.string.card_estimate_notice),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm),
+                )
+            }
         }
-        items(cards, key = { it.card.id }) { CardItem(it, onCardClick) }
+        items(cards, key = { it.card.id }) { CardItem(it, isPaidLocked, onCardClick) }
+        if (isPaidLocked) {
+            item(key = "locked-example") {
+                LockedPerformanceCard(onOpenUnlock, Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm))
+            }
+        }
     }
 }
 
 @Composable
-private fun CardItem(status: CardStatus, onClick: (String) -> Unit) {
+private fun CardItem(status: CardStatus, isPaidLocked: Boolean, onClick: (String) -> Unit) {
     val spacing = MoneybookTheme.spacing
     val card = status.card
     Card(
@@ -168,13 +187,18 @@ private fun CardItem(status: CardStatus, onClick: (String) -> Unit) {
                 }
             }
             Spacer(Modifier.height(spacing.xs))
-            PerformanceSummary(status.performance.current)
-            Text(
-                stringResource(Res.string.card_performance_previous, MoneyFormatter.format(status.performance.previous.currentAmount)),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            CardBillingLines(status)
+            if (isPaidLocked) {
+                CardUnpaidLine(status)
+                LockedPerformanceRow()
+            } else {
+                PerformanceSummary(status.performance.current)
+                Text(
+                    stringResource(Res.string.card_performance_previous, MoneyFormatter.format(status.performance.previous.currentAmount)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                CardBillingLines(status)
+            }
         }
     }
 }
