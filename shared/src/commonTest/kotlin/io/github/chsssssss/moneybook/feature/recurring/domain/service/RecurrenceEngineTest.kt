@@ -132,4 +132,16 @@ class RecurrenceEngineTest {
         assertEquals(d(2027, 1, 1)..d(2028, 1, 31), RecurrenceEngine.materializationWindow(d(2027, 1, 31)))
         assertEquals(d(2027, 3, 1)..d(2028, 3, 31), RecurrenceEngine.materializationWindow(d(2027, 3, 1)))
     }
+
+    @Test
+    fun nextDatesStartFromTodayAndStopAtEndDate() {
+        val monthly = RecurrencePattern(MONTHLY, 1, LocalDate(2026, 12, 31))
+        assertEquals(
+            listOf(LocalDate(2027, 1, 31), LocalDate(2027, 2, 28), LocalDate(2027, 3, 31)),
+            RecurrenceEngine.nextDates(monthly, LocalDate(2027, 1, 1), 3),
+        )
+        val ending = monthly.copy(endDate = LocalDate(2027, 2, 28))
+        assertEquals(listOf(LocalDate(2027, 2, 28)), RecurrenceEngine.nextDates(ending, LocalDate(2027, 2, 1), 3))
+        assertEquals(emptyList(), RecurrenceEngine.nextDates(ending, LocalDate(2027, 3, 1), 3))
+    }
 }

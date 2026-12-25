@@ -69,6 +69,16 @@ object RecurrenceEngine {
         return next.takeIf { pattern.endDate == null || it.date <= pattern.endDate }
     }
 
+    /**
+     * [date] 이후(당일 포함) 회차 날짜를 앞에서부터 최대 [count]개. 입력 화면의 "다음 예정" 미리 보기에 쓴다.
+     * 종료일을 넘는 회차는 빼므로 [count]보다 적거나 빌 수 있다.
+     */
+    fun nextDates(pattern: RecurrencePattern, date: LocalDate, count: Int): List<LocalDate> {
+        val first = nextOccurrence(pattern, date) ?: return emptyList()
+        return (0 until count).map { dateOf(pattern, first.index + it) }
+            .filter { pattern.endDate == null || it <= pattern.endDate }
+    }
+
     /** 날짜가 [date] 이상인 첫 회차 번호. */
     private fun firstIndexOnOrAfter(pattern: RecurrencePattern, date: LocalDate): Int {
         if (date <= pattern.startDate) return 0
