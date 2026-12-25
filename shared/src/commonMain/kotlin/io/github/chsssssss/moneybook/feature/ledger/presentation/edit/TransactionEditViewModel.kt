@@ -50,6 +50,29 @@ import kotlinx.datetime.LocalDate
 enum class EntryType { EXPENSE, INCOME, TRANSFER, REFUND, CARD_PAYMENT, ADJUSTMENT }
 
 /**
+ * 입력 화면의 단계(ADR-0024). 지출·수입만 나눈다.
+ *
+ * 새 기록: [AMOUNT] → [DETAIL] → 지출이면 [PAYMENT] → 저장(수입은 [DETAIL]에서 저장).
+ * 수정·복사: [SUMMARY]에서 고칠 항목의 단계로 들어갔다가 돌아온다.
+ */
+enum class EntryStep {
+    /** 금액, 날짜, 지출·수입 고르기. */
+    AMOUNT,
+
+    /** 카테고리, 내용, 기타 설정. 수입이면 입금 계좌도. */
+    DETAIL,
+
+    /** 지출의 결제수단. */
+    PAYMENT,
+
+    /** 적은 내용을 모두 보여 주는 목록. */
+    SUMMARY,
+
+    /** 이체·환불·카드 대금 상환·잔액 보정: 한 화면에 모두. */
+    FORM,
+}
+
+/**
  * 거래 입력 화면 인자. 수정·복사·환불·대금 상환 중 하나만 쓴다(모두 null이면 새 거래).
  *
  * @property transactionId 수정할 거래
@@ -74,6 +97,10 @@ data class TransactionEditUiState(
     val isEdit: Boolean,
     val isLoading: Boolean = true,
     val type: EntryType = EntryType.EXPENSE,
+    /** 지출·수입의 지금 단계. 화면은 다른 유형까지 고려한 [step]을 쓴다. */
+    val entryStep: EntryStep = EntryStep.AMOUNT,
+    /** 수정·복사처럼 [EntryStep.SUMMARY]에서 시작했는지. 단계를 마치면 다음 단계 대신 목록으로 돌아간다. */
+    val startsFromSummary: Boolean = false,
     val amountText: String = "",
     val date: LocalDate? = null,
     val accountId: String? = null,
@@ -86,9 +113,8 @@ data class TransactionEditUiState(
     val keypadVisible: Boolean = !isEdit,
     /** 고를 수 있는 계좌: 활성 계좌 + 이 거래에 이미 연결된 비활성 계좌. 최근 사용 순서가 앞. */
     val accounts: List<Account> = emptyList(),
-    /** 현재 유형의 카테고리: 활성 + 이미 연결된 비활성. 최근 사용 순서가 앞. */
+    /** 현재 유형의 카테고리: 활성 + 이미 연결된 비활성(정렬 순서). */
     val categories: List<Category> = emptyList(),
-    val recentCategoryIds: List<String> = emptyList(),
     /** 환불: 원거래 정보와 아직 환불할 수 있는 금액. */
     val refundOriginal: Transaction.Expense? = null,
     val refundableAmount: Long? = null,
@@ -98,11 +124,15 @@ data class TransactionEditUiState(
     val cardId: String? = null,
     /** 고를 수 있는 카드: 활성 카드 + 이 거래에 이미 연결된 비활성 카드(카드 정렬 순서). */
     val cards: List<PaymentCard> = emptyList(),
+    /** 결제수단이 지난번 지출을 따라 미리 골라진 상태인지(사용자가 고르면 false). */
+    val isPaymentSuggested: Boolean = false,
     /** 카드 지출의 실적 인정 설정(명세 9.4). 카드를 고른 경우에만 저장한다. */
     val performanceOverride: PerformanceOverride = PerformanceOverride.AUTO,
     val exclusions: Set<ExclusionType> = emptySet(),
     /** 지출의 연말정산 종류. 기본은 자동이다. */
     val taxTreatment: TaxTreatment = TaxTreatment.AUTO,
+    /** 카드에서 현금·계좌로 바꿔 자동으로 되돌린 사용액 종류. 화면이 알려 주고, 카드를 다시 고르면 되살린다. */
+    val taxTreatmentReset: TaxTreatment? = null,
     /** 카테고리 ID → 연결한 연말정산 종류. */
     val categoryTaxRules: Map<String, TaxTreatment> = emptyMap(),
     /** 잔액 보정 거래의 방향(보기 전용). */
@@ -118,6 +148,22 @@ data class TransactionEditUiState(
     /** 화면을 연 뒤 사용자가 입력 값을 하나라도 바꿨는지. 뒤로 갈 때 '버릴까요?'를 물을지 정한다. */
     val isDirty: Boolean = false,
 ) {
+    val step: EntryStep get() = if (type in STEP_TYPES) entryStep else EntryStep.FORM
+    /** 뒤로 가기가 화면을 닫지 않고 앞 단계로 가는지. */
+    val canStepBack: Boolean get() = when (step) {
+        EntryStep.AMOUNT -> startsFromSummary
+        EntryStep.DETAIL, EntryStep.PAYMENT -> true
+        EntryStep.SUMMARY, EntryStep.FORM -> false
+    }
+    /** 이 단계의 버튼이 저장인지(아니면 다음 단계나 목록으로 간다). */
+    val isLastStep: Boolean get() = when (step) {
+        EntryStep.AMOUNT -> false
+        EntryStep.DETAIL -> !startsFromSummary && type == EntryType.INCOME
+        EntryStep.PAYMENT -> !startsFromSummary
+        EntryStep.SUMMARY, EntryStep.FORM -> true
+    }
+    /** 결제수단이 정해졌는지. 새 지출은 마지막 단계에서 고르므로 그 전에는 카드인지 현금인지 모른다. */
+    val isPaymentDecided: Boolean get() = startsFromSummary || step == EntryStep.PAYMENT
     val amount: Long get() = AmountInput.parse(amountText) ?: 0L
     val canChangeType: Boolean get() = type in TAB_TYPES && !isEdit
     val isReadOnly: Boolean get() = type == EntryType.ADJUSTMENT
@@ -133,12 +179,24 @@ data class TransactionEditUiState(
     val hasUnsavedChanges: Boolean get() = isDirty && !isDone && !isReadOnly && !notFound
 
     companion object {
-        /** 유형 탭에 보이는 유형. */
+        /** 새 거래에서 고를 수 있는 유형. */
         val TAB_TYPES = listOf(EntryType.EXPENSE, EntryType.INCOME, EntryType.TRANSFER)
+
+        /** 단계로 나눠 입력하는 유형. */
+        val STEP_TYPES = listOf(EntryType.EXPENSE, EntryType.INCOME)
     }
 }
 
 sealed interface TransactionEditUiEvent {
+    /** 금액 단계의 지출·수입 버튼. 금액이 있으면 유형을 정하고 다음 단계로 간다. */
+    data class TypeConfirmed(val type: EntryType) : TransactionEditUiEvent
+    /** 다음·확인·저장 버튼. 이 단계의 필수 값이 있으면 다음 단계, 목록, 저장 중 하나로 이어진다. */
+    data object StepConfirmed : TransactionEditUiEvent
+    /** 고칠 단계를 바로 연다(위쪽 금액 줄, 목록의 각 줄). */
+    data class StepOpened(val step: EntryStep) : TransactionEditUiEvent
+    data object StepBack : TransactionEditUiEvent
+    /** 기타 설정의 '기본값으로'. */
+    data object ExtrasReset : TransactionEditUiEvent
     data class TypeSelected(val type: EntryType) : TransactionEditUiEvent
     data class Digits(val digits: String) : TransactionEditUiEvent
     data object Backspace : TransactionEditUiEvent
@@ -195,6 +253,9 @@ class TransactionEditViewModel(
     private var linkedCategoryId: String? = null
     private var linkedCardId: String? = null
 
+    /** 새 지출에 지난번 결제수단을 미리 고를지. 사용자가 직접 고르면 더는 바꾸지 않는다. */
+    private var suggestsPayment = args == TransactionEditArgs(date = args.date)
+
     init {
         viewModelScope.launch {
             loadInitial()
@@ -223,6 +284,7 @@ class TransactionEditViewModel(
                     state = state.copy(performanceOverride = tag.override, exclusions = tag.exclusions)
                 }
                 if (isCopy) state = state.copy(date = args.date ?: today)
+                state = state.copy(entryStep = EntryStep.SUMMARY, startsFromSummary = true)
                 if (source is Transaction.Refund) {
                     state = state.copy(
                         refundOriginal = getTransaction(source.originalTransactionId) as? Transaction.Expense,
@@ -341,34 +403,43 @@ class TransactionEditViewModel(
             .filter { it.isActive || it.id in linkedAccountIds }
             .sortedBy { recent.accountIds.indexOf(it.id).let { i -> if (i < 0) Int.MAX_VALUE else i } }
         val categoryType = state.type.categoryType
-        val recentCategories = when (categoryType) {
-            CategoryType.EXPENSE -> recent.expenseCategoryIds
-            CategoryType.INCOME -> recent.incomeCategoryIds
-            null -> emptyList()
-        }
         val categories = data.categories
             .filter { it.type == categoryType && (it.isActive || it.id == linkedCategoryId) }
-        // 새 거래는 최근 쓴 계좌(없으면 첫 계좌)를 미리 고른다. 금액 → 카테고리 → 저장 3단계로 끝나게.
-        val accountId = state.accountId ?: if (!state.isEdit && state.type in TransactionEditUiState.TAB_TYPES) {
+        val cards = data.cards.filter { it.isActive || it.id == linkedCardId }
+        // 새 지출은 지난번에 쓴 카드나 계좌를 미리 고른다. 그 결제수단을 더는 쓰지 않으면 아래 기본 계좌로 둔다.
+        val lastPayment = recent.expensePayment.takeIf { suggestsPayment && state.type == EntryType.EXPENSE }
+        val lastCardId = when (lastPayment) {
+            is PaymentMethod.CheckCard -> lastPayment.cardId
+            is PaymentMethod.CreditCard -> lastPayment.cardId
+            is PaymentMethod.Account, null -> null
+        }?.takeIf { id -> cards.any { it.id == id } }
+        val lastAccountId = (lastPayment as? PaymentMethod.Account)?.accountId?.takeIf { id -> accounts.any { it.id == id } }
+        // 새 거래는 최근 쓴 계좌(없으면 첫 계좌)를 미리 고른다.
+        val accountId = lastAccountId ?: state.accountId ?: if (!state.isEdit && state.type in TransactionEditUiState.TAB_TYPES) {
             accounts.firstOrNull()?.id
         } else {
             null
         }
         // 카드에 등록한 출금 계좌가 비활성이면 새 상환에 쓸 수 없으니 직접 고르게 한다.
         val selectable = state.cardPaymentSuggestion == null || accounts.any { it.id == accountId }
-        val cards = data.cards.filter { it.isActive || it.id == linkedCardId }
         return state.copy(
             accounts = accounts,
             cards = cards,
             categories = categories,
-            recentCategoryIds = recentCategories.filter { id -> categories.any { it.id == id } },
             accountId = accountId.takeIf { selectable },
+            cardId = if (suggestsPayment) lastCardId else state.cardId,
+            isPaymentSuggested = lastCardId != null || lastAccountId != null,
         )
     }
 
     fun onEvent(event: TransactionEditUiEvent) {
         if (event.changesForm) _uiState.update { it.copy(isDirty = true) }
         when (event) {
+            is TransactionEditUiEvent.TypeConfirmed -> confirmType(event.type)
+            TransactionEditUiEvent.StepConfirmed -> confirmStep()
+            is TransactionEditUiEvent.StepOpened -> _uiState.update { it.copy(entryStep = event.step) }
+            TransactionEditUiEvent.StepBack -> _uiState.update { if (it.canStepBack) it.copy(entryStep = it.previousStep()) else it }
+            TransactionEditUiEvent.ExtrasReset -> _uiState.update { it.withDefaultExtras() }
             is TransactionEditUiEvent.TypeSelected -> changeType(event.type)
             is TransactionEditUiEvent.Digits -> _uiState.update {
                 it.copy(amountText = AmountInput.append(it.amountText, event.digits), missing = it.missing - TransactionFormField.AMOUNT)
@@ -388,30 +459,40 @@ class TransactionEditViewModel(
             TransactionEditUiEvent.AmountClicked -> _uiState.update { it.copy(keypadVisible = true) }
             TransactionEditUiEvent.KeypadDone -> _uiState.update { it.copy(keypadVisible = false) }
             is TransactionEditUiEvent.DateSelected -> _uiState.update { it.copy(date = event.date, errors = emptyList()) }
-            is TransactionEditUiEvent.AccountSelected -> _uiState.update {
-                it.copy(
-                    accountId = event.accountId,
-                    cardId = it.cardId.takeIf { _ -> it.type == EntryType.CARD_PAYMENT },
-                    taxTreatment = it.taxTreatment.afterPaymentChange(changed = it.paidByCard),
-                    missing = it.missing - TransactionFormField.ACCOUNT,
-                    errors = emptyList(),
-                )
+            is TransactionEditUiEvent.AccountSelected -> {
+                if (_uiState.value.type == EntryType.EXPENSE) suggestsPayment = false
+                _uiState.update {
+                    it.withCashTaxTreatment().copy(
+                        accountId = event.accountId,
+                        cardId = it.cardId.takeIf { _ -> it.type == EntryType.CARD_PAYMENT },
+                        isPaymentSuggested = false,
+                        missing = it.missing - TransactionFormField.ACCOUNT,
+                        errors = emptyList(),
+                    )
+                }
             }
-            is TransactionEditUiEvent.CardSelected -> _uiState.update {
-                if (it.type != EntryType.EXPENSE) it
-                else it.copy(
-                    cardId = event.cardId,
-                    taxTreatment = it.taxTreatment.afterPaymentChange(changed = !it.paidByCard),
-                    missing = it.missing - TransactionFormField.ACCOUNT,
-                    errors = emptyList(),
-                )
+            is TransactionEditUiEvent.CardSelected -> {
+                if (_uiState.value.type != EntryType.EXPENSE) return
+                suggestsPayment = false
+                _uiState.update {
+                    it.copy(
+                        cardId = event.cardId,
+                        isPaymentSuggested = false,
+                        taxTreatment = it.taxTreatmentReset ?: it.taxTreatment,
+                        taxTreatmentReset = null,
+                        missing = it.missing - TransactionFormField.ACCOUNT,
+                        errors = emptyList(),
+                    )
+                }
             }
             is TransactionEditUiEvent.OverrideSelected -> _uiState.update { it.copy(performanceOverride = event.override) }
             is TransactionEditUiEvent.ExclusionToggled -> _uiState.update {
                 val exclusions = if (event.type in it.exclusions) it.exclusions - event.type else it.exclusions + event.type
                 it.copy(exclusions = exclusions)
             }
-            is TransactionEditUiEvent.TaxTreatmentSelected -> _uiState.update { it.copy(taxTreatment = event.treatment) }
+            is TransactionEditUiEvent.TaxTreatmentSelected -> _uiState.update {
+                it.copy(taxTreatment = event.treatment, taxTreatmentReset = null)
+            }
             is TransactionEditUiEvent.ToAccountSelected -> _uiState.update {
                 it.copy(toAccountId = event.accountId, missing = it.missing - TransactionFormField.TO_ACCOUNT, errors = emptyList())
             }
@@ -452,10 +533,36 @@ class TransactionEditViewModel(
             performanceOverride = PerformanceOverride.AUTO,
             exclusions = emptySet(),
             taxTreatment = TaxTreatment.AUTO,
+            taxTreatmentReset = null,
             missing = emptySet(),
             errors = emptyList(),
         )
         _uiState.value = reference?.let { applyReference(next, it) } ?: next
+    }
+
+    private fun confirmType(type: EntryType) {
+        if (type !in TransactionEditUiState.STEP_TYPES || _uiState.value.step != EntryStep.AMOUNT) return
+        if (_uiState.value.amount <= 0) {
+            _uiState.update { it.copy(missing = it.missing + TransactionFormField.AMOUNT) }
+            return
+        }
+        changeType(type)
+        _uiState.update { it.copy(entryStep = EntryStep.DETAIL) }
+    }
+
+    private fun confirmStep() {
+        val state = _uiState.value
+        val missing = when (state.step) {
+            EntryStep.AMOUNT -> TransactionFormField.AMOUNT.takeIf { state.amount <= 0 }
+            EntryStep.DETAIL -> TransactionFormField.CATEGORY.takeIf { state.categoryId == null }
+            EntryStep.PAYMENT, EntryStep.SUMMARY, EntryStep.FORM -> null
+        }
+        when {
+            missing != null -> _uiState.update { it.copy(missing = it.missing + missing) }
+            state.isLastStep -> save()
+            state.startsFromSummary -> _uiState.update { it.copy(entryStep = EntryStep.SUMMARY) }
+            state.step == EntryStep.DETAIL -> _uiState.update { it.copy(entryStep = EntryStep.PAYMENT) }
+        }
     }
 
     private fun saveNewCategory() {
@@ -523,6 +630,7 @@ class TransactionEditViewModel(
                     is SubmitTransactionResult.Missing -> it.copy(
                         isSaving = false,
                         missing = result.fields,
+                        entryStep = it.stepOf(result.fields) ?: it.entryStep,
                         keypadVisible = it.keypadVisible || TransactionFormField.AMOUNT in result.fields,
                     )
                     is SubmitTransactionResult.Invalid -> it.copy(isSaving = false, errors = result.errors)
@@ -545,11 +653,35 @@ class TransactionEditViewModel(
 }
 
 /**
- * 카드 ↔ 현금·계좌로 바뀌면 사용액 종류 선택을 자동으로 되돌린다. 현금에서 고르면 현금영수증을 받았다는 뜻이라,
- * 카드에서 고른 값이 그대로 남으면 받지 않은 현금영수증으로 계산된다. 월세·전세대출·빼기는 결제수단과 무관해 둔다.
+ * 카드에서 현금·계좌로 바뀌면 사용액 종류 선택을 자동으로 되돌리고 되돌린 값을 남긴다. 현금에서 고르면 현금영수증을
+ * 받았다는 뜻이라, 카드에서 고른 값이 그대로 남으면 받지 않은 현금영수증으로 계산된다. 월세·전세대출·빼기는 결제수단과
+ * 무관해 둔다. 현금에서 카드로 바꿀 때는 뜻이 달라지지 않아 고른 값을 지킨다(결제수단을 마지막에 고르므로).
  */
-private fun TaxTreatment.afterPaymentChange(changed: Boolean): TaxTreatment =
-    if (changed && isCardUsage) TaxTreatment.AUTO else this
+private fun TransactionEditUiState.withCashTaxTreatment(): TransactionEditUiState =
+    if (paidByCard && taxTreatment.isCardUsage) copy(taxTreatment = TaxTreatment.AUTO, taxTreatmentReset = taxTreatment) else this
+
+private fun TransactionEditUiState.withDefaultExtras(): TransactionEditUiState = copy(
+    taxTreatment = TaxTreatment.AUTO,
+    taxTreatmentReset = null,
+    performanceOverride = PerformanceOverride.AUTO,
+    exclusions = emptySet(),
+    excludedFromStats = false,
+    memo = "",
+)
+
+private fun TransactionEditUiState.previousStep(): EntryStep = when {
+    startsFromSummary -> EntryStep.SUMMARY
+    step == EntryStep.PAYMENT -> EntryStep.DETAIL
+    else -> EntryStep.AMOUNT
+}
+
+/** 빠진 값을 채울 수 있는 첫 단계. */
+private fun TransactionEditUiState.stepOf(missing: Set<TransactionFormField>): EntryStep? = when {
+    TransactionFormField.AMOUNT in missing -> EntryStep.AMOUNT
+    TransactionFormField.CATEGORY in missing -> EntryStep.DETAIL
+    TransactionFormField.ACCOUNT in missing -> if (type == EntryType.INCOME) EntryStep.DETAIL else EntryStep.PAYMENT
+    else -> null
+}
 
 /** 유형별 카테고리 종류. 이체는 카테고리가 없고, 환불은 원거래 카테고리를 쓴다. */
 val EntryType.categoryType: CategoryType?
@@ -559,9 +691,13 @@ val EntryType.categoryType: CategoryType?
         EntryType.TRANSFER, EntryType.REFUND, EntryType.CARD_PAYMENT, EntryType.ADJUSTMENT -> null
     }
 
-/** 입력 값을 바꾸는 이벤트인지. 키패드 열고 닫기·저장·삭제·안내 닫기는 입력이 아니다. */
+/** 입력 값을 바꾸는 이벤트인지. 단계 이동·키패드 열고 닫기·저장·삭제·안내 닫기는 입력이 아니다. */
 private val TransactionEditUiEvent.changesForm: Boolean
     get() = when (this) {
+        is TransactionEditUiEvent.TypeConfirmed,
+        TransactionEditUiEvent.StepConfirmed,
+        is TransactionEditUiEvent.StepOpened,
+        TransactionEditUiEvent.StepBack,
         TransactionEditUiEvent.AmountClicked,
         TransactionEditUiEvent.KeypadDone,
         TransactionEditUiEvent.Save,
@@ -573,6 +709,7 @@ private val TransactionEditUiEvent.changesForm: Boolean
         TransactionEditUiEvent.NewCategorySave,
         TransactionEditUiEvent.NewCategoryDismissed,
         -> false
+        TransactionEditUiEvent.ExtrasReset,
         is TransactionEditUiEvent.TypeSelected,
         is TransactionEditUiEvent.Digits,
         TransactionEditUiEvent.Backspace,

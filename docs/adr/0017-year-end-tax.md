@@ -1,6 +1,7 @@
 # ADR-0017 연말정산 사용액 관리
 
 - 상태: 확정 (2026-12-22, 사용자 승인 "2차 시안대로 진행")
+- 바뀐 점: 카드 ↔ 현금 전환 때 사용액 종류를 되돌리는 규칙은 ADR-0024가 고침
 - 관련: ACCOUNTING_RULES 6.5, ADR-0004, ADR-0011, ADR-0012, `feature/yearend`, `core/model/TaxTreatment.kt`
 
 ## 배경

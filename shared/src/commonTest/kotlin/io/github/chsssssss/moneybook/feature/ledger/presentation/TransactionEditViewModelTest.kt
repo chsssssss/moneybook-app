@@ -19,6 +19,7 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedger
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveCategoryUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveTransactionUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SubmitTransactionUseCase
+import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.EntryStep
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.EntryType
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditArgs
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditUiEvent
@@ -132,6 +133,174 @@ class TransactionEditViewModelTest {
     }
 
     @Test
+    fun expenseMovesFromAmountToDetailToPaymentThenSaves() = runTest {
+        val vm = viewModel()
+        assertEquals(EntryStep.AMOUNT, vm.uiState.value.step)
+        assertFalse(vm.uiState.value.canStepBack)
+
+        vm.onEvent(TransactionEditUiEvent.Digits("1200"))
+        vm.onEvent(TransactionEditUiEvent.TypeConfirmed(EntryType.EXPENSE))
+        assertEquals(EntryStep.DETAIL, vm.uiState.value.step)
+        assertFalse(vm.uiState.value.isLastStep)
+
+        vm.onEvent(TransactionEditUiEvent.CategorySelected("food"))
+        vm.onEvent(TransactionEditUiEvent.StepConfirmed)
+        assertEquals(EntryStep.PAYMENT, vm.uiState.value.step)
+        assertTrue(vm.uiState.value.isLastStep)
+        assertTrue(transactions.state.value.isEmpty())
+
+        vm.onEvent(TransactionEditUiEvent.CardSelected("visa"))
+        vm.onEvent(TransactionEditUiEvent.StepConfirmed)
+        assertTrue(vm.uiState.value.isDone)
+        val saved = transactions.findById("tx-1") as Transaction.Expense
+        assertEquals(PaymentMethod.CreditCard("visa"), saved.payment)
+        assertEquals(TaxTreatment.AUTO, saved.taxTreatment)
+        assertFalse(saved.excludedFromStats)
+        assertEquals(PerformanceTag.None, transactions.findPerformanceTag("tx-1"))
+    }
+
+    @Test
+    fun incomeSavesFromDetailStep() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionEditUiEvent.Digits("5000"))
+        vm.onEvent(TransactionEditUiEvent.TypeConfirmed(EntryType.INCOME))
+        assertEquals(EntryStep.DETAIL, vm.uiState.value.step)
+        assertTrue(vm.uiState.value.isLastStep)
+
+        vm.onEvent(TransactionEditUiEvent.CategorySelected("salary"))
+        vm.onEvent(TransactionEditUiEvent.StepConfirmed)
+        assertEquals("bank", (transactions.findById("tx-1") as Transaction.Income).accountId)
+    }
+
+    @Test
+    fun stepsNeedAmountThenCategory() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionEditUiEvent.TypeConfirmed(EntryType.EXPENSE))
+        assertEquals(EntryStep.AMOUNT, vm.uiState.value.step)
+        assertEquals(setOf(TransactionFormField.AMOUNT), vm.uiState.value.missing)
+        assertFalse(vm.uiState.value.hasUnsavedChanges)
+
+        vm.onEvent(TransactionEditUiEvent.Digits("1"))
+        vm.onEvent(TransactionEditUiEvent.TypeConfirmed(EntryType.EXPENSE))
+        vm.onEvent(TransactionEditUiEvent.StepConfirmed)
+        assertEquals(EntryStep.DETAIL, vm.uiState.value.step)
+        assertEquals(setOf(TransactionFormField.CATEGORY), vm.uiState.value.missing)
+    }
+
+    @Test
+    fun stepBackKeepsInputAndOtherTypeClearsCategory() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionEditUiEvent.Digits("700"))
+        vm.onEvent(TransactionEditUiEvent.TypeConfirmed(EntryType.EXPENSE))
+        vm.onEvent(TransactionEditUiEvent.CategorySelected("food"))
+        vm.onEvent(TransactionEditUiEvent.StepConfirmed)
+        vm.onEvent(TransactionEditUiEvent.StepBack)
+        assertEquals(EntryStep.DETAIL, vm.uiState.value.step)
+        vm.onEvent(TransactionEditUiEvent.StepBack)
+        assertEquals(EntryStep.AMOUNT, vm.uiState.value.step)
+        assertEquals(700L, vm.uiState.value.amount)
+
+        vm.onEvent(TransactionEditUiEvent.TypeConfirmed(EntryType.EXPENSE))
+        assertEquals("food", vm.uiState.value.categoryId)
+        vm.onEvent(TransactionEditUiEvent.StepBack)
+        vm.onEvent(TransactionEditUiEvent.TypeConfirmed(EntryType.INCOME))
+        assertNull(vm.uiState.value.categoryId)
+        assertEquals(listOf("salary"), vm.uiState.value.categories.map { it.id })
+    }
+
+    @Test
+    fun editAndCopyStartFromSummaryAndReturnToIt() = runTest {
+        transactions.insert(expense(PaymentMethod.Account("bank"), 4_500, id = "ex-1", categoryId = "food"))
+        assertEquals(EntryStep.SUMMARY, viewModel(TransactionEditArgs(copyFromId = "ex-1")).uiState.value.step)
+
+        val vm = viewModel(TransactionEditArgs(transactionId = "ex-1"))
+        assertEquals(EntryStep.SUMMARY, vm.uiState.value.step)
+        assertFalse(vm.uiState.value.canStepBack)
+        vm.onEvent(TransactionEditUiEvent.StepOpened(EntryStep.DETAIL))
+        vm.onEvent(TransactionEditUiEvent.CategorySelected("cafe"))
+        vm.onEvent(TransactionEditUiEvent.StepConfirmed)
+        assertEquals(EntryStep.SUMMARY, vm.uiState.value.step)
+        assertEquals("food", (transactions.findById("ex-1") as Transaction.Expense).categoryId) // 저장 전
+
+        vm.onEvent(TransactionEditUiEvent.StepOpened(EntryStep.AMOUNT))
+        repeat(4) { vm.onEvent(TransactionEditUiEvent.Backspace) }
+        vm.onEvent(TransactionEditUiEvent.StepBack)
+        vm.onEvent(TransactionEditUiEvent.StepConfirmed)
+        assertEquals(EntryStep.AMOUNT, vm.uiState.value.step) // 빠진 값이 있는 단계를 연다
+        vm.onEvent(TransactionEditUiEvent.Digits("9000"))
+        vm.onEvent(TransactionEditUiEvent.StepConfirmed)
+        vm.onEvent(TransactionEditUiEvent.StepConfirmed)
+
+        val saved = transactions.findById("ex-1") as Transaction.Expense
+        assertEquals(9_000L, saved.amount)
+        assertEquals("cafe", saved.categoryId)
+    }
+
+    @Test
+    fun otherTypesStayOnSingleForm() = runTest {
+        assertEquals(EntryStep.FORM, viewModel(TransactionEditArgs(presetType = EntryType.TRANSFER)).uiState.value.step)
+        val original = expense(PaymentMethod.Account("bank"), 10_000, id = "ex-1", categoryId = "food")
+        transactions.insert(original)
+        assertEquals(EntryStep.FORM, viewModel(TransactionEditArgs(refundOfId = "ex-1")).uiState.value.step)
+    }
+
+    @Test
+    fun lastPaymentIsSuggestedUntilUserPicks() = runTest {
+        transactions.insert(expense(PaymentMethod.CreditCard("visa"), 100, id = "ex-1").copy(createdAt = T0 + 1.minutes))
+        val vm = viewModel()
+        assertEquals("visa", vm.uiState.value.cardId)
+        assertTrue(vm.uiState.value.isPaymentSuggested)
+        assertFalse(vm.uiState.value.hasUnsavedChanges)
+
+        vm.onEvent(TransactionEditUiEvent.AccountSelected("cash"))
+        transactions.insert(expense(PaymentMethod.CreditCard("visa"), 100, id = "ex-2").copy(createdAt = T0 + 2.minutes))
+        assertNull(vm.uiState.value.cardId)
+        assertEquals("cash", vm.uiState.value.accountId)
+        assertFalse(vm.uiState.value.isPaymentSuggested)
+    }
+
+    @Test
+    fun inactiveLastCardFallsBackToAccount() = runTest {
+        transactions.insert(expense(PaymentMethod.CreditCard("closed"), 100, id = "ex-1"))
+        val state = viewModel().uiState.value
+        assertNull(state.cardId)
+        assertEquals("bank", state.accountId)
+        assertFalse(state.isPaymentSuggested)
+    }
+
+    @Test
+    fun taxChoiceMadeBeforePaymentIsKeptForCardAndResetForCash() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionEditUiEvent.TaxTreatmentSelected(TaxTreatment.PUBLIC_TRANSPORT))
+        vm.onEvent(TransactionEditUiEvent.CardSelected("visa"))
+        assertEquals(TaxTreatment.PUBLIC_TRANSPORT, vm.uiState.value.taxTreatment)
+
+        vm.onEvent(TransactionEditUiEvent.AccountSelected("cash"))
+        assertEquals(TaxTreatment.AUTO, vm.uiState.value.taxTreatment)
+        assertEquals(TaxTreatment.PUBLIC_TRANSPORT, vm.uiState.value.taxTreatmentReset)
+
+        vm.onEvent(TransactionEditUiEvent.CardSelected("debit"))
+        assertEquals(TaxTreatment.PUBLIC_TRANSPORT, vm.uiState.value.taxTreatment)
+        assertNull(vm.uiState.value.taxTreatmentReset)
+    }
+
+    @Test
+    fun extrasResetRestoresDefaults() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionEditUiEvent.TaxTreatmentSelected(TaxTreatment.EXCLUDE))
+        vm.onEvent(TransactionEditUiEvent.OverrideSelected(PerformanceOverride.EXCLUDE))
+        vm.onEvent(TransactionEditUiEvent.ExclusionToggled(ExclusionType.TAX))
+        vm.onEvent(TransactionEditUiEvent.ExcludedFromStatsChanged(true))
+        vm.onEvent(TransactionEditUiEvent.MemoChanged("메모"))
+        vm.onEvent(TransactionEditUiEvent.ExtrasReset)
+        val state = vm.uiState.value
+        assertEquals(TaxTreatment.AUTO, state.taxTreatment)
+        assertEquals(PerformanceTag.None, state.performanceTag)
+        assertFalse(state.excludedFromStats)
+        assertEquals("", state.memo)
+    }
+
+    @Test
     fun newFormHasNoUnsavedChangesUntilUserEdits() = runTest {
         val vm = viewModel()
         assertFalse(vm.uiState.value.hasUnsavedChanges) // 기본 계좌·날짜 자동 선택은 입력이 아니다
@@ -182,12 +351,11 @@ class TransactionEditViewModelTest {
     }
 
     @Test
-    fun recentAccountAndCategoryComeFirst() = runTest {
+    fun recentAccountComesFirst() = runTest {
         transactions.insert(expense(PaymentMethod.Account("cash"), 100, categoryId = "cafe").copy(createdAt = T0 + 1.minutes))
         val state = viewModel().uiState.value
         assertEquals("cash", state.accountId)
         assertEquals(listOf("cash", "bank"), state.accounts.map { it.id })
-        assertEquals(listOf("cafe"), state.recentCategoryIds)
     }
 
     @Test
