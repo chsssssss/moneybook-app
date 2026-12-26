@@ -26,7 +26,9 @@ internal object TaxPurposeKeywords {
         val other = tokens.firstNotNullOfOrNull { token -> specialOf(token)?.takeIf { it.first != found.first } }
         if (other != null) return TaxTreatment.GENERAL to other.second
         val blocker = tokens.firstNotNullOfOrNull(::blockerOf)
-            ?: tokens.drop(index + 1).firstOrNull { it in LATER_WORDS || isFood(it) }
+            ?: tokens.drop(index + 1).firstOrNull { it in LATER_WORDS }
+            // "저녁 영화"의 저녁은 시간이다. "투썸플레이스 CGV점"처럼 가게 이름이 앞에 오면 그 가게에서 쓴 돈이다.
+            ?: tokens.filterIndexed { i, token -> i != index && token !in MEAL_WORDS && isFood(token) }.firstOrNull()
         return if (blocker != null) TaxTreatment.GENERAL to blocker else found
     }
 
@@ -71,9 +73,9 @@ internal object TaxPurposeKeywords {
         val stages = strippedStages(token)
         val base = stages.last()
         for ((treatment, words) in SPECIAL) {
-            words.stores.firstOrNull { it in token }?.let { return treatment to it }
+            words.stores.firstOrNull { it in token && token !in NOT_STORES }?.let { return treatment to it }
             words.exact.firstOrNull { it in stages }?.let { return treatment to it }
-            words.endings.firstOrNull { base.endsWith(it) && base !in NOT_ENDINGS }?.let { return treatment to it }
+            words.endings.firstOrNull { base.endsWith(it) && base != "공책" && NOT_ENDINGS.none(base::endsWith) }?.let { return treatment to it }
             words.latin.firstOrNull { token.startsWith(it) && token.getOrNull(it.length)?.let { next -> next in 'a'..'z' } != true }
                 ?.let { return treatment to it }
         }
@@ -108,7 +110,8 @@ internal object TaxPurposeKeywords {
         TaxTreatment.PUBLIC_TRANSPORT to Words(
             stores = listOf("한국철도공사", "서울교통공사", "후불교통", "기후동행카드"),
             exact = listOf(
-                "버스", "시내버스", "시외버스", "마을버스", "광역버스", "프리미엄버스", "n버스", "공항리무진", "리무진버스", "리무진", "심야버스", "좌석버스", "출근버스", "퇴근버스", "출퇴근버스", "농어촌버스",
+                "버스", "시내버스", "시외버스", "마을버스", "광역버스", "프리미엄버스", "n버스", "공항리무진", "리무진버스", "리무진", "심야버스", "좌석버스",
+                "출근버스", "퇴근버스", "출퇴근버스", "농어촌버스",
                 "교통카드", "대중교통", "기차", "코레일", "코레일톡", "무궁화호", "새마을호", "누리로", "에스알티", "케이티엑스",
                 "공항철도", "경전철", "신분당선", "분당선", "수인분당선", "경의중앙선", "김포골드라인",
             ),
@@ -116,13 +119,15 @@ internal object TaxPurposeKeywords {
             latin = listOf("ktx", "srt", "itx", "gtx"),
         ),
         TaxTreatment.CULTURE to Words(
-            stores = listOf("교보문고", "영풍문고", "알라딘", "yes24", "예스24", "cgv", "씨지브이", "메가박스", "롯데시네마", "씨네q"),
+            stores = listOf("교보문고", "영풍문고", "알라딘", "yes24", "예스24", "cgv", "씨지브이", "메가박스", "롯데시네마", "씨네q", "씨네큐브", "책방", "북스리브로"),
             exact = listOf(
-                "도서", "인터파크도서", "소설", "자기계발서", "책방", "헌책방", "동네책방",
-                "서점", "동네서점", "독립서점", "중고서점", "온라인서점", "대형서점", "인터넷서점",
+                "도서", "인터파크도서", "소설", "자기계발서", "멜론티켓",
                 "영화", "조조영화", "심야영화", "저녁영화", "주말영화", "롯데시네마", "씨지비", "메박", "롯시", "아이맥스", "오페라", "종이신문", "신문구독",
             ),
-            endings = listOf("책", "서적", "문고", "영화관", "영화제", "공연", "연극", "연주회", "독주회", "콘서트", "뮤지컬", "박물관", "미술관"),
+            endings = listOf(
+                "책", "서적", "서점", "북스", "문고", "시네마", "영화관", "영화제", "공연", "연극", "연주회", "독주회", "콘서트", "뮤지컬", "박물관",
+                "미술관",
+            ),
         ),
     )
 
@@ -140,8 +145,11 @@ internal object TaxPurposeKeywords {
     /** 공제 대상과 함께 적으면 다른 것을 산 말. 낱말 안에 있으면 찾는다. */
     private val BLOCKER_PARTS = listOf(
         "택시", "카카오t", "관광", "시티투어", "전세버스", "유치원", "어린이집", "렌트", "대절", "택배", "특송", "주차", "과태료", "벌금", "연체", "대여", "광고",
-        "팝콘", "매점", "콜라", "음료", "간식", "커피", "카페", "편의점", "식당", "레스토랑", "휴게소", "상가", "액세서리", "만년필", "콤보", "슬로건", "대관", "연습실", "보험", "배우", "제본", "약국", "오락실", "분식", "스낵", "떡볶이", "도시락", "치킨", "치맥", "맥주", "자판기", "포장마차",
-        "숙소", "숙박", "호텔", "터미널", "꽃집", "굿즈", "기념품", "씨네샵", "머그컵", "모형", "소품", "엽서", "스티커", "필통", "지갑", "우산", "신발", "화장품", "포장", "매거진", "사료", "응원봉", "포스터", "핫트랙스", "문구", "볼펜", "다이어리", "잡지", "상품권", "기프트카드", "보관함", "장난감", "케이스",
+        "팝콘", "매점", "콜라", "음료", "간식", "커피", "카페", "편의점", "식당", "레스토랑", "휴게소", "상가", "액세서리", "만년필", "콤보", "슬로건",
+        "대관", "연습실", "보험", "배우", "제본", "약국", "오락실", "분식", "스낵", "떡볶이", "도시락", "치킨", "치맥", "맥주", "자판기", "포장마차",
+        "숙소", "숙박", "호텔", "터미널", "꽃집", "굿즈", "기념품", "씨네샵", "머그컵", "모형", "소품", "엽서", "스티커", "필통", "지갑", "우산",
+        "신발", "화장품", "포장", "매거진", "사료", "응원봉", "포스터", "핫트랙스", "올리브영", "다이소", "던킨", "문구", "볼펜", "다이어리", "잡지",
+        "상품권", "기프트카드", "보관함", "장난감", "케이스",
         "학원", "레슨", "수업", "강의", "강좌", "회비", "뒤풀이", "의상", "스트리밍", "다운로드", "넷플릭스", "유튜브", "코레일유통",
     )
     private val BLOCKER_EXACT = listOf("펜", "노트", "빵", "술", "꽃", "꽃다발", "옷", "md", "ost", "ott", "vod", "음반")
@@ -157,8 +165,14 @@ internal object TaxPurposeKeywords {
     private val SEQUENCE_WORDS = setOf("보고", "보러", "끝나고", "후", "기다리며", "놓쳐서")
     private val LATER_WORDS = MEAL_WORDS + PLACE_WORDS + SEQUENCE_WORDS
 
-    /** '책'·'문고'로 끝나지만 책이 아닌 말. */
-    private val NOT_ENDINGS = setOf("산책", "공책", "정책", "대책", "질책", "신문고", "광화문고")
+    /** [Words.endings]와 끝이 같지만 다른 말. '강서점'처럼 '서'로 끝나는 동네의 지점 이름도 있다. */
+    private val NOT_ENDINGS = listOf(
+        "산책", "정책", "대책", "질책", "신문고", "광화문고", "리디북스", "노트북스",
+        "강서점", "화서점", "달서점", "수서점", "성서점", "동서점", "남서점", "북서점",
+    )
+
+    /** [Words.stores]가 들어 있지만 책을 빌리는 곳. */
+    private val NOT_STORES = setOf("만화책방")
 
     private val NOT_TRANSPORT = listOf(
         "택시", "카카오t", "우버", "대리운전", "비행기", "항공", "주유", "기름값", "주차", "톨게이트", "톨비", "통행료", "하이패스",
