@@ -19,9 +19,9 @@ sealed interface TaxPurposeGuess {
     data class Unsure(override val treatment: TaxTreatment) : TaxPurposeGuess
 }
 
-/** 내용이 같은 지난 지출의 연말정산 종류(내용마다 가장 최근에 저장한 것). */
+/** 내용이 같은 지난 지출의 연말정산 종류(내용마다 가장 최근에 저장한 것). '12월 월세'와 '1월 월세'는 같은 내용으로 본다. */
 class TaxPurposeHistory private constructor(private val latest: Map<String, TaxTreatment>) {
-    fun find(description: String): TaxTreatment? = latest[normalizeEntryText(description)]
+    fun find(description: String): TaxTreatment? = latest[contentKey(description)]
 
     companion object {
         val Empty = TaxPurposeHistory(emptyMap())
@@ -30,20 +30,31 @@ class TaxPurposeHistory private constructor(private val latest: Map<String, TaxT
          * 종류가 저장된 지출만 본다. 예전 기록을 고쳐도 그 값을 따르도록 최근 기준은 마지막으로 저장한 시각이다.
          *
          * 현금·계좌 지출의 '연말정산에 넣지 않기'는 현금영수증이 없다는 뜻으로 저장됐을 수 있어 세지 않는다(ADR-0024).
+         * 다만 월세처럼 현금영수증과 관계없는 내용이면 사용자가 뺀 것이므로 따른다.
          */
         fun from(transactions: Iterable<Transaction>): TaxPurposeHistory {
             val latest = HashMap<String, TaxTreatment>()
             transactions.asSequence()
                 .filterIsInstance<Transaction.Expense>()
                 .filter { it.taxTreatment != TaxTreatment.AUTO }
-                .filterNot { it.taxTreatment == TaxTreatment.EXCLUDE && it.payment is PaymentMethod.Account }
                 .sortedWith(compareBy<Transaction.Expense> { it.updatedAt }.thenBy { it.createdAt }.thenBy { it.id })
                 .forEach { expense ->
-                    val name = normalizeEntryText(expense.description)
-                    if (name.isNotEmpty()) latest[name] = expense.taxTreatment
+                    val key = contentKey(expense.description)
+                    val meansNoReceipt = expense.taxTreatment == TaxTreatment.EXCLUDE && expense.payment is PaymentMethod.Account &&
+                        latest[key]?.isCardUsage != false && !TaxPurposeKeywords.isRent(tokensOf(expense.description))
+                    if (key.isNotEmpty() && !meansNoReceipt) latest[key] = expense.taxTreatment
                 }
             return TaxPurposeHistory(latest)
         }
+
+        /** 대소문자·띄어쓰기와 달 이름("2027년 1월", "12월분")을 뺀 내용. 달 이름뿐이면 그대로 둔다. */
+        private fun contentKey(description: String): String {
+            val withoutMonth = MONTH.replace(description) { it.groupValues[1] }
+            return normalizeEntryText(withoutMonth).ifEmpty { normalizeEntryText(description) }
+        }
+
+        /** '3월드컵'·'12월세'처럼 달 이름이 아닌 것은 뺀다. */
+        private val MONTH = Regex("(^|[^0-9])(?:(?:20)?\\d{2}년\\s*)?(?:1[0-2]|0?[1-9])월(?![세드])(?:[분치](?=\\s|$))?")
     }
 }
 
@@ -76,17 +87,11 @@ object TaxPurposeSuggester {
         }
     }
 
-    /** [description]에 [treatment]를 저장하면 다음에 같은 내용을 적을 때 따라가는지. */
-    fun remembers(description: String, treatment: TaxTreatment): Boolean {
-        val tokens = tokensOf(description)
-        return treatment != TaxTreatment.AUTO && tokens.isNotEmpty() && canRemember(treatment, tokens)
-    }
-
     /** 종합 쇼핑몰에서 한 번 책을 샀다고 다음 구매까지 문화비로 보면 공제액이 부푼다. 일반으로 고른 것만 기억한다. */
     private fun canRemember(treatment: TaxTreatment, tokens: List<String>): Boolean =
         treatment == TaxTreatment.GENERAL || !TaxPurposeKeywords.isGeneralShop(tokens) || TaxPurposeKeywords.find(tokens) != null
-
-    private fun tokensOf(description: String): List<String> = description.lowercase().split(SEPARATOR).filter { it.isNotEmpty() }
-
-    private val SEPARATOR = Regex("[^0-9a-z가-힣]+")
 }
+
+private fun tokensOf(description: String): List<String> = description.lowercase().split(SEPARATOR).filter { it.isNotEmpty() }
+
+private val SEPARATOR = Regex("[^0-9a-z가-힣]+")

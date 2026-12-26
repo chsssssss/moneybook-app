@@ -144,7 +144,6 @@
     <string name="tx_tax_by_word">'%1$s' 보고 골랐어요</string>
     <string name="tx_tax_by_history">지난번에 저장한 대로 골랐어요</string>
     <string name="tx_tax_by_category">'%1$s' 카테고리에 연결해 뒀어요</string>
-    <string name="tx_tax_remembers">다음에도 '%1$s' 적으면 이렇게 골라요</string>
     <string name="tx_tax_to_auto">자동으로 다시 고르기</string>
     <string name="tx_cash_receipt">현금영수증을 받았어요</string>
     <string name="tx_cash_receipt_help">받은 것만 연말정산에 넣어요</string>

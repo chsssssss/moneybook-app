@@ -36,7 +36,6 @@ import moneybook.shared.generated.resources.tx_tax_by_category
 import moneybook.shared.generated.resources.tx_tax_by_history
 import moneybook.shared.generated.resources.tx_tax_by_word
 import moneybook.shared.generated.resources.tx_tax_more
-import moneybook.shared.generated.resources.tx_tax_remembers
 import moneybook.shared.generated.resources.tx_tax_to_auto
 import moneybook.shared.generated.resources.tx_tax_unsure
 import moneybook.shared.generated.resources.tx_tax_unsure_help
@@ -89,10 +88,9 @@ private fun PurposeRow(label: String, help: String, selected: Boolean, onClick: 
     }
 }
 
-/** 고른 줄의 설명: 앱이 정했으면 그 까닭, 사용자가 골랐으면 다음에도 따라간다는 안내. 둘 다 아니면 null. */
+/** 앱이 정했을 때 고른 줄에 보일 까닭. 사용자가 골랐으면 null이고 원래 설명을 보인다. */
 @Composable
 private fun selectedNote(state: TransactionEditUiState): String? {
-    if (state.remembersTaxPick) return stringResource(Res.string.tx_tax_remembers, state.description.trim())
     if (!state.isTaxAuto) return null
     val guess = state.taxGuess.takeIf { state.storedTax == null }
     val category = state.categories.firstOrNull { it.id == state.categoryId }?.name

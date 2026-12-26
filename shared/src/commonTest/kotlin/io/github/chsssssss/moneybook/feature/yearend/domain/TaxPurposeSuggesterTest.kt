@@ -122,6 +122,38 @@ class TaxPurposeSuggesterTest {
     }
 
     @Test
+    fun monthNamesAreIgnoredWhenRemembering() {
+        val forms = listOf("집세 12월", "1월 집세", "집세 1월", "2027년 1월 집세", "27년 1월 집세", "1월집세", "집세 1월분", "집세1월", "2027년1월 집세")
+        forms.forEach { assertEquals(Remembered(MONTHLY_RENT), suggest(it, null, past("12월 집세", MONTHLY_RENT)), it) }
+        assertEquals(Remembered(EXCLUDE), suggest("관리비 1월", null, past("관리비 12월", EXCLUDE)))
+        assertEquals(Remembered(CULTURE), suggest("모임", null, past("3월 모임", CULTURE)))
+    }
+
+    @Test
+    fun otherNumbersAndWordsStillMatter() {
+        assertNull(suggest("집세 2호", null, past("집세 1호", MONTHLY_RENT)))
+        assertNull(suggest("관리비 1월", null, past("집세 12월", MONTHLY_RENT)))
+        assertNull(suggest("3월드컵 모임", null, past("모임", CULTURE)))
+        assertNull(suggest("13월 모임", null, past("모임", CULTURE)))
+        assertNull(suggest("1월", null, past("2월", CULTURE)))
+        assertEquals(Remembered(CULTURE), suggest("1월", null, past("1월", CULTURE)))
+    }
+
+    @Test
+    fun rentWordIsPickedButCorrectionWins() {
+        assertEquals(ByWord(MONTHLY_RENT, "월세"), suggest("12월 월세"))
+        assertEquals(ByWord(GENERAL, "월세"), suggest("월세 버스"))
+        assertNull(suggest("월세", EXCLUDE))
+        assertEquals(Remembered(GENERAL), suggest("1월 월세", null, past("12월 월세", GENERAL)))
+        // 월세나 월세로 고른 적이 있는 내용은 현금영수증과 관계없으므로 계좌로 낸 것을 뺐어도 따른다.
+        assertEquals(Remembered(EXCLUDE), suggest("1월 월세", null, past("12월 월세", EXCLUDE, payment = cash)))
+        assertEquals(
+            Remembered(EXCLUDE),
+            suggest("집세", null, past("집세", MONTHLY_RENT, at = 1, payment = cash), past("집세", EXCLUDE, at = 2, payment = cash)),
+        )
+    }
+
+    @Test
     fun autoAndCashExclusionAreNotRemembered() {
         assertNull(suggest("모임", null, past("모임", TaxTreatment.AUTO)))
         assertNull(suggest("모임", null, past("모임", EXCLUDE, payment = cash)))
