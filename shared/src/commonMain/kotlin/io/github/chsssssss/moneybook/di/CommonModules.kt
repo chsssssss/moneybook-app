@@ -275,7 +275,9 @@ val ledgerModule = module {
     factoryOf(::SetCategoryActiveUseCase)
     factoryOf(::MoveCategoryUseCase)
     viewModelOf(::CategoryManageViewModel)
-    viewModel { (args: TransactionEditArgs) -> TransactionEditViewModel(args, get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { (args: TransactionEditArgs) ->
+        TransactionEditViewModel(args, get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get())
+    }
 }
 
 val recurringModule = module {

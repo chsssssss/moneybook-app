@@ -1,6 +1,5 @@
 package io.github.chsssssss.moneybook.feature.ledger.presentation.edit
 
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +45,6 @@ import androidx.compose.ui.unit.sp
 import io.github.chsssssss.moneybook.core.designsystem.component.CardMark
 import io.github.chsssssss.moneybook.core.designsystem.component.FitText
 import io.github.chsssssss.moneybook.core.designsystem.component.InitialBadge
-import io.github.chsssssss.moneybook.core.designsystem.component.NoticeBox
 import io.github.chsssssss.moneybook.core.designsystem.component.NumberKeypad
 import io.github.chsssssss.moneybook.core.designsystem.component.PaymentOptionRow
 import io.github.chsssssss.moneybook.core.designsystem.component.PrimaryActionButton
@@ -63,6 +61,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.label
 import io.github.chsssssss.moneybook.core.designsystem.component.monthDayLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.AmountTextStyles
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
+import io.github.chsssssss.moneybook.core.model.TaxTreatment
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.core.util.shouldAppendCardKind
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionFormField
@@ -77,6 +76,8 @@ import moneybook.shared.generated.resources.ic_add
 import moneybook.shared.generated.resources.ic_expand_more
 import moneybook.shared.generated.resources.tx_account_expense
 import moneybook.shared.generated.resources.tx_add_card
+import moneybook.shared.generated.resources.tx_cash_receipt
+import moneybook.shared.generated.resources.tx_cash_receipt_help
 import moneybook.shared.generated.resources.tx_category
 import moneybook.shared.generated.resources.tx_check_card_from
 import moneybook.shared.generated.resources.tx_copy_action
@@ -93,12 +94,12 @@ import moneybook.shared.generated.resources.tx_payment_cards
 import moneybook.shared.generated.resources.tx_payment_open_accounts
 import moneybook.shared.generated.resources.tx_payment_other_accounts
 import moneybook.shared.generated.resources.tx_payment_suggested
+import moneybook.shared.generated.resources.tx_payment_with_receipt
 import moneybook.shared.generated.resources.tx_question_amount
 import moneybook.shared.generated.resources.tx_question_expense_detail
 import moneybook.shared.generated.resources.tx_question_income_detail
 import moneybook.shared.generated.resources.tx_question_payment
 import moneybook.shared.generated.resources.tx_refund_action
-import moneybook.shared.generated.resources.tx_tax_reset_notice
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -236,7 +237,7 @@ internal fun DetailStep(
                 onAddAccount = onAddAccount,
             )
         }
-        ValueRow(stringResource(Res.string.tx_extras), extrasSummary(state), onOpenExtras, highlighted = state.hasExtras)
+        ValueRow(stringResource(Res.string.tx_extras), extrasSummary(state), onOpenExtras, highlighted = state.hasExtras || state.taxPurpose != TaxTreatment.GENERAL)
     }
 }
 
@@ -286,8 +287,15 @@ internal fun PaymentStep(
             }
         }
         if (TransactionFormField.ACCOUNT in state.missing) ErrorText(stringResource(Res.string.tx_missing_account))
-        // 앞 단계에서 고른 연말정산 종류가 풀렸으면 조용히 넘기지 않는다.
-        if (state.taxTreatmentReset != null) NoticeBox(stringResource(Res.string.tx_tax_reset_notice))
+        // 현금영수증은 받은 것만 연말정산에 들어간다. 월세처럼 결제수단과 무관한 종류에는 묻지 않는다.
+        if (!state.paidByCard && state.accountId != null && state.taxPurpose.isCardUsage) {
+            SwitchRow(
+                label = stringResource(Res.string.tx_cash_receipt),
+                help = stringResource(Res.string.tx_cash_receipt_help),
+                checked = state.cashReceipt,
+                onCheckedChange = { onEvent(TransactionEditUiEvent.CashReceiptChanged(it)) },
+            )
+        }
     }
 }
 
@@ -353,7 +361,12 @@ internal fun SummaryStep(
             )
             SummaryRow(stringResource(Res.string.tx_description), state.description.ifBlank { none }, open(EntryStep.DETAIL))
             if (state.type == EntryType.EXPENSE) {
-                SummaryRow(stringResource(Res.string.tx_account_expense), paymentName(state) ?: none, open(EntryStep.PAYMENT))
+                val payment = paymentName(state) ?: none
+                SummaryRow(
+                    stringResource(Res.string.tx_account_expense),
+                    if (!state.paidByCard && state.savedTaxTreatment.isCardUsage) stringResource(Res.string.tx_payment_with_receipt, payment) else payment,
+                    open(EntryStep.PAYMENT),
+                )
             } else {
                 SummaryRow(
                     stringResource(accountLabel(state.type)),
@@ -362,9 +375,6 @@ internal fun SummaryStep(
                 )
             }
             SummaryRow(stringResource(Res.string.tx_extras), extrasSummary(state), onOpenExtras)
-            if (state.taxTreatmentReset != null) {
-                NoticeBox(stringResource(Res.string.tx_tax_reset_notice), Modifier.padding(top = spacing.md))
-            }
             EntryErrors(state)
             if (state.isEdit) {
                 FlowRow(Modifier.padding(top = spacing.lg), horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {

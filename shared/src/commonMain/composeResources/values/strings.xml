@@ -128,12 +128,29 @@
     <string name="tx_extras_default">기본값</string>
     <string name="tx_extras_help">그대로 두면 기본값으로 저장돼요</string>
     <string name="tx_extras_reset">기본값으로</string>
+    <string name="tx_tax_question">무엇에 쓴 돈인가요?</string>
+    <string name="tx_tax_help">모르면 일반 지출로 두면 돼요. 신용카드인지 체크카드인지는 결제수단을 보고 앱이 나눠요</string>
+    <string name="tx_tax_general">일반 지출</string>
+    <string name="tx_tax_general_help">대부분 이걸로 두면 돼요</string>
+    <string name="tx_tax_transport">버스·지하철 요금</string>
+    <string name="tx_tax_transport_help">대중교통으로 계산해요. 택시는 일반 지출이에요</string>
+    <string name="tx_tax_culture">책·공연·영화</string>
+    <string name="tx_tax_culture_help">문화비로 계산해요. 박물관·미술관 입장료도 여기예요</string>
+    <string name="tx_tax_market_help">시장 안 가게에서 쓴 돈이에요</string>
+    <string name="tx_tax_rent_help">카드 사용액이 아니라 월세로 따로 계산해요</string>
+    <string name="tx_tax_lease_loan_help">전세대출 갚은 돈으로 따로 계산해요</string>
+    <string name="tx_tax_exclude_help">연말정산 계산에 넣지 않아요</string>
+    <string name="tx_tax_more">월세·전세대출·공제에서 빼기</string>
+    <string name="tx_tax_always">앞으로 '%1$s'에 쓴 돈은 항상 이렇게</string>
+    <string name="tx_tax_always_help">직접 고르지 않은 지난 지출도 함께 바뀌어요</string>
+    <string name="tx_tax_auto">%1$s (자동)</string>
+    <string name="tx_cash_receipt">현금영수증을 받았어요</string>
+    <string name="tx_cash_receipt_help">받은 것만 연말정산에 넣어요</string>
+    <string name="tx_payment_with_receipt">%1$s · 현금영수증</string>
     <string name="tx_extras_tax">연말정산 %1$s</string>
     <string name="tx_extras_exclusions">실적 항목 %1$d개</string>
     <string name="tx_extras_excluded">합계 제외</string>
     <string name="tx_extras_card_only">카드로 결제할 때만 쓰여요</string>
-    <string name="tx_tax_undecided">자동이면 카드로 쓴 금액만 일반 사용액으로 계산해요. 현금은 현금영수증을 받았을 때만 골라 주세요</string>
-    <string name="tx_tax_reset_notice">카드가 아닌 결제수단이라 연말정산을 자동으로 되돌렸어요. 현금영수증을 받았다면 기타 설정에서 다시 골라 주세요</string>
     <string name="tx_memo">메모</string>
     <string name="tx_exclude_from_stats">수입·지출에서 제외</string>
     <string name="tx_exclude_from_stats_help">계좌 잔액에는 반영되고, 달력 합계와 통계에서는 빠져요</string>
@@ -788,12 +805,8 @@
     <string name="yet_classify_no_accounts">등록한 계좌가 없어요</string>
     <string name="yet_treatment_auto">자동</string>
     <string name="yet_treatment_general">일반</string>
-    <string name="yet_treatment_general_card">일반 카드</string>
     <string name="yet_treatment_lease_loan">전세대출</string>
     <string name="yet_treatment_exclude">공제에서 빼기</string>
-    <string name="yet_auto_rule">자동: 이 카테고리는 '%1$s'에 연결돼 있어요</string>
-    <string name="yet_auto_card">자동: 일반 카드 사용액으로 계산해요</string>
-    <string name="yet_auto_cash">자동: 공제에 넣지 않아요. 현금영수증을 받았다면 골라 주세요</string>
 
     <!-- 유료 기능 잠금(ADR-0022) -->
     <string name="title_unlock">모든 기능 열기</string>

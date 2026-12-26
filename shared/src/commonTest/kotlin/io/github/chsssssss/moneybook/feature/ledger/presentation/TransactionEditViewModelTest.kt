@@ -25,6 +25,7 @@ import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.Transactio
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditUiEvent
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditViewModel
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveCategoryTaxRulesUseCase
+import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.SetCategoryTaxRuleUseCase
 import io.github.chsssssss.moneybook.testing.FakeAccountRepository
 import io.github.chsssssss.moneybook.testing.FakeCategoryRepository
 import io.github.chsssssss.moneybook.testing.FakePaymentCardSource
@@ -107,6 +108,7 @@ class TransactionEditViewModelTest {
         deleteTransaction = DeleteTransactionUseCase(transactions, FakeTransactionRunner()),
         saveCategory = SaveCategoryUseCase(categories, { "cat-${++seq}" }, clock, FakeTransactionRunner()),
         observeCategoryTaxRules = ObserveCategoryTaxRulesUseCase(yearEndTax),
+        setCategoryTaxRule = SetCategoryTaxRuleUseCase(yearEndTax, FakeTransactionRunner()),
         cardPaymentSuggestions = { suggestion },
     )
 
@@ -266,22 +268,6 @@ class TransactionEditViewModelTest {
         assertNull(state.cardId)
         assertEquals("bank", state.accountId)
         assertFalse(state.isPaymentSuggested)
-    }
-
-    @Test
-    fun taxChoiceMadeBeforePaymentIsKeptForCardAndResetForCash() = runTest {
-        val vm = viewModel()
-        vm.onEvent(TransactionEditUiEvent.TaxTreatmentSelected(TaxTreatment.PUBLIC_TRANSPORT))
-        vm.onEvent(TransactionEditUiEvent.CardSelected("visa"))
-        assertEquals(TaxTreatment.PUBLIC_TRANSPORT, vm.uiState.value.taxTreatment)
-
-        vm.onEvent(TransactionEditUiEvent.AccountSelected("cash"))
-        assertEquals(TaxTreatment.AUTO, vm.uiState.value.taxTreatment)
-        assertEquals(TaxTreatment.PUBLIC_TRANSPORT, vm.uiState.value.taxTreatmentReset)
-
-        vm.onEvent(TransactionEditUiEvent.CardSelected("debit"))
-        assertEquals(TaxTreatment.PUBLIC_TRANSPORT, vm.uiState.value.taxTreatment)
-        assertNull(vm.uiState.value.taxTreatmentReset)
     }
 
     @Test
@@ -521,41 +507,116 @@ class TransactionEditViewModelTest {
     }
 
     @Test
-    fun taxTreatmentStartsAutoAndFollowsCategoryRule() = runTest {
+    fun taxPurposeStartsAutoAndFollowsCategoryRule() = runTest {
         val vm = viewModel()
-        assertEquals(TaxTreatment.AUTO, vm.uiState.value.taxTreatment)
         vm.onEvent(TransactionEditUiEvent.CategorySelected("cafe"))
-        assertNull(vm.uiState.value.autoTaxTreatment) // 현금·계좌는 현금영수증 표시가 있어야 한다
+        assertEquals(TaxTreatment.CULTURE, vm.uiState.value.taxPurpose)
+        assertEquals(TaxTreatment.AUTO, vm.uiState.value.savedTaxTreatment) // 현금영수증을 받지 않은 계좌 지출
         vm.onEvent(TransactionEditUiEvent.CardSelected("visa"))
-        assertEquals(TaxTreatment.CULTURE, vm.uiState.value.autoTaxTreatment)
+        assertEquals(TaxTreatment.AUTO, vm.uiState.value.savedTaxTreatment)
         vm.onEvent(TransactionEditUiEvent.CategorySelected("food"))
-        assertEquals(TaxTreatment.GENERAL, vm.uiState.value.autoTaxTreatment)
+        assertEquals(TaxTreatment.GENERAL, vm.uiState.value.taxPurpose)
     }
 
     @Test
-    fun taxTreatmentIsSavedAndLoadedForEdit() = runTest {
+    fun choosingDefaultPurposeStaysAutoAndOtherOverridesRule() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionEditUiEvent.CardSelected("visa"))
+        vm.onEvent(TransactionEditUiEvent.CategorySelected("food"))
+        vm.onEvent(TransactionEditUiEvent.TaxTreatmentSelected(TaxTreatment.GENERAL))
+        assertEquals(TaxTreatment.AUTO, vm.uiState.value.savedTaxTreatment)
+
+        vm.onEvent(TransactionEditUiEvent.CategorySelected("cafe"))
+        vm.onEvent(TransactionEditUiEvent.TaxTreatmentSelected(TaxTreatment.GENERAL))
+        assertEquals(TaxTreatment.GENERAL, vm.uiState.value.savedTaxTreatment)
+        vm.onEvent(TransactionEditUiEvent.TaxTreatmentSelected(TaxTreatment.CULTURE))
+        assertEquals(TaxTreatment.AUTO, vm.uiState.value.savedTaxTreatment)
+    }
+
+    @Test
+    fun cashReceiptIsSavedAndLoadedForEdit() = runTest {
         val vm = viewModel()
         vm.onEvent(TransactionEditUiEvent.Digits("5"))
         vm.onEvent(TransactionEditUiEvent.CategorySelected("food"))
-        vm.onEvent(TransactionEditUiEvent.TaxTreatmentSelected(TaxTreatment.GENERAL))
+        vm.onEvent(TransactionEditUiEvent.AccountSelected("cash"))
+        vm.onEvent(TransactionEditUiEvent.CashReceiptChanged(true))
         vm.onEvent(TransactionEditUiEvent.Save)
         assertEquals(TaxTreatment.GENERAL, (transactions.findById("tx-1") as Transaction.Expense).taxTreatment)
-        assertEquals(TaxTreatment.GENERAL, viewModel(TransactionEditArgs(transactionId = "tx-1")).uiState.value.taxTreatment)
+
+        val edit = viewModel(TransactionEditArgs(transactionId = "tx-1"))
+        assertTrue(edit.uiState.value.cashReceipt)
+        edit.onEvent(TransactionEditUiEvent.CashReceiptChanged(false))
+        edit.onEvent(TransactionEditUiEvent.Save)
+        assertEquals(TaxTreatment.AUTO, (transactions.findById("tx-1") as Transaction.Expense).taxTreatment)
     }
 
     @Test
-    fun switchingBetweenCardAndCashResetsReceiptChoiceOnly() = runTest {
+    fun purposeIsKeptAcrossPaymentsButCashNeedsReceipt() = runTest {
         val vm = viewModel()
-        vm.onEvent(TransactionEditUiEvent.CardSelected("visa"))
         vm.onEvent(TransactionEditUiEvent.TaxTreatmentSelected(TaxTreatment.PUBLIC_TRANSPORT))
-        vm.onEvent(TransactionEditUiEvent.CardSelected("debit"))
-        assertEquals(TaxTreatment.PUBLIC_TRANSPORT, vm.uiState.value.taxTreatment)
+        vm.onEvent(TransactionEditUiEvent.CardSelected("visa"))
+        assertEquals(TaxTreatment.PUBLIC_TRANSPORT, vm.uiState.value.savedTaxTreatment)
         vm.onEvent(TransactionEditUiEvent.AccountSelected("cash"))
-        assertEquals(TaxTreatment.AUTO, vm.uiState.value.taxTreatment)
+        assertEquals(TaxTreatment.AUTO, vm.uiState.value.savedTaxTreatment)
+        vm.onEvent(TransactionEditUiEvent.CashReceiptChanged(true))
+        assertEquals(TaxTreatment.PUBLIC_TRANSPORT, vm.uiState.value.savedTaxTreatment)
+        vm.onEvent(TransactionEditUiEvent.CashReceiptChanged(false))
+        vm.onEvent(TransactionEditUiEvent.CardSelected("debit"))
+        assertEquals(TaxTreatment.PUBLIC_TRANSPORT, vm.uiState.value.savedTaxTreatment)
 
         vm.onEvent(TransactionEditUiEvent.TaxTreatmentSelected(TaxTreatment.MONTHLY_RENT))
+        vm.onEvent(TransactionEditUiEvent.AccountSelected("cash"))
+        assertEquals(TaxTreatment.MONTHLY_RENT, vm.uiState.value.savedTaxTreatment) // 결제수단과 무관
+    }
+
+    @Test
+    fun cashWithoutReceiptOverridingRentRuleIsExcluded() = runTest {
+        yearEndTax.rules.value = mapOf("food" to TaxTreatment.MONTHLY_RENT)
+        val vm = viewModel()
+        vm.onEvent(TransactionEditUiEvent.CategorySelected("food"))
+        vm.onEvent(TransactionEditUiEvent.AccountSelected("cash"))
+        assertEquals(TaxTreatment.AUTO, vm.uiState.value.savedTaxTreatment)
+        vm.onEvent(TransactionEditUiEvent.TaxTreatmentSelected(TaxTreatment.GENERAL))
+        assertEquals(TaxTreatment.EXCLUDE, vm.uiState.value.savedTaxTreatment)
+    }
+
+    @Test
+    fun alwaysForCategoryLinksRuleOnlyWhenSaved() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionEditUiEvent.Digits("5"))
+        vm.onEvent(TransactionEditUiEvent.CategorySelected("food"))
         vm.onEvent(TransactionEditUiEvent.CardSelected("visa"))
-        assertEquals(TaxTreatment.MONTHLY_RENT, vm.uiState.value.taxTreatment)
+        vm.onEvent(TransactionEditUiEvent.TaxTreatmentSelected(TaxTreatment.PUBLIC_TRANSPORT))
+        vm.onEvent(TransactionEditUiEvent.LinkTaxToCategoryChanged(true))
+        assertNull(yearEndTax.rules.value["food"])
+        vm.onEvent(TransactionEditUiEvent.Save)
+        assertEquals(TaxTreatment.PUBLIC_TRANSPORT, yearEndTax.rules.value["food"])
+    }
+
+    @Test
+    fun alwaysForCategoryCanRemoveRule() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionEditUiEvent.Digits("5"))
+        vm.onEvent(TransactionEditUiEvent.CategorySelected("cafe"))
+        vm.onEvent(TransactionEditUiEvent.CardSelected("visa"))
+        vm.onEvent(TransactionEditUiEvent.TaxTreatmentSelected(TaxTreatment.GENERAL))
+        vm.onEvent(TransactionEditUiEvent.LinkTaxToCategoryChanged(true))
+        vm.onEvent(TransactionEditUiEvent.Save)
+        assertNull(yearEndTax.rules.value["cafe"])
+    }
+
+    @Test
+    fun alwaysForCategoryIsClearedWhenCategoryChanges() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionEditUiEvent.Digits("5"))
+        vm.onEvent(TransactionEditUiEvent.CategorySelected("cafe"))
+        vm.onEvent(TransactionEditUiEvent.CardSelected("visa"))
+        vm.onEvent(TransactionEditUiEvent.TaxTreatmentSelected(TaxTreatment.PUBLIC_TRANSPORT))
+        vm.onEvent(TransactionEditUiEvent.LinkTaxToCategoryChanged(true))
+        vm.onEvent(TransactionEditUiEvent.CategorySelected("food"))
+        assertFalse(vm.uiState.value.linksTaxToCategory)
+        vm.onEvent(TransactionEditUiEvent.Save)
+        assertEquals(mapOf("cafe" to TaxTreatment.CULTURE), yearEndTax.rules.value)
     }
 
     @Test
