@@ -30,7 +30,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
 import io.github.chsssssss.moneybook.core.designsystem.component.FormSectionLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.TaxTreatment
-import io.github.chsssssss.moneybook.feature.yearend.presentation.component.label
+import io.github.chsssssss.moneybook.feature.yearend.presentation.component.purposeLabel
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.tx_category
 import moneybook.shared.generated.resources.yet_classify_accounts
@@ -77,14 +77,14 @@ private fun CategoryRow(row: CategoryRuleRow, onSelect: (TaxTreatment?) -> Unit)
         Box {
             TextButton(onClick = { expanded = true }) {
                 Text(
-                    stringResource((row.treatment ?: TaxTreatment.GENERAL).label()),
+                    stringResource((row.treatment ?: TaxTreatment.GENERAL).purposeLabel),
                     color = if (row.treatment == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
                 )
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 (listOf<TaxTreatment?>(null) + TaxTreatment.CATEGORY_OPTIONS).forEach { option ->
                     DropdownMenuItem(
-                        text = { Text(stringResource((option ?: TaxTreatment.GENERAL).label())) },
+                        text = { Text(stringResource((option ?: TaxTreatment.GENERAL).purposeLabel)) },
                         onClick = {
                             expanded = false
                             onSelect(option)
