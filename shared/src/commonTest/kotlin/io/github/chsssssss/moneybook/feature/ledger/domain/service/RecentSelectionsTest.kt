@@ -24,12 +24,12 @@ class RecentSelectionsTest {
 
         val recent = RecentSelections.from(listOf(old, backdated, again))
 
-        assertEquals(listOf("cafe", "food"), recent.expenseCategoryIds)
+        assertEquals(PaymentMethod.Account("b"), recent.expensePayment)
         assertEquals(listOf("b", "a"), recent.accountIds)
     }
 
     @Test
-    fun separatesIncomeAndExpenseCategoriesAndCountsTransferSource() {
+    fun countsTransferSourceAndKeepsLastExpensePayment() {
         val recent = RecentSelections.from(
             listOf(
                 income("salary-account", 1_000, categoryId = "salary").copy(createdAt = T0 + 1.minutes),
@@ -37,8 +37,7 @@ class RecentSelectionsTest {
                 expense(PaymentMethod.CreditCard("card"), 10, categoryId = "food"),
             ),
         )
-        assertEquals(listOf("salary"), recent.incomeCategoryIds)
-        assertEquals(listOf("food"), recent.expenseCategoryIds)
+        assertEquals(PaymentMethod.CreditCard("card"), recent.expensePayment)
         assertEquals(listOf("from", "salary-account"), recent.accountIds)
     }
 
@@ -56,12 +55,11 @@ class RecentSelectionsTest {
     }
 
     @Test
-    fun limitsEachList() {
+    fun limitsAccounts() {
         val transactions = (1..8).map { i ->
             expense(PaymentMethod.Account("acc$i"), 10, categoryId = "cat$i").copy(createdAt = T0 + i.minutes)
         }
         val recent = RecentSelections.from(transactions, limit = 3)
-        assertEquals(listOf("cat8", "cat7", "cat6"), recent.expenseCategoryIds)
         assertEquals(listOf("acc8", "acc7", "acc6"), recent.accountIds)
     }
 }

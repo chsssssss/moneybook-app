@@ -37,7 +37,8 @@ import org.jetbrains.compose.resources.stringResource
 fun NumberKeypad(
     onDigits: (String) -> Unit,
     onBackspace: () -> Unit,
-    onDone: () -> Unit,
+    /** null이면 완료 버튼을 두지 않는다(키패드 아래에 다른 버튼이 있는 화면). */
+    onDone: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val spacing = MoneybookTheme.spacing
@@ -53,13 +54,15 @@ fun NumberKeypad(
                     Icon(painterResource(Res.drawable.ic_backspace), stringResource(Res.string.action_delete_digit))
                 }
             }
-            // 완료는 포인트 색 큰 버튼으로: 숫자 키와 구분되고 바로 눈에 띄게.
-            Button(
-                onClick = onDone,
-                modifier = Modifier.fillMaxWidth().padding(top = spacing.xs).height(DONE_BUTTON_HEIGHT),
-                shape = MaterialTheme.shapes.medium,
-            ) {
-                Text(stringResource(Res.string.action_done), style = MaterialTheme.typography.titleMedium)
+            if (onDone != null) {
+                // 완료는 포인트 색 큰 버튼으로: 숫자 키와 구분되고 바로 눈에 띄게.
+                Button(
+                    onClick = onDone,
+                    modifier = Modifier.fillMaxWidth().padding(top = spacing.xs).height(DONE_BUTTON_HEIGHT),
+                    shape = MaterialTheme.shapes.medium,
+                ) {
+                    Text(stringResource(Res.string.action_done), style = MaterialTheme.typography.titleMedium)
+                }
             }
         }
     }
