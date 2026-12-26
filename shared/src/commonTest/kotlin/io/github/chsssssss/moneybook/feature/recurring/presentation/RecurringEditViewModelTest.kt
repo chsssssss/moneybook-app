@@ -246,7 +246,7 @@ class RecurringEditViewModelTest {
         assertEquals(RecurringTarget.Income("bank", "salary"), rule.target)
         assertEquals(null, rule.pattern.endDate)
         assertEquals(1, rule.pattern.interval)
-        assertFalse(rule.autoConfirm)
+        assertTrue(rule.autoConfirm)
     }
 
     @Test
@@ -316,14 +316,30 @@ class RecurringEditViewModelTest {
     }
 
     @Test
-    fun variableAmountDisablesAutoConfirm() = runTest {
+    fun autoConfirmIsOnForNewRulesExceptVariableAmounts() = runTest {
         val vm = viewModel(null)
-        vm.onEvent(RecurringEditUiEvent.AutoConfirmChanged(true))
-        assertTrue(vm.uiState.value.autoConfirm)
+        assertTrue(vm.uiState.value.confirmsAutomatically)
         vm.onEvent(RecurringEditUiEvent.VariableAmountChanged(true))
-        assertFalse(vm.uiState.value.autoConfirm)
-        vm.onEvent(RecurringEditUiEvent.AutoConfirmChanged(true))
-        assertFalse(vm.uiState.value.autoConfirm)
+        assertFalse(vm.uiState.value.confirmsAutomatically)
+        subscription(vm)
+        vm.next()
+        assertFalse(recurring.rules.value.values.single().autoConfirm)
+
+        val fixed = viewModel(null)
+        fixed.send(RecurringEditUiEvent.VariableAmountChanged(true), RecurringEditUiEvent.VariableAmountChanged(false))
+        assertTrue(fixed.uiState.value.confirmsAutomatically)
+    }
+
+    @Test
+    fun turnedOffAutoConfirmStaysOffWhenEditing() = runTest {
+        val create = viewModel(null)
+        subscription(create)
+        create.onEvent(RecurringEditUiEvent.AutoConfirmChanged(false))
+        create.next()
+        val edit = viewModel(recurring.rules.value.keys.single())
+        assertFalse(edit.uiState.value.confirmsAutomatically)
+        edit.next()
+        assertFalse(recurring.rules.value.values.single().autoConfirm)
     }
 
     @Test

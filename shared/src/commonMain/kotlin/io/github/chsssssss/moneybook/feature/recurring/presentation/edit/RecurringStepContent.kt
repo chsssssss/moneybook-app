@@ -364,7 +364,7 @@ internal fun RecurringScheduleStep(
                 help = stringResource(
                     if (state.canAutoConfirm) Res.string.recurring_auto_confirm_help else Res.string.recurring_auto_variable_help,
                 ),
-                checked = state.autoConfirm,
+                checked = state.confirmsAutomatically,
                 enabled = state.canAutoConfirm,
             ) { onEvent(RecurringEditUiEvent.AutoConfirmChanged(it)) }
         }
@@ -574,7 +574,7 @@ internal fun RecurringSummaryStep(
             }
             SummaryRow(
                 stringResource(Res.string.recurring_auto_short),
-                stringResource(if (state.autoConfirm) Res.string.recurring_auto_on else Res.string.recurring_auto_off),
+                stringResource(if (state.confirmsAutomatically) Res.string.recurring_auto_on else Res.string.recurring_auto_off),
                 open(RecurringStep.SCHEDULE),
             )
             SummaryRow(stringResource(Res.string.tx_memo), state.memo.ifBlank { none }, open(RecurringStep.SCHEDULE))

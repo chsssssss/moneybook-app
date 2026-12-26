@@ -78,7 +78,8 @@ data class RecurringEditUiState(
     val startDate: LocalDate? = null,
     val endDate: LocalDate? = null,
     val trialEndDate: LocalDate? = null,
-    val autoConfirm: Boolean = false,
+    /** 자동 기록을 원하는지. 새로 만들 때는 켜 둔다(ADR-0025). 실제로 쓰이는 값은 [confirmsAutomatically]다. */
+    val autoConfirm: Boolean = isNew,
     val memo: String = "",
     /** 수정 중인 규칙의 상태(새 규칙이면 null). */
     val status: RuleStatus? = null,
@@ -150,6 +151,9 @@ data class RecurringEditUiState(
 
     /** 변동 금액은 자동 확정할 수 없다(명세 6.8). */
     val canAutoConfirm: Boolean get() = !isVariableAmount
+
+    /** 저장할 자동 확정 값. 변동 금액으로 바꿨다가 되돌리면 고른 값이 살아난다. */
+    val confirmsAutomatically: Boolean get() = autoConfirm && canAutoConfirm
 
     val willSplit: Boolean
         get() {
@@ -260,7 +264,7 @@ class RecurringEditViewModel(
             RecurringEditUiEvent.Backspace -> _uiState.update { it.withAmount(AmountInput.backspace(it.amountText)) }
             is RecurringEditUiEvent.QuickAdd -> _uiState.update { it.withAmount(AmountInput.add(it.amountText, event.amount)) }
             is RecurringEditUiEvent.VariableAmountChanged -> _uiState.update {
-                it.copy(isVariableAmount = event.value, autoConfirm = it.autoConfirm && !event.value)
+                it.copy(isVariableAmount = event.value)
             }
             is RecurringEditUiEvent.AccountSelected -> _uiState.update {
                 it.copy(accountId = event.id, cardId = null, missing = it.missing - RecurringField.ACCOUNT, errors = emptyList())
@@ -399,7 +403,7 @@ class RecurringEditViewModel(
             interval = state.intervalText.toIntOrNull() ?: 0,
             startDate = start,
             endDate = state.endDate,
-            autoConfirm = state.autoConfirm && state.canAutoConfirm,
+            autoConfirm = state.confirmsAutomatically,
             trialEndDate = state.trialEndDate.takeIf { state.kind == RecurringKind.SUBSCRIPTION },
             memo = state.memo,
         )

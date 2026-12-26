@@ -387,7 +387,7 @@
     <string name="recurring_every_n_years">%1$d년마다</string>
     <string name="recurring_add">고정 지출 추가</string>
     <string name="recurring_intro_title">매달 나가는 돈, 한 번만 등록하세요</string>
-    <string name="recurring_intro_body">월세·통신비·구독료처럼 정해진 날 나가는 돈을 등록하면 달력에 예정으로 보여요. 날짜가 되면 자동으로 기록하게 할 수도 있어요</string>
+    <string name="recurring_intro_body">월세·통신비·구독료처럼 정해진 날 나가는 돈을 등록하면 그날 가계부에 자동으로 기록돼요. 금액이 매번 다르면 직접 확인하고 기록해요</string>
     <string name="recurring_subscription_summary">구독 합계</string>
     <string name="recurring_monthly_cost">월 %1$s</string>
     <string name="recurring_annual_cost">연 %1$s</string>
