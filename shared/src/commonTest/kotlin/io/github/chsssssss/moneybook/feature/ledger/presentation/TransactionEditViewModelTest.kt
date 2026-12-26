@@ -25,7 +25,6 @@ import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.Transactio
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditUiEvent
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditViewModel
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveTaxPurposeReaderUseCase
-import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.SetCategoryTaxRuleUseCase
 import io.github.chsssssss.moneybook.testing.FakeAccountRepository
 import io.github.chsssssss.moneybook.testing.FakeCategoryRepository
 import io.github.chsssssss.moneybook.testing.FakePaymentCardSource
@@ -108,7 +107,6 @@ class TransactionEditViewModelTest {
         deleteTransaction = DeleteTransactionUseCase(transactions, FakeTransactionRunner()),
         saveCategory = SaveCategoryUseCase(categories, { "cat-${++seq}" }, clock, FakeTransactionRunner()),
         taxPurposes = ObserveTaxPurposeReaderUseCase(transactions, yearEndTax),
-        setCategoryTaxRule = SetCategoryTaxRuleUseCase(yearEndTax, FakeTransactionRunner()),
         cardPaymentSuggestions = { suggestion },
     )
 
@@ -581,41 +579,14 @@ class TransactionEditViewModelTest {
     }
 
     @Test
-    fun alwaysForCategoryLinksRuleOnlyWhenSaved() = runTest {
-        val vm = viewModel()
-        vm.onEvent(TransactionEditUiEvent.Digits("5"))
-        vm.onEvent(TransactionEditUiEvent.CategorySelected("food"))
-        vm.onEvent(TransactionEditUiEvent.CardSelected("visa"))
-        vm.onEvent(TransactionEditUiEvent.TaxTreatmentSelected(TaxTreatment.PUBLIC_TRANSPORT))
-        vm.onEvent(TransactionEditUiEvent.LinkTaxToCategoryChanged(true))
-        assertNull(yearEndTax.rules.value["food"])
-        vm.onEvent(TransactionEditUiEvent.Save)
-        assertEquals(TaxTreatment.PUBLIC_TRANSPORT, yearEndTax.rules.value["food"])
-    }
-
-    @Test
-    fun alwaysForCategoryCanRemoveRule() = runTest {
-        val vm = viewModel()
-        vm.onEvent(TransactionEditUiEvent.Digits("5"))
-        vm.onEvent(TransactionEditUiEvent.CategorySelected("cafe"))
-        vm.onEvent(TransactionEditUiEvent.CardSelected("visa"))
-        vm.onEvent(TransactionEditUiEvent.TaxTreatmentSelected(TaxTreatment.GENERAL))
-        vm.onEvent(TransactionEditUiEvent.LinkTaxToCategoryChanged(true))
-        vm.onEvent(TransactionEditUiEvent.Save)
-        assertNull(yearEndTax.rules.value["cafe"])
-    }
-
-    @Test
-    fun alwaysForCategoryIsClearedWhenCategoryChanges() = runTest {
+    fun pickingPurposeKeepsCategoryRules() = runTest {
         val vm = viewModel()
         vm.onEvent(TransactionEditUiEvent.Digits("5"))
         vm.onEvent(TransactionEditUiEvent.CategorySelected("cafe"))
         vm.onEvent(TransactionEditUiEvent.CardSelected("visa"))
         vm.onEvent(TransactionEditUiEvent.TaxTreatmentSelected(TaxTreatment.PUBLIC_TRANSPORT))
-        vm.onEvent(TransactionEditUiEvent.LinkTaxToCategoryChanged(true))
-        vm.onEvent(TransactionEditUiEvent.CategorySelected("food"))
-        assertFalse(vm.uiState.value.linksTaxToCategory)
         vm.onEvent(TransactionEditUiEvent.Save)
+        assertTrue(vm.uiState.value.isDone)
         assertEquals(mapOf("cafe" to TaxTreatment.CULTURE), yearEndTax.rules.value)
     }
 

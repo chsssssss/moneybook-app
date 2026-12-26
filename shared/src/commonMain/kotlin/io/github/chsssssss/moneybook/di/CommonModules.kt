@@ -281,7 +281,7 @@ val ledgerModule = module {
     factoryOf(::MoveCategoryUseCase)
     viewModelOf(::CategoryManageViewModel)
     viewModel { (args: TransactionEditArgs) ->
-        TransactionEditViewModel(args, get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get())
+        TransactionEditViewModel(args, get(), get(), get(), get(), get(), get(), get(), get(), get(), get())
     }
 }
 
