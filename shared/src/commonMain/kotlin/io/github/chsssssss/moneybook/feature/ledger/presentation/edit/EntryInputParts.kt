@@ -23,7 +23,6 @@ import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionFormField
 import io.github.chsssssss.moneybook.feature.ledger.presentation.component.CategoryEditorDialog
 import io.github.chsssssss.moneybook.feature.ledger.presentation.component.CategoryGrid
-import io.github.chsssssss.moneybook.feature.yearend.presentation.component.label
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.asset_add_account
 import moneybook.shared.generated.resources.entry_type_expense

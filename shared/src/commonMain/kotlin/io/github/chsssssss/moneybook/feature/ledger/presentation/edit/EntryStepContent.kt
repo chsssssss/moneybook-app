@@ -70,7 +70,6 @@ import io.github.chsssssss.moneybook.core.util.shouldAppendCardKind
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionFormField
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.PaymentCard
 import io.github.chsssssss.moneybook.feature.ledger.presentation.component.CategoryBadge
-import io.github.chsssssss.moneybook.feature.yearend.presentation.component.label
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.action_ok
 import moneybook.shared.generated.resources.action_save

@@ -43,7 +43,6 @@ import io.github.chsssssss.moneybook.core.navigation.BackGuard
 import io.github.chsssssss.moneybook.core.navigation.TopBarActions
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionFormField
-import io.github.chsssssss.moneybook.feature.yearend.presentation.component.label
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.action_cancel
 import moneybook.shared.generated.resources.action_delete
