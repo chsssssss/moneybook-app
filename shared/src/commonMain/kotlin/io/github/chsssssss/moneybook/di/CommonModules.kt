@@ -403,7 +403,7 @@ val settingsModule = module {
     viewModelOf(::DataViewModel)
 }
 
-/** 스토어 결제를 연결하면 플랫폼 모듈이 [PurchaseStore]와 [UnlockCopy]를 제공하고 아래 기본 구현을 뺀다(ADR-0022). */
+/** 스토어에서 판매를 켜면(`PurchaseConfig`) 앱 모듈이 나중에 등록한 [PurchaseStore]와 [UnlockCopy]가 아래 기본 구현을 대신한다(ADR-0027). */
 val purchaseModule = module {
     single<PurchaseStore> { NoPurchaseStore() }
     single<UnlockCopy> { NoUnlockCopy() }
