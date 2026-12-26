@@ -5,17 +5,25 @@ import androidx.lifecycle.viewModelScope
 import io.github.chsssssss.moneybook.core.model.Account
 import io.github.chsssssss.moneybook.core.model.CardKind
 import io.github.chsssssss.moneybook.core.model.Category
+import io.github.chsssssss.moneybook.core.model.CategoryIcon
 import io.github.chsssssss.moneybook.core.model.CategoryType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
+import io.github.chsssssss.moneybook.core.model.TransactionValidationError
 import io.github.chsssssss.moneybook.core.util.AmountInput
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.PaymentCard
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.CategoryInput
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveCategoryResult
+import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveCategoryUseCase
+import io.github.chsssssss.moneybook.feature.ledger.presentation.category.CategoryEditor
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurrenceFrequency
+import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurrencePattern
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringKind
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringRule
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringTarget
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RuleStatus
+import io.github.chsssssss.moneybook.feature.recurring.domain.service.RecurrenceEngine
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.GetRecurringRuleUseCase
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.RecurringRuleError
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.RecurringRuleInput
@@ -38,10 +46,17 @@ data class RecurringEditArgs(val ruleId: String?)
 /** 확정 시 만드는 거래 유형. 지출은 계좌 또는 카드(체크·신용)로 결제한다. */
 enum class RecurringType { EXPENSE, INCOME, TRANSFER }
 
+/**
+ * 입력 단계. 새로 만들 때 지출은 금액 → 이름·카테고리 → 일정 → 결제수단, 수입·이체는 금액 → 이름·계좌 → 일정 순서다.
+ * 수정은 [SUMMARY]에서 시작해 고칠 단계만 연다.
+ */
+enum class RecurringStep { AMOUNT, DETAIL, SCHEDULE, PAYMENT, SUMMARY }
+
 enum class RecurringField { AMOUNT, ACCOUNT, TO_ACCOUNT, CATEGORY }
 
 data class RecurringEditUiState(
     val isNew: Boolean,
+    val step: RecurringStep = if (isNew) RecurringStep.AMOUNT else RecurringStep.SUMMARY,
     val isLoading: Boolean = true,
     val notFound: Boolean = false,
     val type: RecurringType = RecurringType.EXPENSE,
@@ -56,10 +71,15 @@ data class RecurringEditUiState(
     val categoryId: String? = null,
     val frequency: RecurrenceFrequency = RecurrenceFrequency.MONTHLY,
     val intervalText: String = "1",
+    /** "직접 정하기"를 골라 몇 번에 한 번인지 적는 중인지. 아니면 간격은 1이다. */
+    val isCustomInterval: Boolean = false,
+    /** 다음 예정일 미리 보기의 기준일(오늘). */
+    val today: LocalDate? = null,
     val startDate: LocalDate? = null,
     val endDate: LocalDate? = null,
     val trialEndDate: LocalDate? = null,
-    val autoConfirm: Boolean = false,
+    /** 자동 기록을 원하는지. 새로 만들 때는 켜 둔다(ADR-0025). 실제로 쓰이는 값은 [confirmsAutomatically]다. */
+    val autoConfirm: Boolean = isNew,
     val memo: String = "",
     /** 수정 중인 규칙의 상태(새 규칙이면 null). */
     val status: RuleStatus? = null,
@@ -70,11 +90,44 @@ data class RecurringEditUiState(
     val originalSchedule: Triple<RecurrenceFrequency, Int, LocalDate>? = null,
     val missing: Set<RecurringField> = emptySet(),
     val errors: List<RecurringRuleError> = emptyList(),
+    /** '+ 추가'로 만들고 있는 카테고리. null이면 창을 닫은 상태. */
+    val newCategory: CategoryEditor? = null,
+    val isDirty: Boolean = false,
     val isSaving: Boolean = false,
     val confirmEnd: Boolean = false,
     val isDone: Boolean = false,
 ) {
     val isReadOnly: Boolean get() = status == RuleStatus.ENDED
+
+    val startsFromSummary: Boolean get() = !isNew
+
+    val canStepBack: Boolean get() = step != if (isNew) RecurringStep.AMOUNT else RecurringStep.SUMMARY
+
+    /** 이 단계의 버튼이 저장인지. */
+    val isLastStep: Boolean
+        get() = step == RecurringStep.SUMMARY ||
+            isNew && step == if (type == RecurringType.EXPENSE) RecurringStep.PAYMENT else RecurringStep.SCHEDULE
+
+    val hasUnsavedChanges: Boolean get() = isDirty && !isDone && !isReadOnly && !notFound
+
+    /** 키패드로 적은 금액. 비어 있으면 0. */
+    val amount: Long get() = AmountInput.parse(amountText) ?: 0L
+
+    /** 지금 고른 일정. 간격·종료일이 잘못됐으면 null. */
+    val pattern: RecurrencePattern?
+        get() {
+            val interval = intervalText.toIntOrNull() ?: return null
+            val start = startDate ?: return null
+            if (RecurrencePattern.validate(interval, start, endDate) != null) return null
+            return RecurrencePattern(frequency, interval, start, endDate)
+        }
+
+    /** 오늘부터 가까운 예정일 [PREVIEW_COUNT]개. */
+    val nextDates: List<LocalDate>
+        get() {
+            val from = today ?: return emptyList()
+            return pattern?.let { RecurrenceEngine.nextDates(it, from, PREVIEW_COUNT) }.orEmpty()
+        }
 
     val kinds: List<RecurringKind> get() = kindsOf(type)
 
@@ -88,14 +141,19 @@ data class RecurringEditUiState(
 
     val categories: List<Category>
         get() {
-            val wanted = if (type == RecurringType.INCOME) CategoryType.INCOME else CategoryType.EXPENSE
-            return allCategories.filter { it.type == wanted && (it.isActive || it.id == categoryId) }
+            return allCategories.filter { it.type == categoryType && (it.isActive || it.id == categoryId) }
         }
+
+    val categoryType: CategoryType
+        get() = if (type == RecurringType.INCOME) CategoryType.INCOME else CategoryType.EXPENSE
 
     val needsCategory: Boolean get() = type != RecurringType.TRANSFER
 
     /** 변동 금액은 자동 확정할 수 없다(명세 6.8). */
     val canAutoConfirm: Boolean get() = !isVariableAmount
+
+    /** 저장할 자동 확정 값. 변동 금액으로 바꿨다가 되돌리면 고른 값이 살아난다. */
+    val confirmsAutomatically: Boolean get() = autoConfirm && canAutoConfirm
 
     val willSplit: Boolean
         get() {
@@ -106,6 +164,8 @@ data class RecurringEditUiState(
         }
 
     companion object {
+        private const val PREVIEW_COUNT = 3
+
         fun kindsOf(type: RecurringType): List<RecurringKind> = when (type) {
             RecurringType.EXPENSE -> listOf(RecurringKind.FIXED_EXPENSE, RecurringKind.SUBSCRIPTION, RecurringKind.OTHER)
             RecurringType.INCOME -> listOf(RecurringKind.INCOME, RecurringKind.OTHER)
@@ -115,23 +175,36 @@ data class RecurringEditUiState(
 }
 
 sealed interface RecurringEditUiEvent {
-    data class TypeSelected(val type: RecurringType) : RecurringEditUiEvent
+    /** 금액 단계의 지출·수입·이체 버튼. 유형을 정하고 다음 단계로 간다. */
+    data class TypeConfirmed(val type: RecurringType) : RecurringEditUiEvent
+    data object StepConfirmed : RecurringEditUiEvent
+    data class StepOpened(val step: RecurringStep) : RecurringEditUiEvent
+    data object StepBack : RecurringEditUiEvent
+    data object AddCategoryClicked : RecurringEditUiEvent
+    data class NewCategoryNameChanged(val name: String) : RecurringEditUiEvent
+    data class NewCategoryIconChanged(val icon: CategoryIcon) : RecurringEditUiEvent
+    data object NewCategorySave : RecurringEditUiEvent
+    data object NewCategoryDismissed : RecurringEditUiEvent
     data class KindSelected(val kind: RecurringKind) : RecurringEditUiEvent
     data class NameChanged(val value: String) : RecurringEditUiEvent
-    data class AmountChanged(val value: String) : RecurringEditUiEvent
+    data class Digits(val digits: String) : RecurringEditUiEvent
+    data object Backspace : RecurringEditUiEvent
+    data class QuickAdd(val amount: Long) : RecurringEditUiEvent
     data class VariableAmountChanged(val value: Boolean) : RecurringEditUiEvent
     data class AccountSelected(val id: String) : RecurringEditUiEvent
     data class CardSelected(val id: String) : RecurringEditUiEvent
     data class ToAccountSelected(val id: String) : RecurringEditUiEvent
     data class CategorySelected(val id: String) : RecurringEditUiEvent
     data class FrequencySelected(val frequency: RecurrenceFrequency) : RecurringEditUiEvent
+    data object CustomIntervalSelected : RecurringEditUiEvent
+    data class UnitSelected(val frequency: RecurrenceFrequency) : RecurringEditUiEvent
     data class IntervalChanged(val value: String) : RecurringEditUiEvent
+    data class IntervalStepped(val delta: Int) : RecurringEditUiEvent
     data class StartDateSelected(val date: LocalDate) : RecurringEditUiEvent
     data class EndDateSelected(val date: LocalDate?) : RecurringEditUiEvent
     data class TrialEndDateSelected(val date: LocalDate?) : RecurringEditUiEvent
     data class AutoConfirmChanged(val value: Boolean) : RecurringEditUiEvent
     data class MemoChanged(val value: String) : RecurringEditUiEvent
-    data object Save : RecurringEditUiEvent
     data object Pause : RecurringEditUiEvent
     data object Resume : RecurringEditUiEvent
     data object End : RecurringEditUiEvent
@@ -147,6 +220,7 @@ class RecurringEditViewModel(
     private val saveRule: SaveRecurringRuleUseCase,
     private val setRuleStatus: SetRuleStatusUseCase,
     private val getToday: GetTodayUseCase,
+    private val saveCategory: SaveCategoryUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RecurringEditUiState(isNew = args.ruleId == null))
@@ -159,6 +233,7 @@ class RecurringEditViewModel(
             _uiState.update { state ->
                 val withData = state.copy(
                     isLoading = false,
+                    today = getToday(),
                     allAccounts = reference.accounts,
                     allCategories = reference.categories,
                     allCards = reference.cards,
@@ -177,26 +252,19 @@ class RecurringEditViewModel(
 
     fun onEvent(event: RecurringEditUiEvent) {
         if (_uiState.value.isReadOnly && event !is RecurringEditUiEvent.EndDismissed) return
+        if (event.changesForm) _uiState.update { it.copy(isDirty = true) }
         when (event) {
-            is RecurringEditUiEvent.TypeSelected -> _uiState.update {
-                if (it.type == event.type) it else it.copy(
-                    type = event.type,
-                    kind = RecurringEditUiState.kindsOf(event.type).first(),
-                    categoryId = null,
-                    toAccountId = null,
-                    cardId = null,
-                    accountId = it.accountId ?: it.accounts.firstOrNull { account -> account.isActive }?.id,
-                    missing = emptySet(),
-                    errors = emptyList(),
-                )
-            }
+            is RecurringEditUiEvent.TypeConfirmed -> confirmType(event.type)
+            RecurringEditUiEvent.StepConfirmed -> confirmStep()
+            is RecurringEditUiEvent.StepOpened -> _uiState.update { it.copy(step = event.step) }
+            RecurringEditUiEvent.StepBack -> _uiState.update { if (it.canStepBack) it.copy(step = it.previousStep()) else it }
             is RecurringEditUiEvent.KindSelected -> _uiState.update { it.copy(kind = event.kind) }
             is RecurringEditUiEvent.NameChanged -> _uiState.update { it.copy(name = event.value, errors = emptyList()) }
-            is RecurringEditUiEvent.AmountChanged -> _uiState.update {
-                it.copy(amountText = AmountInput.sanitize(event.value), missing = it.missing - RecurringField.AMOUNT)
-            }
+            is RecurringEditUiEvent.Digits -> _uiState.update { it.withAmount(AmountInput.append(it.amountText, event.digits)) }
+            RecurringEditUiEvent.Backspace -> _uiState.update { it.withAmount(AmountInput.backspace(it.amountText)) }
+            is RecurringEditUiEvent.QuickAdd -> _uiState.update { it.withAmount(AmountInput.add(it.amountText, event.amount)) }
             is RecurringEditUiEvent.VariableAmountChanged -> _uiState.update {
-                it.copy(isVariableAmount = event.value, autoConfirm = it.autoConfirm && !event.value)
+                it.copy(isVariableAmount = event.value)
             }
             is RecurringEditUiEvent.AccountSelected -> _uiState.update {
                 it.copy(accountId = event.id, cardId = null, missing = it.missing - RecurringField.ACCOUNT, errors = emptyList())
@@ -210,7 +278,19 @@ class RecurringEditViewModel(
             is RecurringEditUiEvent.CategorySelected -> _uiState.update {
                 it.copy(categoryId = event.id, missing = it.missing - RecurringField.CATEGORY, errors = emptyList())
             }
-            is RecurringEditUiEvent.FrequencySelected -> _uiState.update { it.copy(frequency = event.frequency) }
+            is RecurringEditUiEvent.FrequencySelected -> _uiState.update {
+                it.copy(frequency = event.frequency, intervalText = "1", isCustomInterval = false, errors = emptyList())
+            }
+            // 매월·매주 등과 같은 1은 직접 정할 까닭이 없어 2부터 보여 준다.
+            RecurringEditUiEvent.CustomIntervalSelected -> _uiState.update {
+                if (it.isCustomInterval) it else it.copy(isCustomInterval = true, intervalText = DEFAULT_CUSTOM_INTERVAL)
+            }
+            is RecurringEditUiEvent.UnitSelected -> _uiState.update { it.copy(frequency = event.frequency) }
+            is RecurringEditUiEvent.IntervalStepped -> _uiState.update {
+                val next = ((it.intervalText.toIntOrNull() ?: 0) + event.delta)
+                    .coerceIn(RecurrencePattern.MIN_INTERVAL, RecurrencePattern.MAX_INTERVAL)
+                it.copy(intervalText = next.toString(), errors = emptyList())
+            }
             is RecurringEditUiEvent.IntervalChanged -> _uiState.update {
                 it.copy(intervalText = event.value.filter(Char::isDigit).take(MAX_INTERVAL_DIGITS), errors = emptyList())
             }
@@ -219,7 +299,14 @@ class RecurringEditViewModel(
             is RecurringEditUiEvent.TrialEndDateSelected -> _uiState.update { it.copy(trialEndDate = event.date) }
             is RecurringEditUiEvent.AutoConfirmChanged -> _uiState.update { it.copy(autoConfirm = event.value && it.canAutoConfirm) }
             is RecurringEditUiEvent.MemoChanged -> _uiState.update { it.copy(memo = event.value) }
-            RecurringEditUiEvent.Save -> save()
+            RecurringEditUiEvent.AddCategoryClicked ->
+                _uiState.update { it.copy(newCategory = CategoryEditor(categoryId = null, name = "")) }
+            is RecurringEditUiEvent.NewCategoryNameChanged ->
+                _uiState.update { it.copy(newCategory = it.newCategory?.copy(name = event.name, error = null)) }
+            is RecurringEditUiEvent.NewCategoryIconChanged ->
+                _uiState.update { it.copy(newCategory = it.newCategory?.copy(icon = event.icon)) }
+            RecurringEditUiEvent.NewCategorySave -> saveNewCategory()
+            RecurringEditUiEvent.NewCategoryDismissed -> _uiState.update { it.copy(newCategory = null) }
             RecurringEditUiEvent.Pause -> changeStatus(RuleStatusAction.PAUSE)
             RecurringEditUiEvent.Resume -> changeStatus(RuleStatusAction.RESUME)
             RecurringEditUiEvent.End -> _uiState.update { it.copy(confirmEnd = true) }
@@ -231,19 +318,72 @@ class RecurringEditViewModel(
         }
     }
 
+    /** 유형을 바꾸면 그 유형에 맞지 않는 선택(분류·카테고리·카드·입금 계좌)을 비운다. */
+    private fun confirmType(type: RecurringType) {
+        _uiState.update {
+            if (it.step != RecurringStep.AMOUNT || it.startsFromSummary) return@update it
+            if (it.amount <= 0) return@update it.copy(missing = setOf(RecurringField.AMOUNT))
+            val typed = if (it.type == type) it else it.copy(
+                type = type,
+                kind = RecurringEditUiState.kindsOf(type).first(),
+                categoryId = null,
+                toAccountId = null,
+                cardId = null,
+                accountId = it.accountId ?: it.accounts.firstOrNull { account -> account.isActive }?.id,
+                missing = emptySet(),
+                errors = emptyList(),
+            )
+            typed.copy(step = RecurringStep.DETAIL)
+        }
+    }
+
+    /** 이 단계에서 적은 것만 확인하고 다음 단계로 간다. 마지막 단계면 저장한다. */
+    private fun confirmStep() {
+        val state = _uiState.value
+        val missing = state.missingFields().filterTo(mutableSetOf()) { state.stepOf(it) == state.step }
+        val errors = when (state.step) {
+            RecurringStep.DETAIL -> state.detailErrors()
+            RecurringStep.SCHEDULE -> state.scheduleErrors()
+            RecurringStep.AMOUNT, RecurringStep.PAYMENT, RecurringStep.SUMMARY -> emptyList()
+        }
+        when {
+            state.step != RecurringStep.SUMMARY && (missing.isNotEmpty() || errors.isNotEmpty()) ->
+                _uiState.update { it.copy(missing = missing, errors = errors) }
+            state.isLastStep -> save()
+            else -> _uiState.update { it.copy(step = it.nextStep(), missing = emptySet(), errors = emptyList()) }
+        }
+    }
+
+    private fun saveNewCategory() {
+        val state = _uiState.value
+        val editor = state.newCategory ?: return
+        if (editor.isSaving) return
+        _uiState.update { it.copy(newCategory = editor.copy(isSaving = true)) }
+        viewModelScope.launch {
+            val result = saveCategory(CategoryInput(id = null, name = editor.name, type = state.categoryType, icon = editor.icon))
+            val categories = observeReferenceData().first().categories
+            _uiState.update {
+                when (result) {
+                    is SaveCategoryResult.Saved -> it.copy(
+                        allCategories = categories,
+                        newCategory = null,
+                        isDirty = true,
+                        categoryId = result.categoryId,
+                        missing = it.missing - RecurringField.CATEGORY,
+                    )
+                    is SaveCategoryResult.Invalid -> it.copy(newCategory = editor.copy(error = result.error, isSaving = false))
+                    SaveCategoryResult.NotFound -> it.copy(newCategory = null)
+                }
+            }
+        }
+    }
+
     private fun save() {
         val state = _uiState.value
         if (state.isSaving || state.isLoading) return
-        val amount = AmountInput.parse(state.amountText)?.takeIf { it > 0 }
-        val missing = buildSet {
-            if (amount == null) add(RecurringField.AMOUNT)
-            val card = state.cardId?.takeIf { state.type == RecurringType.EXPENSE }
-            if (state.accountId == null && card == null) add(RecurringField.ACCOUNT)
-            if (state.type == RecurringType.TRANSFER && state.toAccountId == null) add(RecurringField.TO_ACCOUNT)
-            if (state.needsCategory && state.categoryId == null) add(RecurringField.CATEGORY)
-        }
+        val missing = state.missingFields()
         val start = state.startDate
-        if (missing.isNotEmpty() || amount == null || start == null) {
+        if (missing.isNotEmpty() || start == null) {
             _uiState.update { it.copy(missing = missing) }
             return
         }
@@ -256,14 +396,14 @@ class RecurringEditViewModel(
             name = state.name,
             kind = state.kind,
             target = target,
-            amount = amount,
+            amount = state.amount,
             isVariableAmount = state.isVariableAmount,
             frequency = state.frequency,
             // 숫자가 아니면 0으로 보내 범위 오류로 알린다.
             interval = state.intervalText.toIntOrNull() ?: 0,
             startDate = start,
             endDate = state.endDate,
-            autoConfirm = state.autoConfirm && state.canAutoConfirm,
+            autoConfirm = state.confirmsAutomatically,
             trialEndDate = state.trialEndDate.takeIf { state.kind == RecurringKind.SUBSCRIPTION },
             memo = state.memo,
         )
@@ -271,7 +411,11 @@ class RecurringEditViewModel(
         viewModelScope.launch {
             when (val result = saveRule(args.ruleId, input)) {
                 is SaveRecurringRuleResult.Saved -> _uiState.update { it.copy(isSaving = false, isDone = true) }
-                is SaveRecurringRuleResult.Invalid -> _uiState.update { it.copy(isSaving = false, errors = result.errors) }
+                is SaveRecurringRuleResult.Invalid -> _uiState.update {
+                    // 새로 만들 때는 고칠 수 있는 단계로 데려간다. 수정은 요약에서 바로 알린다.
+                    val target = result.errors.firstNotNullOfOrNull { error -> error.step }?.takeIf { _ -> it.isNew }
+                    it.copy(isSaving = false, errors = result.errors, step = target ?: it.step)
+                }
                 SaveRecurringRuleResult.NotFound -> _uiState.update { it.copy(isSaving = false, notFound = true) }
             }
         }
@@ -309,6 +453,7 @@ class RecurringEditViewModel(
             isVariableAmount = rule.isVariableAmount,
             frequency = rule.pattern.frequency,
             intervalText = rule.pattern.interval.toString(),
+            isCustomInterval = rule.pattern.interval != 1,
             startDate = rule.pattern.startDate,
             endDate = rule.pattern.endDate,
             trialEndDate = rule.trialEndDate,
@@ -339,5 +484,100 @@ class RecurringEditViewModel(
 
     private companion object {
         const val MAX_INTERVAL_DIGITS = 2
+        const val DEFAULT_CUSTOM_INTERVAL = "2"
     }
 }
+
+private fun RecurringEditUiState.withAmount(text: String) = copy(amountText = text, missing = missing - RecurringField.AMOUNT)
+
+private fun RecurringEditUiState.previousStep(): RecurringStep = when {
+    startsFromSummary -> RecurringStep.SUMMARY
+    step == RecurringStep.PAYMENT -> RecurringStep.SCHEDULE
+    step == RecurringStep.SCHEDULE -> RecurringStep.DETAIL
+    else -> RecurringStep.AMOUNT
+}
+
+private fun RecurringEditUiState.nextStep(): RecurringStep = when {
+    startsFromSummary -> RecurringStep.SUMMARY
+    step == RecurringStep.AMOUNT -> RecurringStep.DETAIL
+    step == RecurringStep.DETAIL -> RecurringStep.SCHEDULE
+    else -> RecurringStep.PAYMENT
+}
+
+private fun RecurringEditUiState.missingFields(): Set<RecurringField> = buildSet {
+    if (amount <= 0) add(RecurringField.AMOUNT)
+    val card = cardId?.takeIf { type == RecurringType.EXPENSE }
+    if (accountId == null && card == null) add(RecurringField.ACCOUNT)
+    if (type == RecurringType.TRANSFER && toAccountId == null) add(RecurringField.TO_ACCOUNT)
+    if (needsCategory && categoryId == null) add(RecurringField.CATEGORY)
+}
+
+/** [field]를 채우는 단계. 지출의 결제수단만 따로 고르고, 나머지 계좌는 이름과 함께 고른다. */
+private fun RecurringEditUiState.stepOf(field: RecurringField): RecurringStep = when (field) {
+    RecurringField.AMOUNT -> RecurringStep.AMOUNT
+    RecurringField.ACCOUNT -> if (type == RecurringType.EXPENSE) RecurringStep.PAYMENT else RecurringStep.DETAIL
+    RecurringField.TO_ACCOUNT, RecurringField.CATEGORY -> RecurringStep.DETAIL
+}
+
+private fun RecurringEditUiState.detailErrors(): List<RecurringRuleError> = buildList {
+    if (name.isBlank()) add(RecurringRuleError.NameBlank)
+    if (name.trim().length > SaveRecurringRuleUseCase.MAX_NAME_LENGTH) add(RecurringRuleError.NameTooLong)
+    if (type == RecurringType.TRANSFER && accountId != null && accountId == toAccountId) {
+        add(RecurringRuleError.Target(TransactionValidationError.SameTransferAccounts))
+    }
+}
+
+private fun RecurringEditUiState.scheduleErrors(): List<RecurringRuleError> {
+    val start = startDate ?: return emptyList()
+    val error = RecurrencePattern.validate(intervalText.toIntOrNull() ?: 0, start, endDate) ?: return emptyList()
+    return listOf(RecurringRuleError.Pattern(error))
+}
+
+/** 저장할 때 걸린 문제를 고칠 수 있는 단계. 결제수단·계좌 문제는 마지막 단계에 그대로 보여 준다. */
+private val RecurringRuleError.step: RecurringStep?
+    get() = when (this) {
+        RecurringRuleError.NameBlank, RecurringRuleError.NameTooLong -> RecurringStep.DETAIL
+        is RecurringRuleError.Pattern, is RecurringRuleError.ChangeBeforeSettled -> RecurringStep.SCHEDULE
+        is RecurringRuleError.Target, RecurringRuleError.RuleEnded -> null
+    }
+
+/** 입력 값을 바꾸는 이벤트인지. 단계 이동·상태 변경·창 열고 닫기는 입력이 아니다. */
+private val RecurringEditUiEvent.changesForm: Boolean
+    get() = when (this) {
+        is RecurringEditUiEvent.TypeConfirmed,
+        RecurringEditUiEvent.StepConfirmed,
+        is RecurringEditUiEvent.StepOpened,
+        RecurringEditUiEvent.StepBack,
+        RecurringEditUiEvent.AddCategoryClicked,
+        is RecurringEditUiEvent.NewCategoryNameChanged,
+        is RecurringEditUiEvent.NewCategoryIconChanged,
+        RecurringEditUiEvent.NewCategorySave,
+        RecurringEditUiEvent.NewCategoryDismissed,
+        RecurringEditUiEvent.Pause,
+        RecurringEditUiEvent.Resume,
+        RecurringEditUiEvent.End,
+        RecurringEditUiEvent.EndConfirmed,
+        RecurringEditUiEvent.EndDismissed,
+        -> false
+        is RecurringEditUiEvent.KindSelected,
+        is RecurringEditUiEvent.NameChanged,
+        is RecurringEditUiEvent.Digits,
+        RecurringEditUiEvent.Backspace,
+        is RecurringEditUiEvent.QuickAdd,
+        is RecurringEditUiEvent.VariableAmountChanged,
+        is RecurringEditUiEvent.AccountSelected,
+        is RecurringEditUiEvent.CardSelected,
+        is RecurringEditUiEvent.ToAccountSelected,
+        is RecurringEditUiEvent.CategorySelected,
+        is RecurringEditUiEvent.FrequencySelected,
+        RecurringEditUiEvent.CustomIntervalSelected,
+        is RecurringEditUiEvent.UnitSelected,
+        is RecurringEditUiEvent.IntervalChanged,
+        is RecurringEditUiEvent.IntervalStepped,
+        is RecurringEditUiEvent.StartDateSelected,
+        is RecurringEditUiEvent.EndDateSelected,
+        is RecurringEditUiEvent.TrialEndDateSelected,
+        is RecurringEditUiEvent.AutoConfirmChanged,
+        is RecurringEditUiEvent.MemoChanged,
+        -> true
+    }

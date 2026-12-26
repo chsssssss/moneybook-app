@@ -392,7 +392,7 @@ private fun moneybookEntryProvider(
             )
         }
         entry<RecurringEditRoute>(clazzContentKey = key) { route ->
-            RecurringEditScreen(ruleId = route.ruleId, onDone = { navigator.goBack() })
+            RecurringEditScreen(ruleId = route.ruleId, onDone = { navigator.goBack() }, topBarKey = route)
         }
         entry<SearchRoute>(clazzContentKey = key) {
             PaidScreen { SearchScreen(onTransactionClick = { navigator.navigate(TransactionEditRoute(transactionId = it)) }) }

@@ -293,7 +293,7 @@ val recurringModule = module {
     factoryOf(::ObserveScheduledPeriodUseCase)
     factoryOf(::GetRecurringRuleUseCase)
     viewModelOf(::RecurringViewModel)
-    viewModel { (args: RecurringEditArgs) -> RecurringEditViewModel(args, get(), get(), get(), get(), get()) }
+    viewModel { (args: RecurringEditArgs) -> RecurringEditViewModel(args, get(), get(), get(), get(), get(), get()) }
 }
 
 val catalogModule = module {

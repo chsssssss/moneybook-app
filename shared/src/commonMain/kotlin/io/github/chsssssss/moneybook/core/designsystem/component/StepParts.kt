@@ -345,17 +345,17 @@ fun CardMark(kind: CardKind, modifier: Modifier = Modifier) {
 }
 
 /**
- * 적은 내용을 모아 보는 목록의 한 줄: 이름, 값, 오른쪽 화살표. 누르면 그 항목을 고친다.
+ * 적은 내용을 모아 보는 목록의 한 줄: 이름, 값, 오른쪽 화살표. 누르면 그 항목을 고친다. [onClick]이 null이면 보기만 한다.
  *
  * @param valueLeading 값 바로 앞에 둘 표시(카테고리 아이콘 등). null이면 값만 보여 준다
  */
 @Composable
-fun SummaryRow(label: String, value: String, onClick: () -> Unit, valueLeading: (@Composable () -> Unit)? = null) {
+fun SummaryRow(label: String, value: String, onClick: (() -> Unit)?, valueLeading: (@Composable () -> Unit)? = null) {
     val spacing = MoneybookTheme.spacing
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .heightIn(min = SUMMARY_ROW_HEIGHT)
             .padding(vertical = spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
@@ -377,7 +377,7 @@ fun SummaryRow(label: String, value: String, onClick: () -> Unit, valueLeading: 
                 modifier = Modifier.weight(1f, fill = false),
             )
         }
-        RowChevron()
+        if (onClick != null) RowChevron()
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
