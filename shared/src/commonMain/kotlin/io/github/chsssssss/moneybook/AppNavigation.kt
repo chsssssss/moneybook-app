@@ -12,6 +12,7 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
@@ -183,12 +185,14 @@ fun MoneybookNavigation(
     // 탭마다 데코레이터(상태 저장소·ViewModel 저장소)를 따로 두어, 보이지 않는 탭의 화면 상태도 유지한다.
     val entriesByTab: Map<TopLevelDestination, List<NavEntry<NavKey>>> =
         TopLevelDestination.entries.associateWith { tab ->
+            val saveableDecorator = rememberSaveableStateHolderNavEntryDecorator<NavKey>(rememberSaveableStateHolder())
+            val viewModelDecorator = rememberViewModelStoreNavEntryDecorator<NavKey>()
             rememberDecoratedNavEntries(
                 backStack = backStacks.getValue(tab),
-                entryDecorators = listOf(
-                    rememberSaveableStateHolderNavEntryDecorator(rememberSaveableStateHolder()),
-                    rememberViewModelStoreNavEntryDecorator(),
-                ),
+                // 목록을 매번 새로 만들면 NavDisplay가 화면이 바뀐 줄 알고 전환을 다시 시작하므로 기억해 둔다.
+                entryDecorators = remember(saveableDecorator, viewModelDecorator) {
+                    listOf(OpaqueScreenDecorator, saveableDecorator, viewModelDecorator)
+                },
                 entryProvider = moneybookEntryProvider(tab, navigator),
             )
         }
@@ -275,6 +279,17 @@ fun MoneybookNavigation(
                 )
             }
         }
+    }
+}
+
+/**
+ * 모든 화면에 불투명한 바탕을 깐다. 화면 전환 중에는 이전 화면과 새 화면이 함께 그려지는데(iOS는 이전 화면이 왼쪽에 남는다)
+ * 바탕이 없으면 이전 화면이 비쳐 글자가 겹친다. [Surface]는 아래 화면으로 터치가 새는 것도 막는다.
+ */
+private val OpaqueScreenDecorator = NavEntryDecorator<NavKey> { entry ->
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        // Surface는 최소 크기를 안쪽에 넘기므로 Box로 한 번 감싸 화면 배치가 바뀌지 않게 한다.
+        Box { entry.Content() }
     }
 }
 
