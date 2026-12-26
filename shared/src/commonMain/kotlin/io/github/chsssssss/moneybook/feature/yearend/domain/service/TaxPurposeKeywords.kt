@@ -18,6 +18,7 @@ internal object TaxPurposeKeywords {
      * @param tokens 소문자로 바꿔 글자·숫자가 아닌 곳에서 나눈 낱말
      */
     fun find(tokens: List<String>): Pair<TaxTreatment, String>? {
+        if (isRent(tokens)) return (if (tokens.any { specialOf(it) != null }) TaxTreatment.GENERAL else TaxTreatment.MONTHLY_RENT) to "월세"
         val hit = tokens.indices.firstNotNullOfOrNull { index -> specialOf(tokens[index])?.let { index to it } }
             ?: splitWordOf(tokens)
             ?: return null
@@ -41,6 +42,10 @@ internal object TaxPurposeKeywords {
         }
         return words.firstOrNull { word -> tokens.any { word in it } }
     }
+
+    /** 살 집의 월세를 낸 말. '월세 보증금'·'사무실 월세'처럼 월세가 아니거나 내 집이 아닌 것은 아니다. */
+    fun isRent(tokens: List<String>): Boolean = tokens.any { RENT.matches(it) && !it.contains("전월세") } &&
+        tokens.none { token -> token in RENT_BLOCKER_EXACT || RENT_BLOCKERS.any { it in token } }
 
     fun isTraditionalMarket(tokens: List<String>): Boolean {
         val index = tokens.indexOfFirst { token -> token.removeSuffix("에서").endsWith("시장") && token !in NOT_MARKET }
@@ -132,6 +137,17 @@ internal object TaxPurposeKeywords {
     )
 
     private val NUMBERED_BUS = Regex("[a-z]?\\d+(-\\d+)?번?버스|버스\\d+번?")
+
+    /** "월세", "원룸월세", "월세이체", "12월세", "월세12월분". '월세금'·'월세일'처럼 다른 말이 붙으면 아니다. */
+    private val RENT = Regex(".*월세(비|값|이체|자동이체|송금|납부|입금|결제|카드결제|지출|냄|냈음|나감)?(\\d{1,2}월(분|치)?)?")
+
+    private val RENT_BLOCKERS = listOf(
+        "보증금", "계약", "중개", "복비", "수수료", "대출", "지원", "환급", "환불", "반환", "연체료", "이자", "세금", "신고", "빌려", "빌린",
+        "관리비", "공과금", "전기", "가스", "수도", "인터넷", "청소", "도배", "이사", "주차", "보험", "렌탈", "렌트", "광고",
+        "사무실", "상가", "가게", "매장", "점포", "창고", "공장", "작업실", "연습실", "숙소",
+        "부모", "엄마", "아빠", "동생", "친구", "누나", "언니", "오빠", "아들",
+    )
+    private val RENT_BLOCKER_EXACT = setOf("오피스", "딸", "형")
 
     private val SUBWAY_LINE = Regex("\\d호선")
 

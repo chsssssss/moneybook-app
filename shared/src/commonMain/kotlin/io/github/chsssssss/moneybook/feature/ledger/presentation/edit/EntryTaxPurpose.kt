@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -33,14 +31,11 @@ import io.github.chsssssss.moneybook.feature.yearend.domain.service.TaxPurposeGu
 import io.github.chsssssss.moneybook.feature.yearend.presentation.component.purposeHelp
 import io.github.chsssssss.moneybook.feature.yearend.presentation.component.purposeLabel
 import moneybook.shared.generated.resources.Res
-import moneybook.shared.generated.resources.tx_tax_always
-import moneybook.shared.generated.resources.tx_tax_always_help
 import moneybook.shared.generated.resources.tx_tax_auto
 import moneybook.shared.generated.resources.tx_tax_by_category
 import moneybook.shared.generated.resources.tx_tax_by_history
 import moneybook.shared.generated.resources.tx_tax_by_word
 import moneybook.shared.generated.resources.tx_tax_more
-import moneybook.shared.generated.resources.tx_tax_remembers
 import moneybook.shared.generated.resources.tx_tax_to_auto
 import moneybook.shared.generated.resources.tx_tax_unsure
 import moneybook.shared.generated.resources.tx_tax_unsure_help
@@ -52,7 +47,6 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 internal fun TaxPurposeOptions(state: TransactionEditUiState, onEvent: (TransactionEditUiEvent) -> Unit) {
-    val spacing = MoneybookTheme.spacing
     var opensMore by rememberSaveable { mutableStateOf(false) }
     val showsMore = opensMore || state.taxPurpose in MORE_PURPOSES
     if (state.isTaxUnsure) Hint(stringResource(Res.string.tx_tax_unsure_help))
@@ -67,27 +61,6 @@ internal fun TaxPurposeOptions(state: TransactionEditUiState, onEvent: (Transact
         }
     }
     if (!showsMore) TextButton(onClick = { opensMore = true }) { Text(stringResource(Res.string.tx_tax_more)) }
-    val category = state.categories.firstOrNull { it.id == state.categoryId }?.name
-    if (state.canLinkTaxToCategory && category != null) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .toggleable(
-                    value = state.linksTaxToCategory,
-                    role = Role.Checkbox,
-                    onValueChange = { onEvent(TransactionEditUiEvent.LinkTaxToCategoryChanged(it)) },
-                )
-                .padding(vertical = spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-        ) {
-            Checkbox(checked = state.linksTaxToCategory, onCheckedChange = null)
-            Column {
-                Text(stringResource(Res.string.tx_tax_always, category), style = MaterialTheme.typography.bodyLarge)
-                Hint(stringResource(Res.string.tx_tax_always_help))
-            }
-        }
-    }
     if (!state.isTaxAuto) {
         TextButton(onClick = { onEvent(TransactionEditUiEvent.TaxAutoSelected) }) { Text(stringResource(Res.string.tx_tax_to_auto)) }
     }
@@ -115,10 +88,9 @@ private fun PurposeRow(label: String, help: String, selected: Boolean, onClick: 
     }
 }
 
-/** 고른 줄의 설명: 앱이 정했으면 그 까닭, 사용자가 골랐으면 다음에도 따라간다는 안내. 둘 다 아니면 null. */
+/** 앱이 정했을 때 고른 줄에 보일 까닭. 사용자가 골랐으면 null이고 원래 설명을 보인다. */
 @Composable
 private fun selectedNote(state: TransactionEditUiState): String? {
-    if (state.remembersTaxPick) return stringResource(Res.string.tx_tax_remembers, state.description.trim())
     if (!state.isTaxAuto) return null
     val guess = state.taxGuess.takeIf { state.storedTax == null }
     val category = state.categories.firstOrNull { it.id == state.categoryId }?.name
