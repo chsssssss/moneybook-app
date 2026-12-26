@@ -63,6 +63,7 @@ import io.github.chsssssss.moneybook.core.navigation.SearchRoute
 import io.github.chsssssss.moneybook.core.navigation.SettingsRoute
 import io.github.chsssssss.moneybook.core.navigation.StatisticsRoute
 import io.github.chsssssss.moneybook.core.navigation.TaxClassifyRoute
+import io.github.chsssssss.moneybook.core.navigation.TaxReviewRoute
 import io.github.chsssssss.moneybook.core.navigation.TopBarActionsState
 import io.github.chsssssss.moneybook.core.navigation.TopLevelBackStacks
 import io.github.chsssssss.moneybook.core.navigation.TransactionEditRoute
@@ -98,6 +99,7 @@ import io.github.chsssssss.moneybook.feature.settings.presentation.SettingsScree
 import io.github.chsssssss.moneybook.feature.statistics.presentation.StatisticsScreen
 import io.github.chsssssss.moneybook.feature.yearend.presentation.YearEndTaxScreen
 import io.github.chsssssss.moneybook.feature.yearend.presentation.classify.TaxClassifyScreen
+import io.github.chsssssss.moneybook.feature.yearend.presentation.review.TaxReviewScreen
 import io.github.chsssssss.moneybook.feature.yearend.presentation.setting.YearEndTaxSettingScreen
 import kotlinx.datetime.LocalDate
 import moneybook.shared.generated.resources.Res
@@ -130,6 +132,7 @@ import moneybook.shared.generated.resources.title_settings
 import moneybook.shared.generated.resources.title_transaction_add
 import moneybook.shared.generated.resources.title_transaction_edit
 import moneybook.shared.generated.resources.title_unlock
+import moneybook.shared.generated.resources.title_tax_review
 import moneybook.shared.generated.resources.title_year_end_tax
 import moneybook.shared.generated.resources.title_year_end_tax_classify
 import moneybook.shared.generated.resources.title_year_end_tax_setting
@@ -321,6 +324,7 @@ private fun moneybookEntryProvider(
                     year = route.year,
                     onOpenSetting = { navigator.navigate(YearEndTaxSettingRoute(it)) },
                     onOpenClassify = { navigator.navigate(TaxClassifyRoute) },
+                    onOpenReview = { navigator.navigate(TaxReviewRoute(it)) },
                 )
             }
         }
@@ -328,6 +332,9 @@ private fun moneybookEntryProvider(
             PaidScreen { YearEndTaxSettingScreen(year = route.year, onDone = { navigator.goBack() }, topBarKey = route) }
         }
         entry<TaxClassifyRoute>(clazzContentKey = key) { PaidScreen { TaxClassifyScreen() } }
+        entry<TaxReviewRoute>(clazzContentKey = key) { route ->
+            PaidScreen { TaxReviewScreen(year = route.year, onDone = { navigator.goBack() }) }
+        }
         entry<AssetRoute>(clazzContentKey = key) {
             AssetScreen(
                 onAccountClick = { navigator.navigate(AccountDetailRoute(it)) },
@@ -471,7 +478,7 @@ private fun PaidScreen(content: @Composable () -> Unit) {
 /** 통째로 유료인 화면. [PaidScreen]으로 감싼 화면과 같게 유지한다. */
 private fun isPaidRoute(key: NavKey): Boolean = when (key) {
     SearchRoute, SavingsRoute, SavingsEditRoute, CatalogSearchRoute, is CardPolicyRoute,
-    is YearEndTaxRoute, is YearEndTaxSettingRoute, TaxClassifyRoute,
+    is YearEndTaxRoute, is YearEndTaxSettingRoute, TaxClassifyRoute, is TaxReviewRoute,
     -> true
     else -> false
 }
@@ -482,7 +489,7 @@ private fun cardAddRoute(isPaidLocked: Boolean): Route = if (isPaidLocked) CardE
 /** 탭바를 숨기는 입력·수정 화면. */
 private fun isFormRoute(key: NavKey): Boolean = when (key) {
     is TransactionEditRoute, is AccountEditRoute, is CardEditRoute, is RecurringEditRoute,
-    SavingsEditRoute, is SavingsCloseRoute, is YearEndTaxSettingRoute,
+    SavingsEditRoute, is SavingsCloseRoute, is YearEndTaxSettingRoute, is TaxReviewRoute,
     -> true
     else -> false
 }
@@ -513,6 +520,7 @@ private fun titleOf(key: NavKey, tab: TopLevelDestination): StringResource = whe
     is YearEndTaxRoute -> Res.string.title_year_end_tax
     is YearEndTaxSettingRoute -> Res.string.title_year_end_tax_setting
     TaxClassifyRoute -> Res.string.title_year_end_tax_classify
+    is TaxReviewRoute -> Res.string.title_tax_review
     SettingsRoute -> Res.string.title_settings
     UnlockRoute -> Res.string.title_unlock
     LedgerRoute, StatisticsRoute, AssetRoute, CardRoute, RecurringRoute -> tab.label

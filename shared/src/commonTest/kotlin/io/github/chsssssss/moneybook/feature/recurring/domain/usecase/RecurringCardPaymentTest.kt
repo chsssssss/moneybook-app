@@ -3,6 +3,7 @@ package io.github.chsssssss.moneybook.feature.recurring.domain.usecase
 import io.github.chsssssss.moneybook.core.model.AccountType
 import io.github.chsssssss.moneybook.core.model.CategoryType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
+import io.github.chsssssss.moneybook.core.model.TaxTreatment
 import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.core.model.TransactionValidationError
 import io.github.chsssssss.moneybook.core.util.IdGenerator
@@ -23,6 +24,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import io.github.chsssssss.moneybook.feature.yearend.domain.repository.TaxPurposeReaderSource
+import io.github.chsssssss.moneybook.feature.yearend.domain.service.TaxPurposeHistory
+import io.github.chsssssss.moneybook.feature.yearend.domain.service.TaxPurposeReader
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -72,6 +77,28 @@ class RecurringCardPaymentTest {
         assertEquals(PaymentMethod.CreditCard("credit"), expense.payment)
         assertEquals(13_500L, expense.amount)
         assertEquals(ScheduleStatus.CONFIRMED, recurring.findScheduled(first.id)?.status)
+    }
+
+    @Test
+    fun confirmedExpenseGetsTaxPurposeFromName() = runTest {
+        val source = TaxPurposeReaderSource {
+            val past = Transaction.Expense(
+                "past", 1_000, LocalDate(2026, 11, 1), PaymentMethod.CreditCard("credit"), "sub", description = "모임",
+                createdAt = clock.now(), updatedAt = clock.now(), taxTreatment = TaxTreatment.CULTURE,
+            )
+            flowOf(TaxPurposeReader(emptyMap(), TaxPurposeHistory.from(listOf(past))))
+        }
+        val confirm = ConfirmScheduledUseCase(recurring, transactions, accounts, categories, runner, ids, clock, cards, source)
+        suspend fun taxOf(name: String, payment: PaymentMethod): TaxTreatment {
+            val ruleId = assertIs<SaveRecurringRuleResult.Saved>(save(null, input(payment).copy(name = name))).ruleId
+            val result = assertIs<ConfirmScheduledResult.Confirmed>(confirm(recurring.byRule(ruleId).first().id))
+            return assertIs<Transaction.Expense>(transactions.findById(result.transactionId)).taxTreatment
+        }
+        val credit = PaymentMethod.CreditCard("credit")
+        assertEquals(TaxTreatment.PUBLIC_TRANSPORT, taxOf("지하철 정기권", credit))
+        assertEquals(TaxTreatment.CULTURE, taxOf("모임", credit))
+        assertEquals(TaxTreatment.AUTO, taxOf("넷플릭스", credit))
+        assertEquals(TaxTreatment.AUTO, taxOf("지하철 정기권", PaymentMethod.Account("bank")))
     }
 
     @Test

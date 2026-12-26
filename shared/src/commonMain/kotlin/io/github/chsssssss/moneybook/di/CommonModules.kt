@@ -98,7 +98,12 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.DeleteTransac
 import io.github.chsssssss.moneybook.feature.yearend.data.repository.RoomYearEndTaxRepository
 import io.github.chsssssss.moneybook.feature.yearend.domain.repository.YearEndTaxRepository
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.GetYearEndTaxSettingUseCase
-import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveCategoryTaxRulesUseCase
+import io.github.chsssssss.moneybook.feature.yearend.domain.repository.TaxPurposeReaderSource
+import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveTaxPurposeReaderUseCase
+import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveTaxReviewUseCase
+import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.SaveTaxReviewUseCase
+import io.github.chsssssss.moneybook.feature.yearend.presentation.review.TaxReviewArgs
+import io.github.chsssssss.moneybook.feature.yearend.presentation.review.TaxReviewViewModel
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveTaxClassificationUseCase
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveYearEndTaxUseCase
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.SaveYearEndTaxSettingUseCase
@@ -362,13 +367,16 @@ val yearEndTaxModule = module {
     singleOf(::RoomYearEndTaxRepository) bind YearEndTaxRepository::class
     factoryOf(::ObserveYearEndTaxUseCase)
     factoryOf(::ObserveTaxClassificationUseCase)
-    factoryOf(::ObserveCategoryTaxRulesUseCase)
+    factoryOf(::ObserveTaxPurposeReaderUseCase) bind TaxPurposeReaderSource::class
+    factoryOf(::ObserveTaxReviewUseCase)
+    factoryOf(::SaveTaxReviewUseCase)
     factoryOf(::GetYearEndTaxSettingUseCase)
     factoryOf(::SaveYearEndTaxSettingUseCase)
     factoryOf(::SetCategoryTaxRuleUseCase)
     factoryOf(::SetSubscriptionAccountUseCase)
     viewModelOf(::TaxClassifyViewModel)
-    viewModel { (args: YearEndTaxArgs) -> YearEndTaxViewModel(args, get()) }
+    viewModel { (args: YearEndTaxArgs) -> YearEndTaxViewModel(args, get(), get()) }
+    viewModel { (args: TaxReviewArgs) -> TaxReviewViewModel(args, get(), get(), get()) }
     viewModel { (args: YearEndTaxSettingArgs) -> YearEndTaxSettingViewModel(args, get(), get()) }
 }
 

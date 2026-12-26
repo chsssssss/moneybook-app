@@ -126,10 +126,7 @@
     <string name="tx_none">없음</string>
     <string name="tx_extras">기타 설정</string>
     <string name="tx_extras_default">기본값</string>
-    <string name="tx_extras_help">그대로 두면 기본값으로 저장돼요</string>
     <string name="tx_extras_reset">기본값으로</string>
-    <string name="tx_tax_question">무엇에 쓴 돈인가요?</string>
-    <string name="tx_tax_help">모르면 일반 지출로 두면 돼요. 신용카드인지 체크카드인지는 결제수단을 보고 앱이 나눠요</string>
     <string name="tx_tax_general">일반 지출</string>
     <string name="tx_tax_general_help">대부분 이걸로 두면 돼요</string>
     <string name="tx_tax_transport">버스·지하철 요금</string>
@@ -143,11 +140,17 @@
     <string name="tx_tax_more">월세·전세대출·공제에서 빼기</string>
     <string name="tx_tax_always">앞으로 '%1$s'에 쓴 돈은 항상 이렇게</string>
     <string name="tx_tax_always_help">직접 고르지 않은 지난 지출도 함께 바뀌어요</string>
-    <string name="tx_tax_auto">%1$s (자동)</string>
+    <string name="tx_tax_auto">%1$s (자\u2060동)</string>
+    <string name="tx_tax_unsure">%1$s (나\u2060중\u2060에 확\u2060인)</string>
+    <string name="tx_tax_unsure_help">내용만으로는 알 수 없어요. 그대로 저장하면 연말정산의 '확인할 지출'에 모아 둬요</string>
+    <string name="tx_tax_by_word">'%1$s' 보고 골랐어요</string>
+    <string name="tx_tax_by_history">지난번에 저장한 대로 골랐어요</string>
+    <string name="tx_tax_by_category">'%1$s' 카테고리에 연결해 뒀어요</string>
+    <string name="tx_tax_remembers">다음에도 '%1$s' 적으면 이렇게 골라요</string>
+    <string name="tx_tax_to_auto">자동으로 다시 고르기</string>
     <string name="tx_cash_receipt">현금영수증을 받았어요</string>
     <string name="tx_cash_receipt_help">받은 것만 연말정산에 넣어요</string>
     <string name="tx_payment_with_receipt">%1$s · 현금영수증</string>
-    <string name="tx_extras_tax">연말정산 %1$s</string>
     <string name="tx_extras_exclusions">실적 항목 %1$d개</string>
     <string name="tx_extras_excluded">합계 제외</string>
     <string name="tx_extras_card_only">카드로 결제할 때만 쓰여요</string>
@@ -201,6 +204,7 @@
     <string name="category_icon">아이콘</string>
     <string name="tx_category_add">추가</string>
     <!-- 여러 줄 입력 -->
+    <string name="multi_entry_tax">연말정산: %1$s</string>
     <string name="multi_entry_capture">캡처에서 가져오기</string>
     <string name="multi_entry_capture_help">결제 내역 캡처의 글자를 휴대폰 안에서 읽어요. 사진은 저장하거나 보내지 않아요.</string>
     <string name="multi_entry_capture_reading">글자를 읽고 있어요</string>
@@ -836,6 +840,17 @@
     <string name="yet_classify_accounts">청약통장</string>
     <string name="yet_classify_accounts_help">고른 통장으로 이체한 금액을 청약 납입액으로 계산해요.</string>
     <string name="yet_classify_no_accounts">등록한 계좌가 없어요</string>
+    <string name="title_tax_review">확인할 지출</string>
+    <string name="tax_review_open">확인할 지출 %1$d건</string>
+    <string name="tax_review_open_body">한 번에 고를 수 있어요</string>
+    <string name="tax_review_help">맞는지 보고 아래 버튼을 한 번만 누르면 돼요</string>
+    <string name="tax_review_dates">%1$s 외 %2$d건</string>
+    <string name="tax_review_market">시장 안 가게에서 쓴 돈이면 전통시장이에요</string>
+    <string name="tax_review_gym">시설 이용료면 책·공연·영화(문화비), PT·강습비면 일반이에요</string>
+    <string name="tax_review_history">같은 내용의 다른 기록과 같게 골랐어요</string>
+    <string name="tax_review_save">%1$d건 이대로 저장</string>
+    <string name="tax_review_skip">나중에</string>
+    <string name="tax_review_empty">확인할 지출이 없어요</string>
     <string name="yet_treatment_auto">자동</string>
     <string name="yet_treatment_general">일반</string>
     <string name="yet_treatment_lease_loan">전세대출</string>

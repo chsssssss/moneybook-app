@@ -102,6 +102,10 @@ data class YearEndTaxSettingRoute(val year: Int) : Route
 @Serializable
 data object TaxClassifyRoute : Route
 
+/** 연말정산 종류를 확인할 지출. */
+@Serializable
+data class TaxReviewRoute(val year: Int) : Route
+
 @Serializable
 data object SettingsRoute : Route
 
@@ -139,6 +143,7 @@ val navSavedStateConfiguration = SavedStateConfiguration {
             subclass(YearEndTaxRoute::class, YearEndTaxRoute.serializer())
             subclass(YearEndTaxSettingRoute::class, YearEndTaxSettingRoute.serializer())
             subclass(TaxClassifyRoute::class, TaxClassifyRoute.serializer())
+            subclass(TaxReviewRoute::class, TaxReviewRoute.serializer())
             subclass(UnlockRoute::class, UnlockRoute.serializer())
         }
     }

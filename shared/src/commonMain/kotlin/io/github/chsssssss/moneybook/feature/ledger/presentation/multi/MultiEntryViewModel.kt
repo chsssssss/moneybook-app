@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.chsssssss.moneybook.core.model.Account
 import io.github.chsssssss.moneybook.core.model.Category
 import io.github.chsssssss.moneybook.core.model.CategoryType
+import io.github.chsssssss.moneybook.core.model.TaxTreatment
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.EntryDraft
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.EntryPayment
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionFormField
@@ -41,6 +42,8 @@ data class MultiEntryUiState(
     val cards: List<PaymentCard> = emptyList(),
     /** 활성 카테고리(지출·수입). */
     val categories: List<Category> = emptyList(),
+    /** [drafts]와 같은 순서의 연말정산 종류. 계산에 들어가지 않으면 null. */
+    val taxPurposes: List<TaxTreatment?> = emptyList(),
     val isSaving: Boolean = false,
     /** 저장하지 못한 줄([drafts]의 위치). 아무것도 저장되지 않은 상태다. */
     val failedIndex: Int? = null,
@@ -158,7 +161,7 @@ class MultiEntryViewModel(
 
     /** 저장하는 동안에는 바꾸지 않는다. 바꾸면 이전 저장 오류 표시를 지운다. */
     private fun change(transform: (MultiEntryUiState) -> MultiEntryUiState) {
-        _uiState.update { if (it.isSaving) it else transform(it).copy(failedIndex = null) }
+        _uiState.update { if (it.isSaving) it else transform(it).copy(failedIndex = null).withTaxPurposes() }
     }
 
     private fun edit(index: Int, transform: (EntryDraft) -> EntryDraft) = change { state ->
@@ -167,8 +170,11 @@ class MultiEntryViewModel(
 
     private fun MultiEntryUiState.reread(): MultiEntryUiState {
         val suggestions = reader?.read(text, defaultDate) ?: return this
-        return copy(drafts = EntryDraft.merge(drafts, suggestions))
+        return copy(drafts = EntryDraft.merge(drafts, suggestions)).withTaxPurposes()
     }
+
+    private fun MultiEntryUiState.withTaxPurposes(): MultiEntryUiState =
+        copy(taxPurposes = drafts.map { draft -> reader?.taxPurposeOf(draft) })
 
     private fun addFromCapture() {
         val state = _uiState.value
@@ -196,7 +202,7 @@ class MultiEntryViewModel(
         val state = _uiState.value
         if (!state.canSave) return
         // 안내만 하는 줄은 빼고 저장하되, 오류 위치를 되찾을 수 있게 원래 위치를 함께 둔다.
-        val targets = state.drafts.withIndex().mapNotNull { (index, draft) -> draft.toForm()?.let { index to it } }
+        val targets = state.drafts.withIndex().mapNotNull { (index, draft) -> reader?.toForm(draft)?.let { index to it } }
         _uiState.update { it.copy(isSaving = true, failedIndex = null) }
         viewModelScope.launch {
             val result = submitTransactions(targets.map { it.second })

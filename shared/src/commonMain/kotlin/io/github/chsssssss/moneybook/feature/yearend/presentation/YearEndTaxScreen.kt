@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.yearend.presentation
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,10 +25,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
 import io.github.chsssssss.moneybook.core.designsystem.component.FitText
 import io.github.chsssssss.moneybook.core.designsystem.component.PeriodNavigator
+import io.github.chsssssss.moneybook.core.designsystem.component.RowChevron
 import io.github.chsssssss.moneybook.core.designsystem.component.SecondaryActionButton
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
@@ -37,6 +40,8 @@ import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.statistics_next_year
 import moneybook.shared.generated.resources.statistics_previous_year
 import moneybook.shared.generated.resources.statistics_year_title
+import moneybook.shared.generated.resources.tax_review_open
+import moneybook.shared.generated.resources.tax_review_open_body
 import moneybook.shared.generated.resources.title_year_end_tax_classify
 import moneybook.shared.generated.resources.yet_card_capped
 import moneybook.shared.generated.resources.yet_card_deduction
@@ -75,6 +80,7 @@ fun YearEndTaxScreen(
     year: Int,
     onOpenSetting: (year: Int) -> Unit,
     onOpenClassify: () -> Unit,
+    onOpenReview: (year: Int) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: YearEndTaxViewModel = koinViewModel { parametersOf(YearEndTaxArgs(year)) },
 ) {
@@ -100,6 +106,7 @@ fun YearEndTaxScreen(
             state.isError -> Box(Modifier.fillMaxWidth()) { ErrorContent(Modifier.align(Alignment.Center)) }
             summary == null -> Box(Modifier.fillMaxWidth()) { CircularProgressIndicator(Modifier.align(Alignment.Center)) }
             else -> {
+                if (state.reviewCount > 0) ReviewCard(state.reviewCount, onClick = { onOpenReview(state.year) })
                 IncomeDeductionCard(summary)
                 if (summary.usage.rent > 0 || summary.rentCredit != null) RentCreditCard(summary)
                 UsageCard(summary)
@@ -120,6 +127,27 @@ fun YearEndTaxScreen(
                 onClick = onOpenClassify,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+    }
+}
+
+/** 종류를 확인할 지출이 있을 때만 맨 위에 보인다. */
+@Composable
+private fun ReviewCard(count: Int, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer),
+        border = BorderStroke(1.dp, colors.primary),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(MoneybookTheme.spacing.lg), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                CardTitle(stringResource(Res.string.tax_review_open, count))
+                Text(stringResource(Res.string.tax_review_open_body), style = MaterialTheme.typography.bodySmall)
+            }
+            RowChevron()
         }
     }
 }
