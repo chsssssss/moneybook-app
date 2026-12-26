@@ -5,6 +5,10 @@ import io.github.chsssssss.moneybook.core.util.DocumentPicker
 import io.github.chsssssss.moneybook.core.util.IosDocumentPicker
 import io.github.chsssssss.moneybook.feature.ledger.data.capture.IosCaptureTextSource
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.CaptureTextSource
+import io.github.chsssssss.moneybook.feature.purchase.data.PurchaseConfig
+import io.github.chsssssss.moneybook.feature.purchase.data.StoreKitClient
+import io.github.chsssssss.moneybook.feature.purchase.data.StoreKitPurchaseStore
+import io.github.chsssssss.moneybook.feature.purchase.domain.repository.PurchaseStore
 import io.github.chsssssss.moneybook.feature.settings.data.reminder.IosEntryReminderScheduler
 import io.github.chsssssss.moneybook.feature.settings.data.reminder.IosNotificationPermission
 import io.github.chsssssss.moneybook.feature.settings.data.reminder.ReminderTapDelegate
@@ -28,10 +32,15 @@ internal val iosPlatformModule = module {
  */
 private var reminderTapDelegate: ReminderTapDelegate? = null
 
-/** iOS 앱 시작 시(SwiftUI App init) 한 번 호출한다. Swift에서는 `IosKoinKt.doInitKoin()`. */
-fun initKoin() {
+/** 판매를 켰을 때만 App Store 결제를 등록한다. 끄면 공통 모듈의 기본 구현이 모든 기능을 열어 둔다. */
+internal fun iosPurchaseModule(storeKit: StoreKitClient, isOnSale: Boolean = PurchaseConfig.IS_ON_SALE_APP_STORE) = module {
+    if (isOnSale) single<PurchaseStore> { StoreKitPurchaseStore(storeKit) }
+}
+
+/** iOS 앱 시작 시(SwiftUI App init) 한 번 호출한다. Swift에서는 `IosKoinKt.doInitKoin(storeKit:)`. */
+fun initKoin(storeKit: StoreKitClient) {
     val koin = startKoin {
-        modules(appModules(iosPlatformModule))
+        modules(appModules(iosPlatformModule) + iosPurchaseModule(storeKit))
     }.koin
     // 알림을 눌러 앱이 새로 켜진 경우도 받으려면 앱 시작이 끝나기 전에 등록해야 한다.
     val delegate = ReminderTapDelegate(koin.get())

@@ -4,7 +4,7 @@ import Shared
 @main
 struct iOSApp: App {
     init() {
-        IosKoinKt.doInitKoin()
+        IosKoinKt.doInitKoin(storeKit: StoreKitPurchaseClient())
     }
 
     var body: some Scene {
