@@ -43,7 +43,7 @@ class TaxPurposeSuggesterTest {
 
     @Test
     fun wordsDecideTransportAndCulture() {
-        assertEquals(ByWord(PUBLIC_TRANSPORT, "버스"), suggest("시외버스 예매"))
+        assertEquals(ByWord(PUBLIC_TRANSPORT, "버스"), suggest("버스 예매"))
         assertEquals(ByWord(PUBLIC_TRANSPORT, "ktx"), suggest("KTX 부산"))
         assertEquals(ByWord(CULTURE, "교보문고"), suggest("교보문고 강남점"))
         assertEquals(ByWord(CULTURE, "책"), suggest("쿠팡 책"))
@@ -51,10 +51,10 @@ class TaxPurposeSuggesterTest {
 
     @Test
     fun lookAlikesStayGeneral() {
-        listOf("택시", "버스 택시", "영화 팝콘", "전기차 충전", "관광버스", "쿠팡이츠").forEach {
+        listOf("버스 택시", "영화 팝콘", "교보문고 볼펜", "영화 저녁").forEach {
             assertEquals(GENERAL, suggest(it)?.treatment, it)
         }
-        assertNull(suggest("책상"))
+        listOf("책상", "메타버스", "전기차 충전", "관광버스", "쿠팡이츠", "이마트 강서점", "도서관", "서울시장님").forEach { assertNull(suggest(it), it) }
         assertNull(suggest("시장조사"))
     }
 
@@ -67,16 +67,28 @@ class TaxPurposeSuggesterTest {
 
     @Test
     fun ambiguousDescriptionIsAsked() {
-        assertEquals(Unsure(GENERAL), suggest("쿠팡"))
-        assertEquals(Unsure(GENERAL), suggest("헬스장"))
+        assertEquals(Unsure(GENERAL), suggest("헬스장 12월"))
         assertEquals(Unsure(TRADITIONAL_MARKET), suggest("중앙시장"))
     }
 
     @Test
     fun categoryRuleSilencesQuestionsButNotWords() {
-        assertNull(suggest("쿠팡", CULTURE))
+        assertNull(suggest("헬스장", CULTURE))
         assertEquals(ByWord(GENERAL, "택시"), suggest("택시", PUBLIC_TRANSPORT))
-        assertEquals(Unsure(GENERAL), suggest("쿠팡", TaxTreatment.AUTO))
+        assertEquals(Unsure(GENERAL), suggest("헬스장", TaxTreatment.AUTO))
+    }
+
+    @Test
+    fun mallIsPlainGeneralSpending() {
+        assertNull(suggest("쿠팡"))
+        assertNull(suggest("네이버페이"))
+    }
+
+    @Test
+    fun linkedCategoryStillLeavesOutKnownExceptions() {
+        assertEquals(ByWord(GENERAL, "노래방"), suggest("코인노래방", CULTURE))
+        assertEquals(ByWord(GENERAL, "주유"), suggest("주유소", PUBLIC_TRANSPORT))
+        assertNull(suggest("노래방"))
     }
 
     @Test
@@ -99,7 +111,8 @@ class TaxPurposeSuggesterTest {
     @Test
     fun varyingShopRemembersOnlyGeneral() {
         assertEquals(Remembered(GENERAL), suggest("쿠팡", null, past("쿠팡", GENERAL)))
-        assertEquals(Unsure(GENERAL), suggest("쿠팡", null, past("쿠팡", CULTURE)))
+        assertNull(suggest("쿠팡", null, past("쿠팡", CULTURE)))
+        assertEquals(Remembered(CULTURE), suggest("쿠팡 책", null, past("쿠팡 책", CULTURE)))
     }
 
     @Test
