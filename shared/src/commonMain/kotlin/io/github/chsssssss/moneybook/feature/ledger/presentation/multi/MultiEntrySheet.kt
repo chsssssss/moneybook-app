@@ -52,6 +52,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.label
 import io.github.chsssssss.moneybook.core.designsystem.component.monthDayLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.CategoryType
+import io.github.chsssssss.moneybook.core.model.TaxTreatment
 import io.github.chsssssss.moneybook.core.util.AmountInput
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.core.util.shouldAppendCardKind
@@ -59,6 +60,7 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.model.EntryDraft
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.EntryPayment
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionFormField
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.UnsupportedEntry
+import io.github.chsssssss.moneybook.feature.yearend.presentation.component.purposeLabel
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.PaymentCard
 import kotlinx.datetime.LocalDate
 import moneybook.shared.generated.resources.Res
@@ -92,6 +94,7 @@ import moneybook.shared.generated.resources.multi_entry_refund
 import moneybook.shared.generated.resources.multi_entry_remove
 import moneybook.shared.generated.resources.multi_entry_save
 import moneybook.shared.generated.resources.multi_entry_several_amounts
+import moneybook.shared.generated.resources.multi_entry_tax
 import moneybook.shared.generated.resources.multi_entry_title
 import moneybook.shared.generated.resources.multi_entry_transfer
 import moneybook.shared.generated.resources.tx_account_expense
@@ -143,6 +146,7 @@ fun MultiEntrySheet(state: MultiEntryUiState, onEvent: (MultiEntryUiEvent) -> Un
                     DraftRow(
                         draft = draft,
                         state = state,
+                        taxPurpose = state.taxPurposes.getOrNull(index),
                         failed = index == state.failedIndex,
                         onEdit = {
                             focusManager.clearFocus()
@@ -270,6 +274,7 @@ private fun Header(state: MultiEntryUiState) {
 private fun DraftRow(
     draft: EntryDraft,
     state: MultiEntryUiState,
+    taxPurpose: TaxTreatment?,
     failed: Boolean,
     onEdit: (EditTarget) -> Unit,
     onToggleType: () -> Unit,
@@ -340,6 +345,10 @@ private fun DraftRow(
             ValueChip(category ?: pickLabel(Res.string.tx_category), missing = category == null) { onEdit(EditTarget.CATEGORY) }
             val payment = paymentName(draft.payment, state)
             ValueChip(payment ?: pickLabel(paymentTitle(draft.type)), missing = payment == null) { onEdit(EditTarget.PAYMENT) }
+        }
+        // 저장한 뒤에 놀라지 않도록 일반이 아닌 종류로 정한 줄에만 알린다.
+        if (taxPurpose != null && taxPurpose != TaxTreatment.GENERAL) {
+            HintText(stringResource(Res.string.multi_entry_tax, stringResource(taxPurpose.purposeLabel)))
         }
     }
 }

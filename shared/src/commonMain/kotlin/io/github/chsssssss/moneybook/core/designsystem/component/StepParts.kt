@@ -1,6 +1,5 @@
 package io.github.chsssssss.moneybook.core.designsystem.component
 
-
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
@@ -16,13 +15,17 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -34,29 +37,46 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.chsssssss.moneybook.core.designsystem.theme.AmountTextStyles
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.CardKind
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
+import kotlinx.coroutines.flow.collectLatest
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.ic_check
 import moneybook.shared.generated.resources.ic_chevron_right
+import moneybook.shared.generated.resources.ic_expand_more
 import moneybook.shared.generated.resources.tx_quick_add_description
 import moneybook.shared.generated.resources.tx_quick_add_man
 import org.jetbrains.compose.resources.painterResource
@@ -270,6 +290,120 @@ fun ValueRow(label: String, value: String, onClick: () -> Unit, modifier: Modifi
     }
 }
 
+/**
+ * 이름과 지금 값을 보여 주고, 누르면 그 자리에서 아래로 펼쳐지는 칸. 펼치면 키보드를 내리고 내용이 보이게 스크롤한다.
+ *
+ * @param highlighted 값을 포인트색으로 강조할지
+ */
+@Composable
+fun ExpandableCard(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    highlighted: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val spacing = MoneybookTheme.spacing
+    val colors = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.medium
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Column(
+        modifier
+            .fillMaxWidth()
+            .revealWhen(expanded)
+            .clip(shape)
+            .background(if (expanded) Color.Transparent else colors.surfaceContainer)
+            .then(if (expanded) Modifier.border(1.dp, colors.primary, shape) else Modifier),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .expandable(expanded) { expanded = !expanded }
+                .heightIn(min = GRAY_ROW_HEIGHT)
+                .padding(horizontal = spacing.lg, vertical = spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            Text(label, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
+            Text(
+                value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (highlighted) colors.primary else colors.onSurfaceVariant,
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f),
+            )
+            ExpandIcon(expanded)
+        }
+        if (expanded) ExpandedContent(Modifier.padding(horizontal = spacing.lg), content)
+    }
+}
+
+@Composable
+private fun ExpandedContent(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val spacing = MoneybookTheme.spacing
+    Column(
+        modifier.fillMaxWidth().padding(bottom = spacing.md),
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+        content = content,
+    )
+}
+
+@Composable
+private fun ExpandIcon(expanded: Boolean) {
+    Icon(
+        painterResource(Res.drawable.ic_expand_more),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.rotate(if (expanded) 180f else 0f),
+    )
+}
+
+/** 누르면 펼치고 접는 줄. 화면 읽기 기능에 펼쳐졌는지 알려 준다. */
+fun Modifier.expandable(expanded: Boolean, onToggle: () -> Unit): Modifier =
+    clickable(role = Role.Button, onClick = onToggle).semantics {
+        if (expanded) {
+            collapse { onToggle(); true }
+        } else {
+            expand { onToggle(); true }
+        }
+    }
+
+/** [visible]이 되면 키보드를 내리고 이 칸이 화면에 들어오게 스크롤한다. 내용이 늘어나면 늘어난 곳까지 다시 스크롤한다. */
+@Composable
+private fun Modifier.revealWhen(visible: Boolean): Modifier {
+    val requester = remember { BringIntoViewRequester() }
+    val focusManager = LocalFocusManager.current
+    var height by remember { mutableIntStateOf(0) }
+    LaunchedEffect(visible) { if (visible) focusManager.clearFocus() }
+    LaunchedEffect(visible, height) { if (visible) requester.bringIntoView() }
+    // 줄어들 때는 스크롤하지 않도록 가장 컸던 높이만 본다.
+    return bringIntoViewRequester(requester).onSizeChanged { height = if (visible) maxOf(height, it.height) else 0 }
+}
+
+/**
+ * 입력 칸([field])과 그 결과를 보여 주는 바로 아래 줄([result]). 입력하는 동안 키보드가 [result]를 가리지 않게 함께 스크롤한다.
+ *
+ * @param text 입력 칸의 글. 바뀔 때마다 보이는지 다시 확인한다
+ */
+@Composable
+fun FieldWithResult(text: String, field: @Composable (Modifier) -> Unit, result: @Composable () -> Unit) {
+    val spacing = MoneybookTheme.spacing
+    val requester = remember { BringIntoViewRequester() }
+    val density = LocalDensity.current
+    val keyboard = WindowInsets.ime
+    var focused by remember { mutableStateOf(false) }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    // 결과 줄이 펼쳐져 있어도 접힌 줄 높이만큼만 본다. 전체를 보이려다 입력 칸이 밀려나면 안 된다.
+    val visible = with(density) { Rect(0f, 0f, size.width.toFloat(), size.height + (spacing.lg + RESULT_ROW_HEIGHT * fontScale).toPx()) }
+    LaunchedEffect(focused, text, visible) {
+        if (focused) snapshotFlow { keyboard.getBottom(density) }.collectLatest { requester.bringIntoView(visible) }
+    }
+    Column(Modifier.bringIntoViewRequester(requester), verticalArrangement = Arrangement.spacedBy(spacing.lg)) {
+        field(Modifier.onSizeChanged { size = it }.onFocusChanged { focused = it.isFocused })
+        result()
+    }
+}
+
 /** 누를 수 있는 회색 둥근 줄. 오른쪽 끝에 화살표를 둔다. */
 @Composable
 private fun GrayRow(onClick: () -> Unit, modifier: Modifier, content: @Composable RowScope.() -> Unit) {
@@ -382,6 +516,35 @@ fun SummaryRow(label: String, value: String, onClick: (() -> Unit)?, valueLeadin
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
+/** [SummaryRow]와 같은 모양이고, 누르면 그 자리에서 아래로 펼쳐지는 줄. */
+@Composable
+fun ExpandableSummaryRow(label: String, value: String, content: @Composable ColumnScope.() -> Unit) {
+    val spacing = MoneybookTheme.spacing
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().revealWhen(expanded)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .expandable(expanded) { expanded = !expanded }
+                .heightIn(min = SUMMARY_ROW_HEIGHT)
+                .padding(vertical = spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.md),
+        ) {
+            FormSectionLabel(label)
+            Text(
+                value,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f),
+            )
+            ExpandIcon(expanded)
+        }
+        if (expanded) ExpandedContent(Modifier, content)
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+}
+
 /** 누르면 다른 화면으로 가는 줄의 오른쪽 화살표. */
 @Composable
 fun RowChevron() {
@@ -390,6 +553,7 @@ fun RowChevron() {
 
 private val QUICK_ADD_MAN = listOf(1, 5, 10, 100)
 private const val MAN = 10_000L
+private val RESULT_ROW_HEIGHT = 60.dp
 private const val KOREAN_READING_MIN = 10_000L
 private val AMOUNT_FONT_SIZE = 36.sp
 private val AMOUNT_CURSOR_HEIGHT = 36.dp

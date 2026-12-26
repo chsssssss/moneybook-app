@@ -146,7 +146,6 @@ internal fun TransactionEditContent(
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
-    var showExtras by rememberSaveable { mutableStateOf(false) }
 
     // 앞 단계가 있으면 그리로 돌아가고, 첫 화면에서 입력한 내용이 있으면 나가기 전에 버릴지 묻는다.
     if (topBarKey != null) {
@@ -166,16 +165,14 @@ internal fun TransactionEditContent(
 
     val stepModifier = modifier.fillMaxSize().imePadding()
     val pickDate = { showDatePicker = true }
-    val openExtras = { showExtras = true }
     when (state.step) {
         EntryStep.AMOUNT -> AmountStep(state, onEvent, pickDate, stepModifier)
-        EntryStep.DETAIL -> DetailStep(state, onEvent, openExtras, onAddAccount, stepModifier)
+        EntryStep.DETAIL -> DetailStep(state, onEvent, onAddAccount, stepModifier)
         EntryStep.PAYMENT -> PaymentStep(state, onEvent, onAddAccount, onAddCard, stepModifier)
-        EntryStep.SUMMARY -> SummaryStep(state, onEvent, pickDate, openExtras, onCopy, onRefund, stepModifier)
+        EntryStep.SUMMARY -> SummaryStep(state, onEvent, pickDate, onCopy, onRefund, stepModifier)
         EntryStep.FORM -> SingleForm(state, onEvent, pickDate, onCopy, onAddAccount, stepModifier)
     }
 
-    if (showExtras) EntryExtrasDialog(state, onEvent, onDismiss = { showExtras = false })
     if (showDatePicker) {
         AppDatePickerDialog(
             initial = state.date,

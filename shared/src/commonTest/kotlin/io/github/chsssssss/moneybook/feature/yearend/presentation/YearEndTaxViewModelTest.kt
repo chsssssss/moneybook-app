@@ -7,6 +7,8 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedger
 import io.github.chsssssss.moneybook.feature.yearend.domain.model.YearEndTaxSetting
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.GetYearEndTaxSettingUseCase
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveTaxClassificationUseCase
+import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveTaxPurposeReaderUseCase
+import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveTaxReviewUseCase
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveYearEndTaxUseCase
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.SaveYearEndTaxSettingResult
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.SaveYearEndTaxSettingUseCase
@@ -124,6 +126,7 @@ class YearEndTaxViewModelTest {
         val vm = YearEndTaxViewModel(
             YearEndTaxArgs(2026),
             ObserveYearEndTaxUseCase(transactions, repository, ObserveTaxClassificationUseCase(repository)),
+            ObserveTaxReviewUseCase(transactions, ObserveTaxPurposeReaderUseCase(transactions, repository)),
         )
         assertEquals(200, vm.uiState.first { it.summary != null }.summary?.usage?.credit)
         vm.onEvent(YearEndTaxUiEvent.PreviousYear)

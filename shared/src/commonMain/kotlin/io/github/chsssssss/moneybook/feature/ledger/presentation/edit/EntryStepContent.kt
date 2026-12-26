@@ -43,6 +43,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.chsssssss.moneybook.core.designsystem.component.CardMark
+import io.github.chsssssss.moneybook.core.designsystem.component.ExpandableCard
+import io.github.chsssssss.moneybook.core.designsystem.component.ExpandableSummaryRow
+import io.github.chsssssss.moneybook.core.designsystem.component.FieldWithResult
 import io.github.chsssssss.moneybook.core.designsystem.component.FitText
 import io.github.chsssssss.moneybook.core.designsystem.component.InitialBadge
 import io.github.chsssssss.moneybook.core.designsystem.component.NumberKeypad
@@ -74,6 +77,7 @@ import moneybook.shared.generated.resources.action_save
 import moneybook.shared.generated.resources.asset_add_account
 import moneybook.shared.generated.resources.ic_add
 import moneybook.shared.generated.resources.ic_expand_more
+import moneybook.shared.generated.resources.title_year_end_tax
 import moneybook.shared.generated.resources.tx_account_expense
 import moneybook.shared.generated.resources.tx_add_card
 import moneybook.shared.generated.resources.tx_cash_receipt
@@ -210,7 +214,6 @@ private fun RowScope.TypeButton(type: EntryType, onEvent: (TransactionEditUiEven
 internal fun DetailStep(
     state: TransactionEditUiState,
     onEvent: (TransactionEditUiEvent) -> Unit,
-    onOpenExtras: () -> Unit,
     onAddAccount: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -218,13 +221,27 @@ internal fun DetailStep(
     EntryStepScaffold(state, onEvent, modifier) {
         StepQuestion(stringResource(if (isExpense) Res.string.tx_question_expense_detail else Res.string.tx_question_income_detail))
         CategoryChooser(state, onEvent)
-        OutlinedTextField(
-            value = state.description,
-            onValueChange = { onEvent(TransactionEditUiEvent.DescriptionChanged(it)) },
-            label = { Text(stringResource(Res.string.tx_description)) },
-            singleLine = true,
-            shape = MaterialTheme.shapes.medium,
-            modifier = Modifier.fillMaxWidth(),
+        FieldWithResult(
+            text = state.description,
+            field = { fieldModifier ->
+                OutlinedTextField(
+                    value = state.description,
+                    onValueChange = { onEvent(TransactionEditUiEvent.DescriptionChanged(it)) },
+                    label = { Text(stringResource(Res.string.tx_description)) },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = fieldModifier.fillMaxWidth(),
+                )
+            },
+            result = {
+                if (isExpense) {
+                    ExpandableCard(
+                        label = stringResource(Res.string.title_year_end_tax),
+                        value = taxSummary(state),
+                        highlighted = state.taxPurpose != TaxTreatment.GENERAL || state.isTaxUnsure,
+                    ) { TaxPurposeOptions(state, onEvent) }
+                }
+            },
         )
         if (!isExpense) {
             AccountChooser(
@@ -237,7 +254,11 @@ internal fun DetailStep(
                 onAddAccount = onAddAccount,
             )
         }
-        ValueRow(stringResource(Res.string.tx_extras), extrasSummary(state), onOpenExtras, highlighted = state.hasExtras || state.taxPurpose != TaxTreatment.GENERAL)
+        ExpandableCard(
+            label = stringResource(Res.string.tx_extras),
+            value = extrasSummary(state),
+            highlighted = state.hasExtras,
+        ) { EntryExtras(state, onEvent) }
     }
 }
 
@@ -321,7 +342,6 @@ internal fun SummaryStep(
     state: TransactionEditUiState,
     onEvent: (TransactionEditUiEvent) -> Unit,
     onPickDate: () -> Unit,
-    onOpenExtras: () -> Unit,
     onCopy: () -> Unit,
     onRefund: () -> Unit,
     modifier: Modifier = Modifier,
@@ -374,7 +394,10 @@ internal fun SummaryStep(
                     open(EntryStep.DETAIL),
                 )
             }
-            SummaryRow(stringResource(Res.string.tx_extras), extrasSummary(state), onOpenExtras)
+            if (state.type == EntryType.EXPENSE) {
+                ExpandableSummaryRow(stringResource(Res.string.title_year_end_tax), taxSummary(state)) { TaxPurposeOptions(state, onEvent) }
+            }
+            ExpandableSummaryRow(stringResource(Res.string.tx_extras), extrasSummary(state)) { EntryExtras(state, onEvent) }
             EntryErrors(state)
             if (state.isEdit) {
                 FlowRow(Modifier.padding(top = spacing.lg), horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {

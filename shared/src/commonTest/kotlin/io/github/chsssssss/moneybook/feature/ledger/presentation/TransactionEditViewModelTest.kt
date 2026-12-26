@@ -24,7 +24,7 @@ import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.EntryType
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditArgs
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditUiEvent
 import io.github.chsssssss.moneybook.feature.ledger.presentation.edit.TransactionEditViewModel
-import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveCategoryTaxRulesUseCase
+import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveTaxPurposeReaderUseCase
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.SetCategoryTaxRuleUseCase
 import io.github.chsssssss.moneybook.testing.FakeAccountRepository
 import io.github.chsssssss.moneybook.testing.FakeCategoryRepository
@@ -107,7 +107,7 @@ class TransactionEditViewModelTest {
         ),
         deleteTransaction = DeleteTransactionUseCase(transactions, FakeTransactionRunner()),
         saveCategory = SaveCategoryUseCase(categories, { "cat-${++seq}" }, clock, FakeTransactionRunner()),
-        observeCategoryTaxRules = ObserveCategoryTaxRulesUseCase(yearEndTax),
+        taxPurposes = ObserveTaxPurposeReaderUseCase(transactions, yearEndTax),
         setCategoryTaxRule = SetCategoryTaxRuleUseCase(yearEndTax, FakeTransactionRunner()),
         cardPaymentSuggestions = { suggestion },
     )
@@ -280,7 +280,7 @@ class TransactionEditViewModelTest {
         vm.onEvent(TransactionEditUiEvent.MemoChanged("메모"))
         vm.onEvent(TransactionEditUiEvent.ExtrasReset)
         val state = vm.uiState.value
-        assertEquals(TaxTreatment.AUTO, state.taxTreatment)
+        assertEquals(TaxTreatment.EXCLUDE, state.taxPurpose) // 연말정산은 기타 설정이 아니다
         assertEquals(PerformanceTag.None, state.performanceTag)
         assertFalse(state.excludedFromStats)
         assertEquals("", state.memo)
@@ -630,6 +630,203 @@ class TransactionEditViewModelTest {
         vm.onEvent(TransactionEditUiEvent.TaxTreatmentSelected(TaxTreatment.EXCLUDE))
         vm.onEvent(TransactionEditUiEvent.Save)
         assertEquals(TaxTreatment.EXCLUDE, (transactions.findById("r") as Transaction.Refund).taxTreatment)
+    }
+
+    private fun expense(
+        id: String,
+        description: String,
+        treatment: TaxTreatment = TaxTreatment.AUTO,
+        payment: PaymentMethod = PaymentMethod.CreditCard("visa"),
+        categoryId: String = "food",
+    ) = Transaction.Expense(
+        id, 5_000, today, payment, categoryId, description = description, createdAt = T0, updatedAt = T0, taxTreatment = treatment,
+    )
+
+    private fun TransactionEditViewModel.describe(text: String) = onEvent(TransactionEditUiEvent.DescriptionChanged(text))
+    private fun TransactionEditViewModel.pickTax(treatment: TaxTreatment) = onEvent(TransactionEditUiEvent.TaxTreatmentSelected(treatment))
+    private val TransactionEditViewModel.state get() = uiState.value
+    private suspend fun savedTax(id: String) = (transactions.findById(id) as Transaction.Expense).taxTreatment
+
+    private fun newCardExpense() = viewModel().also {
+        it.onEvent(TransactionEditUiEvent.Digits("5000"))
+        it.onEvent(TransactionEditUiEvent.CategorySelected("food"))
+        it.onEvent(TransactionEditUiEvent.CardSelected("visa"))
+    }
+
+    @Test
+    fun descriptionDecidesTaxPurposeWhileTyping() = runTest {
+        val vm = newCardExpense()
+        vm.describe("버스")
+        assertEquals(TaxTreatment.PUBLIC_TRANSPORT, vm.state.taxPurpose)
+        assertTrue(vm.state.isTaxAuto)
+        vm.describe("버스킹")
+        assertEquals(TaxTreatment.GENERAL, vm.state.taxPurpose)
+        vm.describe("교보문고")
+        assertEquals(TaxTreatment.CULTURE, vm.state.taxPurpose)
+        vm.describe("")
+        assertEquals(TaxTreatment.GENERAL, vm.state.taxPurpose)
+        assertEquals(TaxTreatment.AUTO, vm.state.savedTaxTreatment)
+        vm.describe("교보문고")
+        vm.onEvent(TransactionEditUiEvent.Save)
+        assertEquals(TaxTreatment.CULTURE, savedTax("tx-1"))
+    }
+
+    @Test
+    fun ownPickSurvivesLaterChangesUntilReturnedToAuto() = runTest {
+        val vm = newCardExpense()
+        vm.describe("교보문고")
+        vm.pickTax(TaxTreatment.GENERAL)
+        assertEquals(TaxTreatment.GENERAL, vm.state.savedTaxTreatment)
+        vm.describe("버스")
+        vm.onEvent(TransactionEditUiEvent.CategorySelected("cafe"))
+        assertEquals(TaxTreatment.GENERAL, vm.state.taxPurpose)
+        assertFalse(vm.state.isTaxAuto)
+
+        vm.onEvent(TransactionEditUiEvent.TaxAutoSelected)
+        assertTrue(vm.state.isTaxAuto)
+        assertEquals(TaxTreatment.PUBLIC_TRANSPORT, vm.state.taxPurpose)
+    }
+
+    /** 앱이 고른 것과 같은 것을 눌러도 그 뒤에 내용을 바꾸면 고른 값이 남아야 한다. */
+    @Test
+    fun pickingTheSuggestedPurposeAlsoCountsAsOwnPick() = runTest {
+        val vm = newCardExpense()
+        vm.describe("교보문고")
+        vm.pickTax(TaxTreatment.CULTURE)
+        vm.describe("모임")
+        assertEquals(TaxTreatment.CULTURE, vm.state.taxPurpose)
+        assertEquals(TaxTreatment.CULTURE, vm.state.savedTaxTreatment)
+    }
+
+    @Test
+    fun correctionIsRememberedForTheSameDescription() = runTest {
+        val first = newCardExpense()
+        first.describe("교보문고")
+        first.pickTax(TaxTreatment.GENERAL)
+        assertTrue(first.state.remembersTaxPick)
+        first.onEvent(TransactionEditUiEvent.Save)
+
+        val second = newCardExpense()
+        second.describe("교보 문고")
+        assertEquals(TaxTreatment.GENERAL, second.state.taxPurpose)
+        second.describe("영풍문고")
+        assertEquals(TaxTreatment.CULTURE, second.state.taxPurpose)
+    }
+
+    @Test
+    fun mallPickIsSavedButNotPromisedForNextTime() = runTest {
+        val vm = newCardExpense()
+        vm.describe("쿠팡")
+        assertEquals(TaxTreatment.GENERAL, vm.state.taxPurpose)
+        vm.pickTax(TaxTreatment.CULTURE)
+        assertFalse(vm.state.remembersTaxPick)
+        vm.onEvent(TransactionEditUiEvent.Save)
+        assertEquals(TaxTreatment.CULTURE, savedTax("tx-1"))
+        assertEquals(TaxTreatment.GENERAL, newCardExpense().also { it.describe("쿠팡") }.state.taxPurpose)
+    }
+
+    @Test
+    fun unsureDescriptionIsSavedAsAutoUnlessPicked() = runTest {
+        val vm = newCardExpense()
+        vm.describe("중앙시장")
+        assertTrue(vm.state.isTaxUnsure)
+        assertEquals(TaxTreatment.GENERAL, vm.state.taxPurpose)
+        assertEquals(TaxTreatment.AUTO, vm.state.savedTaxTreatment)
+        vm.pickTax(TaxTreatment.GENERAL)
+        assertFalse(vm.state.isTaxUnsure)
+        assertEquals(TaxTreatment.GENERAL, vm.state.savedTaxTreatment) // 다시 묻지 않게 고른 값을 남긴다
+        vm.onEvent(TransactionEditUiEvent.TaxAutoSelected)
+        vm.onEvent(TransactionEditUiEvent.AccountSelected("cash"))
+        vm.onEvent(TransactionEditUiEvent.StepOpened(EntryStep.PAYMENT))
+        assertFalse(vm.state.isTaxUnsure) // 현금은 확인할 지출에 모으지 않는다
+    }
+
+    @Test
+    fun guessedPurposeNeedsReceiptWhenPaidInCash() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionEditUiEvent.AccountSelected("cash"))
+        vm.describe("영화")
+        assertEquals(TaxTreatment.AUTO, vm.state.savedTaxTreatment)
+        vm.onEvent(TransactionEditUiEvent.CashReceiptChanged(true))
+        assertEquals(TaxTreatment.CULTURE, vm.state.savedTaxTreatment)
+        vm.pickTax(TaxTreatment.GENERAL)
+        assertEquals(TaxTreatment.GENERAL, vm.state.savedTaxTreatment)
+    }
+
+    @Test
+    fun guessMatchingLinkedCategoryStaysAuto() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionEditUiEvent.CardSelected("visa"))
+        vm.onEvent(TransactionEditUiEvent.CategorySelected("cafe"))
+        vm.describe("교보문고")
+        assertEquals(TaxTreatment.AUTO, vm.state.savedTaxTreatment)
+        vm.describe("버스")
+        assertEquals(TaxTreatment.PUBLIC_TRANSPORT, vm.state.savedTaxTreatment)
+    }
+
+    @Test
+    fun editingOldAutoRecordKeepsItUntilContentChanges() = runTest {
+        transactions.insert(expense("t", "교보문고"))
+        val vm = viewModel(TransactionEditArgs(transactionId = "t"))
+        assertEquals(TaxTreatment.GENERAL, vm.state.taxPurpose)
+        assertFalse(vm.state.hasUnsavedChanges)
+        vm.onEvent(TransactionEditUiEvent.MemoChanged("메모"))
+        assertEquals(TaxTreatment.AUTO, vm.state.savedTaxTreatment)
+
+        vm.describe("영풍문고")
+        assertEquals(TaxTreatment.CULTURE, vm.state.savedTaxTreatment)
+        vm.describe("교보문고")
+        assertEquals(TaxTreatment.AUTO, vm.state.savedTaxTreatment)
+        vm.pickTax(TaxTreatment.GENERAL)
+        assertEquals(TaxTreatment.GENERAL, vm.state.savedTaxTreatment) // 직접 일반으로 고르면 확인할 지출에서 빠진다
+    }
+
+    @Test
+    fun editingGuessedRecordFollowsNewDescriptionButOwnPickStays() = runTest {
+        transactions.insert(expense("guessed", "교보문고", TaxTreatment.CULTURE))
+        transactions.insert(expense("picked", "모임", TaxTreatment.CULTURE))
+
+        val guessed = viewModel(TransactionEditArgs(transactionId = "guessed"))
+        assertTrue(guessed.state.isTaxAuto)
+        assertEquals(TaxTreatment.CULTURE, guessed.state.savedTaxTreatment)
+        guessed.describe("버스")
+        assertEquals(TaxTreatment.PUBLIC_TRANSPORT, guessed.state.savedTaxTreatment)
+
+        val picked = viewModel(TransactionEditArgs(transactionId = "picked"))
+        assertFalse(picked.state.isTaxAuto)
+        picked.describe("버스")
+        assertEquals(TaxTreatment.CULTURE, picked.state.savedTaxTreatment)
+        picked.onEvent(TransactionEditUiEvent.TaxAutoSelected)
+        assertEquals(TaxTreatment.PUBLIC_TRANSPORT, picked.state.savedTaxTreatment)
+    }
+
+    @Test
+    fun copyIsTreatedAsNewRecord() = runTest {
+        transactions.insert(expense("t", "교보문고"))
+        transactions.insert(expense("p", "모임", TaxTreatment.CULTURE))
+        assertEquals(TaxTreatment.CULTURE, viewModel(TransactionEditArgs(copyFromId = "t")).state.savedTaxTreatment)
+        assertEquals(TaxTreatment.CULTURE, viewModel(TransactionEditArgs(copyFromId = "p")).state.savedTaxTreatment)
+    }
+
+    @Test
+    fun switchingTypeDropsPickAndGuessesAgain() = runTest {
+        val vm = viewModel()
+        vm.describe("영화")
+        vm.pickTax(TaxTreatment.GENERAL)
+        vm.onEvent(TransactionEditUiEvent.TypeSelected(EntryType.INCOME))
+        vm.onEvent(TransactionEditUiEvent.TypeSelected(EntryType.EXPENSE))
+        assertTrue(vm.state.isTaxAuto)
+        assertEquals(TaxTreatment.CULTURE, vm.state.taxPurpose)
+    }
+
+    @Test
+    fun resettingExtrasKeepsTaxPick() = runTest {
+        val vm = newCardExpense()
+        vm.pickTax(TaxTreatment.CULTURE)
+        vm.onEvent(TransactionEditUiEvent.MemoChanged("메모"))
+        vm.onEvent(TransactionEditUiEvent.ExtrasReset)
+        assertEquals("", vm.state.memo)
+        assertEquals(TaxTreatment.CULTURE, vm.state.savedTaxTreatment)
     }
 
     private val paymentDay = LocalDate(2026, 12, 14)

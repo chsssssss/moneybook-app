@@ -3,6 +3,7 @@ package io.github.chsssssss.moneybook.feature.ledger.presentation
 import io.github.chsssssss.moneybook.core.model.Category
 import io.github.chsssssss.moneybook.core.model.CategoryType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
+import io.github.chsssssss.moneybook.core.model.TaxTreatment
 import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.DefaultCategory
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.EntryPayment
@@ -100,6 +101,21 @@ class MultiEntryViewModelTest {
         assertEquals(today, saved.getValue("저녁").date)
         assertFalse(vm.state.isOpen)
         assertEquals("", vm.state.text)
+    }
+
+    @Test
+    fun expenseLinesGetTaxPurposeFromDescription() = runTest {
+        val vm = viewModel()
+        vm.type("교보문고 12000 visa\n영화 9000 bank\n중앙시장 5000 visa")
+        repeat(3) { vm.onEvent(MultiEntryUiEvent.CategorySelected(it, "etc")) }
+        assertEquals(listOf(TaxTreatment.CULTURE, null, TaxTreatment.GENERAL), vm.state.taxPurposes)
+        vm.onEvent(MultiEntryUiEvent.PaymentSelected(1, EntryPayment.Card("visa")))
+        assertEquals(TaxTreatment.CULTURE, vm.state.taxPurposes[1])
+        vm.onEvent(MultiEntryUiEvent.PaymentSelected(1, EntryPayment.Account("bank")))
+        vm.onEvent(MultiEntryUiEvent.Save)
+
+        val saved = transactions.state.value.values.filterIsInstance<Transaction.Expense>().associate { it.description to it.taxTreatment }
+        assertEquals(mapOf("교보문고" to TaxTreatment.CULTURE, "영화" to TaxTreatment.AUTO, "중앙시장" to TaxTreatment.AUTO), saved)
     }
 
     @Test
