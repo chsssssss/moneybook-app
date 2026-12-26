@@ -135,9 +135,9 @@
     <string name="tx_tax_culture_help">문화비로 계산해요. 박물관·미술관 입장료도 여기예요</string>
     <string name="tx_tax_market_help">시장 안 가게에서 쓴 돈이에요</string>
     <string name="tx_tax_rent_help">카드 사용액이 아니라 월세로 따로 계산해요</string>
-    <string name="tx_tax_lease_loan_help">전세대출 갚은 돈으로 따로 계산해요</string>
-    <string name="tx_tax_exclude_help">연말정산 계산에 넣지 않아요</string>
-    <string name="tx_tax_more">월세·전세대출·공제에서 빼기</string>
+    <string name="tx_tax_lease_loan_help">카드 사용액이 아니라 전세대출로 따로 계산해요</string>
+    <string name="tx_tax_exclude_help">회사 경비처럼 내가 공제받지 않을 돈이에요</string>
+    <string name="tx_tax_more">월세 등 다른 종류 더 보기</string>
     <string name="tx_tax_always">앞으로 '%1$s'에 쓴 돈은 항상 이렇게</string>
     <string name="tx_tax_always_help">직접 고르지 않은 지난 지출도 함께 바뀌어요</string>
     <string name="tx_tax_auto">%1$s (자\u2060동)</string>
@@ -811,7 +811,7 @@
     <string name="yet_until_minimum">기준까지 남은 금액</string>
     <string name="yet_other_title">주거비·청약 납입액</string>
     <string name="yet_left_out_title">계산에 넣지 않은 지출</string>
-    <string name="yet_excluded">공제에서 뺀 지출</string>
+    <string name="yet_excluded">연말정산에 넣지 않기로 한 지출</string>
     <string name="yet_uncounted">현금영수증 표시가 없는 현금·계좌 지출</string>
     <string name="yet_note">입력한 기준으로 계산한 참고용 금액이에요. 실제 공제 여부와 금액은 연말정산 간소화 자료와 회사 안내를 확인해 주세요.</string>
     <string name="yet_setting_help">국세청 안내를 보고 그 해 기준을 직접 넣어 주세요. 해당하지 않는 항목은 비워 두면 돼요.</string>
@@ -853,8 +853,8 @@
     <string name="tax_review_empty">확인할 지출이 없어요</string>
     <string name="yet_treatment_auto">자동</string>
     <string name="yet_treatment_general">일반</string>
-    <string name="yet_treatment_lease_loan">전세대출</string>
-    <string name="yet_treatment_exclude">공제에서 빼기</string>
+    <string name="yet_treatment_lease_loan">전세대출 갚은 돈</string>
+    <string name="yet_treatment_exclude">연말정산에 넣지 않기</string>
 
     <!-- 유료 기능 잠금(ADR-0022) -->
     <string name="title_unlock">모든 기능 열기</string>

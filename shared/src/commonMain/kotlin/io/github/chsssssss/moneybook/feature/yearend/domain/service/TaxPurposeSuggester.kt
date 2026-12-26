@@ -29,7 +29,7 @@ class TaxPurposeHistory private constructor(private val latest: Map<String, TaxT
         /**
          * 종류가 저장된 지출만 본다. 예전 기록을 고쳐도 그 값을 따르도록 최근 기준은 마지막으로 저장한 시각이다.
          *
-         * 현금·계좌 지출의 '공제에서 빼기'는 현금영수증이 없다는 뜻으로 저장됐을 수 있어 세지 않는다(ADR-0024).
+         * 현금·계좌 지출의 '연말정산에 넣지 않기'는 현금영수증이 없다는 뜻으로 저장됐을 수 있어 세지 않는다(ADR-0024).
          */
         fun from(transactions: Iterable<Transaction>): TaxPurposeHistory {
             val latest = HashMap<String, TaxTreatment>()
