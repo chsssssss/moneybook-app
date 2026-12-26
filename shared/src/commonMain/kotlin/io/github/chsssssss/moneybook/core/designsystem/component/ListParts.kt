@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -117,21 +116,6 @@ fun AddFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, vi
             contentColor = MaterialTheme.colorScheme.onPrimary,
         ) {
             Icon(painterResource(Res.drawable.ic_add), contentDescription = label)
-        }
-    }
-}
-
-/** [AddFab] 위에 두는 보조 버튼. 글자만 있는 알약 모양이고 + 버튼과 함께 보이고 숨는다. */
-@Composable
-fun SecondaryFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, visible: Boolean = true) {
-    AnimatedVisibility(visible = visible, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut(), modifier = modifier) {
-        ExtendedFloatingActionButton(
-            onClick = onClick,
-            shape = CircleShape,
-            containerColor = MaterialTheme.colorScheme.surfaceBright,
-            contentColor = MaterialTheme.colorScheme.primary,
-        ) {
-            Text(label, style = MaterialTheme.typography.labelLarge)
         }
     }
 }
