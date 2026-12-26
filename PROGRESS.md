@@ -79,6 +79,7 @@
 - 맥(2026-12-23, #91 병합본 d5e37c5, 머지된 main dd2d071과 같은 내용): `testAndroidHostTest` 631개·`iosSimulatorArm64Test` 633개 실패 0, `assembleDebug`·`xcodebuild` 성공, CI(Linux) 통과
 - CI(2026-12-24, main 36432a8, #108·#110·#111 포함): Linux·macOS(`iosSimulatorArm64Test`·`xcodebuild`) 통과
 - 클라우드(2026-12-24, #115): `testAndroidHostTest` 675개 중 1개 실패(백업 스키마 버전 상수) → 고친 뒤 그 테스트 통과, `assembleDebug` 성공. 브랜치 CI: Linux·macOS(`iosSimulatorArm64Test`·`xcodebuild`) 통과(#114, #115)
+- CI(2026-12-26, main 085be2e, #119·#120 포함): Linux·macOS(`iosSimulatorArm64Test`·`xcodebuild`) 통과
 - 미확인: 실기기, '다음 작업' 1의 화면
 
 ## Phase 9 체크리스트
@@ -284,7 +285,7 @@
 ## 세션 로그
 
 ### 2026-12-26 (단계별 입력 화면)
-- #119(새 기록), #120(고정 지출, 자동 기록 기본 켜짐) squash 머지(사용자 요청). 두 PR 모두 CI(Linux) 통과
+- #119(새 기록), #120(고정 지출, 자동 기록 기본 켜짐) squash 머지(사용자 요청). 두 PR 모두 CI(Linux) 통과, main(085be2e)에서 iOS 테스트·빌드까지 통과
 - 맥을 켤 수 없어 화면 확인은 '다음 작업' 1로 미룸. 스토어 스크린샷은 새 입력 화면으로 다시 찍어야 함
 
 ### 2026-12-25 (Android 실기기)
