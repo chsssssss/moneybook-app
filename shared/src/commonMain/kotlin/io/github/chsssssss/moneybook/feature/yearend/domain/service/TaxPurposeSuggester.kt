@@ -19,7 +19,7 @@ sealed interface TaxPurposeGuess {
     data class Unsure(override val treatment: TaxTreatment) : TaxPurposeGuess
 }
 
-/** 내용이 같은 지난 지출의 연말정산 종류(내용마다 가장 최근에 입력한 것). */
+/** 내용이 같은 지난 지출의 연말정산 종류(내용마다 가장 최근에 저장한 것). */
 class TaxPurposeHistory private constructor(private val latest: Map<String, TaxTreatment>) {
     fun find(description: String): TaxTreatment? = latest[normalizeEntryText(description)]
 
@@ -27,7 +27,7 @@ class TaxPurposeHistory private constructor(private val latest: Map<String, TaxT
         val Empty = TaxPurposeHistory(emptyMap())
 
         /**
-         * 종류가 저장된 지출만 본다. 최근 기준은 거래 날짜가 아니라 입력 시각이다.
+         * 종류가 저장된 지출만 본다. 예전 기록을 고쳐도 그 값을 따르도록 최근 기준은 마지막으로 저장한 시각이다.
          *
          * 현금·계좌 지출의 '공제에서 빼기'는 현금영수증이 없다는 뜻으로 저장됐을 수 있어 세지 않는다(ADR-0024).
          */
@@ -37,7 +37,7 @@ class TaxPurposeHistory private constructor(private val latest: Map<String, TaxT
                 .filterIsInstance<Transaction.Expense>()
                 .filter { it.taxTreatment != TaxTreatment.AUTO }
                 .filterNot { it.taxTreatment == TaxTreatment.EXCLUDE && it.payment is PaymentMethod.Account }
-                .sortedWith(compareBy<Transaction.Expense> { it.createdAt }.thenBy { it.id })
+                .sortedWith(compareBy<Transaction.Expense> { it.updatedAt }.thenBy { it.createdAt }.thenBy { it.id })
                 .forEach { expense ->
                     val name = normalizeEntryText(expense.description)
                     if (name.isNotEmpty()) latest[name] = expense.taxTreatment
@@ -59,18 +59,13 @@ object TaxPurposeSuggester {
      * @return 내용으로 알 수 있는 것이 없으면 null(카테고리 연결이나 일반을 따른다). '쿠팡' 같은 종합 쇼핑몰도 null이다.
      */
     fun suggest(description: String, categoryRule: TaxTreatment?, history: TaxPurposeHistory): TaxPurposeGuess? {
-        val tokens = description.lowercase().split(SEPARATOR).filter { it.isNotEmpty() }
+        val tokens = tokensOf(description)
         if (tokens.isEmpty()) return null
         val rule = categoryRule?.takeIf { it != TaxTreatment.AUTO }
-        val found = TaxPurposeKeywords.find(tokens)
-
         val remembered = history.find(description)
-        // 종합 쇼핑몰에서 한 번 책을 샀다고 다음 구매까지 문화비로 보면 공제액이 부푼다. 일반으로 고른 것만 기억한다.
-        if (remembered != null && (remembered == TaxTreatment.GENERAL || found != null || !TaxPurposeKeywords.isGeneralShop(tokens))) {
-            return TaxPurposeGuess.Remembered(remembered)
-        }
+        if (remembered != null && canRemember(remembered, tokens)) return TaxPurposeGuess.Remembered(remembered)
         if (rule != null && !rule.isCardUsage) return null
-        found?.let { (treatment, word) -> return TaxPurposeGuess.ByWord(treatment, word) }
+        TaxPurposeKeywords.find(tokens)?.let { (treatment, word) -> return TaxPurposeGuess.ByWord(treatment, word) }
         if (rule != null) {
             return TaxPurposeKeywords.exceptionTo(rule, tokens)?.let { TaxPurposeGuess.ByWord(TaxTreatment.GENERAL, it) }
         }
@@ -80,6 +75,18 @@ object TaxPurposeSuggester {
             else -> null
         }
     }
+
+    /** [description]에 [treatment]를 저장하면 다음에 같은 내용을 적을 때 따라가는지. */
+    fun remembers(description: String, treatment: TaxTreatment): Boolean {
+        val tokens = tokensOf(description)
+        return treatment != TaxTreatment.AUTO && tokens.isNotEmpty() && canRemember(treatment, tokens)
+    }
+
+    /** 종합 쇼핑몰에서 한 번 책을 샀다고 다음 구매까지 문화비로 보면 공제액이 부푼다. 일반으로 고른 것만 기억한다. */
+    private fun canRemember(treatment: TaxTreatment, tokens: List<String>): Boolean =
+        treatment == TaxTreatment.GENERAL || !TaxPurposeKeywords.isGeneralShop(tokens) || TaxPurposeKeywords.find(tokens) != null
+
+    private fun tokensOf(description: String): List<String> = description.lowercase().split(SEPARATOR).filter { it.isNotEmpty() }
 
     private val SEPARATOR = Regex("[^0-9a-z가-힣]+")
 }

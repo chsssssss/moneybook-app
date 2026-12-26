@@ -109,6 +109,12 @@ class TaxPurposeSuggesterTest {
     }
 
     @Test
+    fun correctingAnOlderRecordWins() {
+        val corrected = past("모임", GENERAL, at = 1).copy(updatedAt = Instant.fromEpochMilliseconds(9))
+        assertEquals(Remembered(GENERAL), suggest("모임", null, corrected, past("모임", CULTURE, at = 2)))
+    }
+
+    @Test
     fun varyingShopRemembersOnlyGeneral() {
         assertEquals(Remembered(GENERAL), suggest("쿠팡", null, past("쿠팡", GENERAL)))
         assertNull(suggest("쿠팡", null, past("쿠팡", CULTURE)))

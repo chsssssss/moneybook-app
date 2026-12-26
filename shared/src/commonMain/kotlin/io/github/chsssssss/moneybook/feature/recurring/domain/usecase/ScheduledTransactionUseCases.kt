@@ -3,6 +3,8 @@ package io.github.chsssssss.moneybook.feature.recurring.domain.usecase
 import io.github.chsssssss.moneybook.core.model.CardRef
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.PaymentCardSource
 import kotlinx.coroutines.flow.first
+import io.github.chsssssss.moneybook.core.model.PaymentMethod
+import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.core.model.TransactionValidationContext
 import io.github.chsssssss.moneybook.core.model.TransactionValidationError
 import io.github.chsssssss.moneybook.core.model.TransactionValidationResult
@@ -17,6 +19,7 @@ import io.github.chsssssss.moneybook.feature.recurring.domain.model.ScheduleStat
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.ScheduledTransaction
 import io.github.chsssssss.moneybook.feature.recurring.domain.repository.RecurringRepository
 import io.github.chsssssss.moneybook.feature.recurring.domain.service.RecurringScheduler
+import io.github.chsssssss.moneybook.feature.yearend.domain.repository.TaxPurposeReaderSource
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -57,6 +60,7 @@ internal class ScheduleConfirmer(
     private val ids: IdGenerator,
     private val clock: Clock,
     private val cards: PaymentCardSource,
+    private val taxPurposes: TaxPurposeReaderSource,
 ) {
     suspend fun confirm(
         schedule: ScheduledTransaction,
@@ -66,7 +70,7 @@ internal class ScheduleConfirmer(
     ): ConfirmScheduledResult {
         if (schedule.status != ScheduleStatus.PENDING) return ConfirmScheduledResult.AlreadySettled(schedule.status)
         val now = clock.now()
-        val transaction = rule.toTransaction(ids.newId(), amount, date, now)
+        val transaction = rule.toTransaction(ids.newId(), amount, date, now).withTaxPurpose()
         val context = TransactionValidationContext(
             accounts = accounts.getAccounts().associateBy { it.id },
             categories = categories.getCategories().associateBy { it.id },
@@ -83,6 +87,13 @@ internal class ScheduleConfirmer(
             }
         }
     }
+
+    /** 지출이면 새 기록과 같은 규칙으로 연말정산 종류를 정한다. 고르는 화면이 없어 현금영수증은 받지 않은 것으로 본다. */
+    private suspend fun Transaction.withTaxPurpose(): Transaction {
+        if (this !is Transaction.Expense) return this
+        val paidByCard = payment !is PaymentMethod.Account
+        return copy(taxTreatment = taxPurposes.observe(null).first().treatmentFor(description, categoryId, paidByCard))
+    }
 }
 
 /**
@@ -98,8 +109,9 @@ class ConfirmScheduledUseCase(
     ids: IdGenerator,
     clock: Clock,
     cards: PaymentCardSource = PaymentCardSource.None,
+    taxPurposes: TaxPurposeReaderSource = TaxPurposeReaderSource.WordsOnly,
 ) {
-    private val confirmer = ScheduleConfirmer(recurring, transactions, accounts, categories, ids, clock, cards)
+    private val confirmer = ScheduleConfirmer(recurring, transactions, accounts, categories, ids, clock, cards, taxPurposes)
 
     suspend operator fun invoke(scheduleId: String, amount: Long? = null, date: LocalDate? = null): ConfirmScheduledResult =
         runner.inTransaction {
@@ -155,8 +167,9 @@ class CatchUpSchedulesUseCase(
     private val clock: Clock,
     private val timeZone: TimeZone,
     cards: PaymentCardSource = PaymentCardSource.None,
+    taxPurposes: TaxPurposeReaderSource = TaxPurposeReaderSource.WordsOnly,
 ) {
-    private val confirmer = ScheduleConfirmer(recurring, transactions, accounts, categories, ids, clock, cards)
+    private val confirmer = ScheduleConfirmer(recurring, transactions, accounts, categories, ids, clock, cards, taxPurposes)
 
     suspend operator fun invoke(): CatchUpResult {
         val today = clock.todayIn(timeZone)
