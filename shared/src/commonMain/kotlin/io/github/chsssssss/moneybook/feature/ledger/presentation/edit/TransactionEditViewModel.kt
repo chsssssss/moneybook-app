@@ -14,7 +14,6 @@ import io.github.chsssssss.moneybook.core.model.PerformanceTag
 import io.github.chsssssss.moneybook.core.model.TaxTreatment
 import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.core.model.TransactionValidationError
-import io.github.chsssssss.moneybook.core.model.resolveTaxTreatment
 import io.github.chsssssss.moneybook.core.util.AmountInput
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionForm
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionFormField
@@ -36,6 +35,7 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveCategoryR
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.SaveCategoryUseCase
 import io.github.chsssssss.moneybook.feature.ledger.presentation.category.CategoryEditor
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveCategoryTaxRulesUseCase
+import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.SetCategoryTaxRuleUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -131,8 +131,10 @@ data class TransactionEditUiState(
     val exclusions: Set<ExclusionType> = emptySet(),
     /** 지출의 연말정산 종류. 기본은 자동이다. */
     val taxTreatment: TaxTreatment = TaxTreatment.AUTO,
-    /** 카드에서 현금·계좌로 바꿔 자동으로 되돌린 사용액 종류. 화면이 알려 주고, 카드를 다시 고르면 되살린다. */
-    val taxTreatmentReset: TaxTreatment? = null,
+    /** 현금·계좌로 내고 현금영수증을 받았는지. 받은 것만 연말정산 사용액에 넣는다. */
+    val cashReceipt: Boolean = false,
+    /** 저장하면서 고른 연말정산 종류를 이 카테고리에 연결할지. 다음부터 '자동'이 이 종류가 된다. */
+    val linksTaxToCategory: Boolean = false,
     /** 카테고리 ID → 연결한 연말정산 종류. */
     val categoryTaxRules: Map<String, TaxTreatment> = emptyMap(),
     /** 잔액 보정 거래의 방향(보기 전용). */
@@ -168,9 +170,26 @@ data class TransactionEditUiState(
     val canChangeType: Boolean get() = type in TAB_TYPES && !isEdit
     val isReadOnly: Boolean get() = type == EntryType.ADJUSTMENT
     val paidByCard: Boolean get() = type == EntryType.EXPENSE && cardId != null
-    /** '자동'일 때 실제로 계산하는 종류. 공제와 관계없는 지출이면 null. */
-    val autoTaxTreatment: TaxTreatment?
-        get() = resolveTaxTreatment(TaxTreatment.AUTO, categoryTaxRules[categoryId], paidByCard)
+    /** 직접 고르지 않았을 때의 연말정산 종류: 카테고리 연결, 없으면 일반. */
+    val defaultTaxPurpose: TaxTreatment
+        get() = categoryTaxRules[categoryId]?.takeIf { it != TaxTreatment.AUTO } ?: TaxTreatment.GENERAL
+    /** 무엇에 쓴 돈으로 볼지. 결제수단·현금영수증과 관계없는 값이다([TaxTreatment.AUTO] 아님). */
+    val taxPurpose: TaxTreatment get() = taxTreatment.takeIf { it != TaxTreatment.AUTO } ?: defaultTaxPurpose
+    /** 고른 종류를 이 카테고리의 기본으로 삼을 수 있는지. */
+    val canLinkTaxToCategory: Boolean get() = categoryId != null && taxPurpose != defaultTaxPurpose
+    /**
+     * 거래에 저장할 연말정산 종류(ADR-0024).
+     *
+     * 현금·계좌 지출에 사용액 종류를 저장하면 현금영수증을 받은 것으로 계산하므로, 받았다고 한 것만 저장한다.
+     * 받지 않았는데 카테고리가 월세처럼 결제수단과 무관한 종류에 연결돼 있으면 자동으로 두어도 그 종류로 계산되므로 뺀다.
+     */
+    val savedTaxTreatment: TaxTreatment
+        get() = when {
+            paidByCard || !taxPurpose.isCardUsage -> taxTreatment
+            cashReceipt -> taxPurpose
+            defaultTaxPurpose.isCardUsage -> TaxTreatment.AUTO
+            else -> TaxTreatment.EXCLUDE
+        }
     val performanceTag: PerformanceTag get() = PerformanceTag(performanceOverride, exclusions)
     val canExcludeFromStats: Boolean get() = type == EntryType.EXPENSE || type == EntryType.INCOME
     /** 지출·수입이면 입력 화면에서 카테고리를 바로 추가할 수 있다. */
@@ -213,6 +232,8 @@ sealed interface TransactionEditUiEvent {
     data class OverrideSelected(val override: PerformanceOverride) : TransactionEditUiEvent
     data class ExclusionToggled(val type: ExclusionType) : TransactionEditUiEvent
     data class TaxTreatmentSelected(val treatment: TaxTreatment) : TransactionEditUiEvent
+    data class CashReceiptChanged(val received: Boolean) : TransactionEditUiEvent
+    data class LinkTaxToCategoryChanged(val linked: Boolean) : TransactionEditUiEvent
     data class ToAccountSelected(val accountId: String) : TransactionEditUiEvent
     data class CategorySelected(val categoryId: String) : TransactionEditUiEvent
     data class DescriptionChanged(val value: String) : TransactionEditUiEvent
@@ -240,6 +261,7 @@ class TransactionEditViewModel(
     private val deleteTransaction: DeleteTransactionUseCase,
     private val saveCategory: SaveCategoryUseCase,
     private val observeCategoryTaxRules: ObserveCategoryTaxRulesUseCase,
+    private val setCategoryTaxRule: SetCategoryTaxRuleUseCase,
     private val cardPaymentSuggestions: CardPaymentSuggestions,
 ) : ViewModel() {
 
@@ -373,6 +395,7 @@ class TransactionEditViewModel(
                     cardId = cardId,
                     categoryId = source.categoryId,
                     taxTreatment = source.taxTreatment,
+                    cashReceipt = cardId == null && source.taxTreatment.isCardUsage,
                 )
             }
             is Transaction.Income -> {
@@ -462,7 +485,7 @@ class TransactionEditViewModel(
             is TransactionEditUiEvent.AccountSelected -> {
                 if (_uiState.value.type == EntryType.EXPENSE) suggestsPayment = false
                 _uiState.update {
-                    it.withCashTaxTreatment().copy(
+                    it.copy(
                         accountId = event.accountId,
                         cardId = it.cardId.takeIf { _ -> it.type == EntryType.CARD_PAYMENT },
                         isPaymentSuggested = false,
@@ -478,8 +501,6 @@ class TransactionEditViewModel(
                     it.copy(
                         cardId = event.cardId,
                         isPaymentSuggested = false,
-                        taxTreatment = it.taxTreatmentReset ?: it.taxTreatment,
-                        taxTreatmentReset = null,
                         missing = it.missing - TransactionFormField.ACCOUNT,
                         errors = emptyList(),
                     )
@@ -490,8 +511,15 @@ class TransactionEditViewModel(
                 val exclusions = if (event.type in it.exclusions) it.exclusions - event.type else it.exclusions + event.type
                 it.copy(exclusions = exclusions)
             }
+            is TransactionEditUiEvent.CashReceiptChanged -> _uiState.update { it.copy(cashReceipt = event.received) }
+            is TransactionEditUiEvent.LinkTaxToCategoryChanged -> _uiState.update { it.copy(linksTaxToCategory = event.linked) }
+            // 기본값과 같은 종류를 고르면 '자동'으로 두어 나중에 바꾼 카테고리 연결을 따르게 한다.
             is TransactionEditUiEvent.TaxTreatmentSelected -> _uiState.update {
-                it.copy(taxTreatment = event.treatment, taxTreatmentReset = null)
+                val isDefault = event.treatment == it.defaultTaxPurpose
+                it.copy(
+                    taxTreatment = if (isDefault) TaxTreatment.AUTO else event.treatment,
+                    linksTaxToCategory = it.linksTaxToCategory && !isDefault,
+                )
             }
             is TransactionEditUiEvent.ToAccountSelected -> _uiState.update {
                 it.copy(toAccountId = event.accountId, missing = it.missing - TransactionFormField.TO_ACCOUNT, errors = emptyList())
@@ -500,6 +528,8 @@ class TransactionEditViewModel(
                 it.copy(
                     categoryId = event.categoryId,
                     keypadVisible = false,
+                    // '이 카테고리는 항상'은 보고 고른 카테고리에만 적용한다.
+                    linksTaxToCategory = it.linksTaxToCategory && it.categoryId == event.categoryId,
                     missing = it.missing - TransactionFormField.CATEGORY,
                     errors = emptyList(),
                 )
@@ -533,7 +563,8 @@ class TransactionEditViewModel(
             performanceOverride = PerformanceOverride.AUTO,
             exclusions = emptySet(),
             taxTreatment = TaxTreatment.AUTO,
-            taxTreatmentReset = null,
+            cashReceipt = false,
+            linksTaxToCategory = false,
             missing = emptySet(),
             errors = emptyList(),
         )
@@ -605,7 +636,7 @@ class TransactionEditViewModel(
                 cardId = state.cardId,
                 tag = if (state.cardId != null) state.performanceTag else PerformanceTag.None,
                 excludedFromStats = state.excludedFromStats,
-                taxTreatment = state.taxTreatment,
+                taxTreatment = state.savedTaxTreatment,
             )
             EntryType.INCOME -> TransactionForm.Income(
                 state.amount, date, state.accountId, state.categoryId, state.description, state.memo, state.excludedFromStats,
@@ -624,6 +655,9 @@ class TransactionEditViewModel(
         _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val result = submitTransaction(args.transactionId, form)
+            if (result is SubmitTransactionResult.Saved && state.type == EntryType.EXPENSE && state.linksTaxToCategory) {
+                state.categoryId?.takeIf { state.canLinkTaxToCategory }?.let { setCategoryTaxRule(it, state.taxPurpose) }
+            }
             _uiState.update {
                 when (result) {
                     is SubmitTransactionResult.Saved -> it.copy(isSaving = false, isDone = true)
@@ -652,17 +686,9 @@ class TransactionEditViewModel(
     }
 }
 
-/**
- * 카드에서 현금·계좌로 바뀌면 사용액 종류 선택을 자동으로 되돌리고 되돌린 값을 남긴다. 현금에서 고르면 현금영수증을
- * 받았다는 뜻이라, 카드에서 고른 값이 그대로 남으면 받지 않은 현금영수증으로 계산된다. 월세·전세대출·빼기는 결제수단과
- * 무관해 둔다. 현금에서 카드로 바꿀 때는 뜻이 달라지지 않아 고른 값을 지킨다(결제수단을 마지막에 고르므로).
- */
-private fun TransactionEditUiState.withCashTaxTreatment(): TransactionEditUiState =
-    if (paidByCard && taxTreatment.isCardUsage) copy(taxTreatment = TaxTreatment.AUTO, taxTreatmentReset = taxTreatment) else this
-
 private fun TransactionEditUiState.withDefaultExtras(): TransactionEditUiState = copy(
     taxTreatment = TaxTreatment.AUTO,
-    taxTreatmentReset = null,
+    linksTaxToCategory = false,
     performanceOverride = PerformanceOverride.AUTO,
     exclusions = emptySet(),
     excludedFromStats = false,
@@ -721,6 +747,8 @@ private val TransactionEditUiEvent.changesForm: Boolean
         is TransactionEditUiEvent.OverrideSelected,
         is TransactionEditUiEvent.ExclusionToggled,
         is TransactionEditUiEvent.TaxTreatmentSelected,
+        is TransactionEditUiEvent.CashReceiptChanged,
+        is TransactionEditUiEvent.LinkTaxToCategoryChanged,
         is TransactionEditUiEvent.ToAccountSelected,
         is TransactionEditUiEvent.CategorySelected,
         is TransactionEditUiEvent.DescriptionChanged,
