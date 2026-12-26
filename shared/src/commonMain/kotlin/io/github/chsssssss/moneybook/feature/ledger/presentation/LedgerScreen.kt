@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -35,15 +35,12 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.chsssssss.moneybook.core.designsystem.component.AddFab
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountKind
 import io.github.chsssssss.moneybook.core.designsystem.component.AmountText
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
 import io.github.chsssssss.moneybook.core.designsystem.component.isAmountBelowText
 import io.github.chsssssss.moneybook.core.designsystem.component.FitText
 import io.github.chsssssss.moneybook.core.designsystem.component.ScheduledConfirmDialog
-import io.github.chsssssss.moneybook.core.designsystem.component.SecondaryFab
-import io.github.chsssssss.moneybook.core.designsystem.component.rememberFabVisible
 import io.github.chsssssss.moneybook.core.designsystem.component.fullDateLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.LedgerPeriod
@@ -61,6 +58,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.number
 import moneybook.shared.generated.resources.Res
+import moneybook.shared.generated.resources.ic_add
 import moneybook.shared.generated.resources.ic_chevron_right
 import moneybook.shared.generated.resources.label_scheduled
 import moneybook.shared.generated.resources.ledger_add
@@ -143,8 +141,6 @@ private fun LedgerContent(
 ) {
     val spacing = MoneybookTheme.spacing
     val period = state.period
-    val listState = rememberLazyListState()
-    val fabVisible = rememberFabVisible(listState)
     Box(modifier.fillMaxSize()) {
         if (state.isError) {
             ErrorContent(Modifier.align(Alignment.Center))
@@ -154,29 +150,46 @@ private fun LedgerContent(
             CircularProgressIndicator(Modifier.align(Alignment.Center))
             return@Box
         }
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            state = listState,
-            // 떠 있는 버튼 두 개가 마지막 내역을 가리지 않게 비워 둔다.
-            contentPadding = PaddingValues(bottom = spacing.xxl * 5),
-        ) {
-            item(key = "header") { PeriodHeader(period, state.totals, state.scheduledTotals, state.mode, state.recordedPeriods, onEvent) }
-            when (state.mode) {
-                LedgerViewMode.CALENDAR -> calendarSection(state, period, onEvent, onTransactionClick)
-                LedgerViewMode.LIST -> historySection(state, onEvent, onTransactionClick)
-            }
-        }
-        state.scheduledAction?.let { ScheduledActionDialog(it, onEvent) }
         // 달력에서는 고른 날, 전체 내역에서는 오늘이 기본 날짜다.
         val entryDate = state.selectedDate.takeIf { state.mode == LedgerViewMode.CALENDAR }
-        Column(
-            Modifier.align(Alignment.BottomEnd).padding(spacing.lg),
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(spacing.md),
-        ) {
-            SecondaryFab(stringResource(Res.string.multi_entry_open), onClick = { onAddMultiple(entryDate) }, visible = fabVisible)
-            AddFab(stringResource(Res.string.ledger_add), onClick = { onAddTransaction(entryDate) }, visible = fabVisible)
+        // 기록 버튼은 목록 위에 띄우지 않고 아래에 자리를 따로 둔다(고른 날 합계와 거래 금액을 가리지 않게).
+        Column(Modifier.fillMaxSize()) {
+            LazyColumn(
+                Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(bottom = spacing.lg),
+            ) {
+                item(key = "header") {
+                    PeriodHeader(
+                        period = period,
+                        totals = state.totals,
+                        scheduledTotals = state.scheduledTotals,
+                        mode = state.mode,
+                        recorded = state.recordedPeriods,
+                        onEvent = onEvent,
+                        onAddMultiple = { onAddMultiple(entryDate) },
+                    )
+                }
+                when (state.mode) {
+                    LedgerViewMode.CALENDAR -> calendarSection(state, period, onEvent, onTransactionClick)
+                    LedgerViewMode.LIST -> historySection(state, onEvent, onTransactionClick)
+                }
+            }
+            AddEntryButton(onClick = { onAddTransaction(entryDate) })
         }
+        state.scheduledAction?.let { ScheduledActionDialog(it, onEvent) }
+    }
+}
+
+@Composable
+private fun AddEntryButton(onClick: () -> Unit) {
+    val spacing = MoneybookTheme.spacing
+    Button(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.lg, vertical = spacing.sm),
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Icon(painterResource(Res.drawable.ic_add), contentDescription = null)
+        Text(stringResource(Res.string.ledger_add), modifier = Modifier.padding(start = spacing.sm))
     }
 }
 
@@ -253,6 +266,7 @@ private fun PeriodHeader(
     mode: LedgerViewMode,
     recorded: Set<YearMonth>,
     onEvent: (LedgerUiEvent) -> Unit,
+    onAddMultiple: () -> Unit,
 ) {
     val spacing = MoneybookTheme.spacing
     val colors = MoneybookTheme.moneyColors
@@ -344,6 +358,8 @@ private fun PeriodHeader(
                 label = { Text(stringResource(Res.string.ledger_mode_list)) },
                 shape = MaterialTheme.shapes.small,
             )
+            Box(Modifier.weight(1f))
+            TextButton(onClick = onAddMultiple) { Text(stringResource(Res.string.multi_entry_open)) }
         }
     }
     if (showMonthPicker) {
