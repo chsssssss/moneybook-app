@@ -18,6 +18,8 @@ class MainActivity : ComponentActivity() {
         KoinPlatform.getKoin().get<ActivityDocumentPicker>().attach(this)
         KoinPlatform.getKoin().get<ActivityNotificationPermission>().attach(this)
         KoinPlatform.getKoin().get<ActivityCaptureTextSource>().attach(this)
+        // 판매를 켜지 않았으면 등록되어 있지 않다.
+        KoinPlatform.getKoin().getOrNull<PlayPurchaseStore>()?.attach(this)
         // 화면 회전 등으로 다시 만들어질 때나 최근 앱에서 다시 열 때는 같은 인텐트가 또 오므로 무시한다.
         val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (savedInstanceState == null && !fromHistory) openRequestedScreen(intent)
