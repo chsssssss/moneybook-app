@@ -8,7 +8,7 @@ import io.github.chsssssss.moneybook.feature.asset.data.local.AccountEntity
 import io.github.chsssssss.moneybook.feature.ledger.data.local.CategoryEntity
 import kotlin.time.Instant
 
-/** 연도별 연말정산 기준(v9, ADR-0017). 사용자가 넣은 값만 있고, 비운 칸은 NULL이다. 비율은 basis point. */
+/** 연도별 연말정산 기준(v9, ADR-0017. 원천징수영수증 칸 3개는 v11, ADR-0028). 사용자가 넣은 값만 있고, 비운 칸은 NULL이다. 비율은 basis point. */
 @Entity(tableName = "year_end_tax_setting")
 data class YearEndTaxSettingEntity(
     @PrimaryKey
@@ -44,6 +44,12 @@ data class YearEndTaxSettingEntity(
     val leaseLoanRateBp: Int?,
     @ColumnInfo(name = "housing_limit")
     val housingLimit: Long?,
+    @ColumnInfo(name = "taxable_base")
+    val taxableBase: Long?,
+    @ColumnInfo(name = "determined_tax")
+    val determinedTax: Long?,
+    @ColumnInfo(name = "previous_rent_credit")
+    val previousRentCredit: Long?,
     @ColumnInfo(name = "created_at")
     val createdAt: Instant,
     @ColumnInfo(name = "updated_at")

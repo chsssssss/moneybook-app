@@ -325,6 +325,8 @@ private fun moneybookEntryProvider(
                     onOpenSetting = { navigator.navigate(YearEndTaxSettingRoute(it)) },
                     onOpenClassify = { navigator.navigate(TaxClassifyRoute) },
                     onOpenReview = { navigator.navigate(TaxReviewRoute(it)) },
+                    onDiscard = { navigator.goBack() },
+                    topBarKey = route,
                 )
             }
         }

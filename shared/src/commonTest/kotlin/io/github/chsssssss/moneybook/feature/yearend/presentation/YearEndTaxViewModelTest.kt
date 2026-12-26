@@ -4,12 +4,14 @@ import io.github.chsssssss.moneybook.core.model.CategoryType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.core.model.TaxTreatment
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
+import io.github.chsssssss.moneybook.feature.yearend.domain.model.TaxSavingResult
 import io.github.chsssssss.moneybook.feature.yearend.domain.model.YearEndTaxSetting
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.GetYearEndTaxSettingUseCase
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveTaxClassificationUseCase
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveTaxPurposeReaderUseCase
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveTaxReviewUseCase
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveYearEndTaxUseCase
+import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.SaveTaxReceiptUseCase
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.SaveYearEndTaxSettingResult
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.SaveYearEndTaxSettingUseCase
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.SetCategoryTaxRuleUseCase
@@ -33,11 +35,14 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -127,10 +132,71 @@ class YearEndTaxViewModelTest {
             YearEndTaxArgs(2026),
             ObserveYearEndTaxUseCase(transactions, repository, ObserveTaxClassificationUseCase(repository)),
             ObserveTaxReviewUseCase(transactions, ObserveTaxPurposeReaderUseCase(transactions, repository)),
+            GetYearEndTaxSettingUseCase(repository),
+            SaveTaxReceiptUseCase(repository, runner),
         )
         assertEquals(200, vm.uiState.first { it.summary != null }.summary?.usage?.credit)
         vm.onEvent(YearEndTaxUiEvent.PreviousYear)
         assertEquals(100, vm.uiState.first { it.year == 2025 && it.summary != null }.summary?.usage?.credit)
+    }
+
+    private val rentOnly = YearEndTaxSetting(2026, totalSalary = 40_000_000, rentRateBp = 1_000, rentPaymentLimit = 5_000_000)
+
+    private fun rentViewModel(): YearEndTaxViewModel {
+        val transactions = FakeTransactionRepository(
+            listOf(expense(PaymentMethod.CreditCard("visa"), 1_000_000, LocalDate(2026, 1, 1)).copy(taxTreatment = TaxTreatment.MONTHLY_RENT)),
+        )
+        return YearEndTaxViewModel(
+            YearEndTaxArgs(2026),
+            ObserveYearEndTaxUseCase(transactions, repository, ObserveTaxClassificationUseCase(repository)),
+            ObserveTaxReviewUseCase(transactions, ObserveTaxPurposeReaderUseCase(transactions, repository)),
+            GetYearEndTaxSettingUseCase(repository),
+            SaveTaxReceiptUseCase(repository, runner),
+        )
+    }
+
+    @Test
+    fun receiptIsEnteredInPlaceAndKeepsOtherSettings() = runTest {
+        repository.saveSetting(rentOnly)
+        val vm = rentViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+        assertEquals(TaxSavingResult.ReceiptMissing, vm.uiState.value.summary?.taxSaving)
+
+        vm.onEvent(YearEndTaxUiEvent.SavingToggled)
+        assertFalse(assertNotNull(vm.uiState.value.saving.form).canSave)
+        vm.onEvent(YearEndTaxUiEvent.ReceiptChanged(ReceiptField.DETERMINED_TAX, "0"))
+        assertFalse(assertNotNull(vm.uiState.value.saving.form).canSave)
+        vm.onEvent(YearEndTaxUiEvent.ReceiptChanged(ReceiptField.RENT_CREDIT, "500,000"))
+        vm.onEvent(YearEndTaxUiEvent.ReceiptChanged(ReceiptField.TAXABLE_BASE, "24,000,000"))
+        assertTrue(vm.uiState.value.hasUnsavedChanges)
+        // 접었다 펴도 입력하던 값이 남는다.
+        repeat(2) { vm.onEvent(YearEndTaxUiEvent.SavingToggled) }
+        vm.onEvent(YearEndTaxUiEvent.ReceiptSaved)
+
+        val saved = rentOnly.copy(taxableBase = 24_000_000, determinedTax = 0, previousRentCredit = 500_000)
+        assertEquals(saved, repository.findSetting(2026))
+        assertFalse(vm.uiState.value.hasUnsavedChanges)
+        assertEquals(110_000, assertIs<TaxSavingResult.Ready>(vm.uiState.value.summary?.taxSaving).rent)
+
+        vm.onEvent(YearEndTaxUiEvent.ReceiptEditStarted)
+        assertEquals("24000000", vm.uiState.value.saving.form?.values?.get(ReceiptField.TAXABLE_BASE))
+        vm.onEvent(YearEndTaxUiEvent.PreviousYear)
+        assertEquals(TaxSavingUiState(), vm.uiState.value.saving)
+    }
+
+    @Test
+    fun savingStandardsKeepsReceiptAndCopyPreviousSkipsIt() = runTest {
+        val receipt = rentOnly.copy(taxableBase = 1, determinedTax = 2, previousRentCredit = 3)
+        repository.saveSetting(receipt)
+        val vm = settingViewModel()
+        vm.onEvent(YearEndTaxSettingUiEvent.ValueChanged(TaxField.TOTAL_SALARY, "50000000"))
+        vm.onEvent(YearEndTaxSettingUiEvent.Save)
+        assertEquals(receipt.copy(totalSalary = 50_000_000), repository.findSetting(2026))
+
+        val next = settingViewModel(2027)
+        next.onEvent(YearEndTaxSettingUiEvent.CopyPrevious)
+        next.onEvent(YearEndTaxSettingUiEvent.Save)
+        assertEquals(rentOnly.copy(year = 2027, totalSalary = 50_000_000), repository.findSetting(2027))
     }
 
     @Test

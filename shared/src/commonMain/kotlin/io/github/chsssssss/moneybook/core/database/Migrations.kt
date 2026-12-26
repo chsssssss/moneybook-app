@@ -403,9 +403,40 @@ internal val MIGRATION_9_10_SQL: List<String> = listOf(
     "CREATE INDEX IF NOT EXISTS `index_user_card_linked_account_id` ON `user_card` (`linked_account_id`)",
 )
 
+/**
+ * v10 → v11: 줄어드는 세금 보기(ADR-0028). `year_end_tax_setting`에 비워 둘 수 있는 칸 3개를 더한다.
+ * 새로 설치한 앱과 열 순서가 같도록 테이블을 새로 만들어 옮긴다(백업이 열 순서를 확인한다).
+ */
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        MIGRATION_10_11_SQL.forEach { connection.execSQL(it) }
+    }
+}
+
+private const val YEAR_END_TAX_SETTING_V10_VALUES =
+    "`year`, `total_salary`, `minimum_rate_bp`, `credit_rate_bp`, `debit_rate_bp`, `transport_rate_bp`, `culture_rate_bp`, " +
+        "`market_rate_bp`, `base_limit`, `extra_limit`, `subscription_rate_bp`, `subscription_payment_limit`, `rent_rate_bp`, " +
+        "`rent_payment_limit`, `lease_loan_rate_bp`, `housing_limit`"
+
+internal val MIGRATION_10_11_SQL: List<String> = listOf(
+    "CREATE TABLE IF NOT EXISTS `_new_year_end_tax_setting` (" +
+        "`year` INTEGER NOT NULL, `total_salary` INTEGER, `minimum_rate_bp` INTEGER, `credit_rate_bp` INTEGER, " +
+        "`debit_rate_bp` INTEGER, `transport_rate_bp` INTEGER, `culture_rate_bp` INTEGER, `market_rate_bp` INTEGER, " +
+        "`base_limit` INTEGER, `extra_limit` INTEGER, `subscription_rate_bp` INTEGER, `subscription_payment_limit` INTEGER, " +
+        "`rent_rate_bp` INTEGER, `rent_payment_limit` INTEGER, `lease_loan_rate_bp` INTEGER, `housing_limit` INTEGER, " +
+        "`taxable_base` INTEGER, `determined_tax` INTEGER, `previous_rent_credit` INTEGER, " +
+        "`created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, " +
+        "PRIMARY KEY(`year`))",
+    "INSERT INTO `_new_year_end_tax_setting` ($YEAR_END_TAX_SETTING_V10_VALUES, `created_at`, `updated_at`) " +
+        "SELECT $YEAR_END_TAX_SETTING_V10_VALUES, `created_at`, `updated_at` FROM `year_end_tax_setting`",
+    "DROP TABLE `year_end_tax_setting`",
+    "ALTER TABLE `_new_year_end_tax_setting` RENAME TO `year_end_tax_setting`",
+)
+
 /** 앱이 등록하는 모든 마이그레이션. 새 버전을 만들면 여기에 추가한다. */
 val ALL_MIGRATIONS: Array<Migration> =
     arrayOf(
         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
         MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
+        MIGRATION_10_11,
     )

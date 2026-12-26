@@ -101,6 +101,7 @@ import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.GetYearEndTa
 import io.github.chsssssss.moneybook.feature.yearend.domain.repository.TaxPurposeReaderSource
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveTaxPurposeReaderUseCase
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.ObserveTaxReviewUseCase
+import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.SaveTaxReceiptUseCase
 import io.github.chsssssss.moneybook.feature.yearend.domain.usecase.SaveTaxReviewUseCase
 import io.github.chsssssss.moneybook.feature.yearend.presentation.review.TaxReviewArgs
 import io.github.chsssssss.moneybook.feature.yearend.presentation.review.TaxReviewViewModel
@@ -372,10 +373,11 @@ val yearEndTaxModule = module {
     factoryOf(::SaveTaxReviewUseCase)
     factoryOf(::GetYearEndTaxSettingUseCase)
     factoryOf(::SaveYearEndTaxSettingUseCase)
+    factoryOf(::SaveTaxReceiptUseCase)
     factoryOf(::SetCategoryTaxRuleUseCase)
     factoryOf(::SetSubscriptionAccountUseCase)
     viewModelOf(::TaxClassifyViewModel)
-    viewModel { (args: YearEndTaxArgs) -> YearEndTaxViewModel(args, get(), get()) }
+    viewModel { (args: YearEndTaxArgs) -> YearEndTaxViewModel(args, get(), get(), get(), get()) }
     viewModel { (args: TaxReviewArgs) -> TaxReviewViewModel(args, get(), get(), get()) }
     viewModel { (args: YearEndTaxSettingArgs) -> YearEndTaxSettingViewModel(args, get(), get()) }
 }

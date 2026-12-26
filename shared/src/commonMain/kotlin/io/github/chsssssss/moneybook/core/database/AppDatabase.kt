@@ -71,7 +71,7 @@ import io.github.chsssssss.moneybook.feature.yearend.data.local.YearEndTaxSubscr
         YearEndTaxCategoryRuleEntity::class,
         YearEndTaxSubscriptionAccountEntity::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = true,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
