@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -21,18 +22,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.chsssssss.moneybook.core.designsystem.component.ConfirmDialog
 import io.github.chsssssss.moneybook.core.designsystem.component.ErrorContent
 import io.github.chsssssss.moneybook.core.designsystem.component.FitText
 import io.github.chsssssss.moneybook.core.designsystem.component.PeriodNavigator
 import io.github.chsssssss.moneybook.core.designsystem.component.RowChevron
 import io.github.chsssssss.moneybook.core.designsystem.component.SecondaryActionButton
+import io.github.chsssssss.moneybook.core.designsystem.component.clearFocusOnTap
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
+import io.github.chsssssss.moneybook.core.navigation.BackGuard
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.feature.yearend.domain.model.TaxUsage
 import io.github.chsssssss.moneybook.feature.yearend.domain.model.YearEndTaxSummary
@@ -43,6 +50,10 @@ import moneybook.shared.generated.resources.statistics_year_title
 import moneybook.shared.generated.resources.tax_review_open
 import moneybook.shared.generated.resources.tax_review_open_body
 import moneybook.shared.generated.resources.title_year_end_tax_classify
+import moneybook.shared.generated.resources.tx_discard_body
+import moneybook.shared.generated.resources.tx_discard_confirm
+import moneybook.shared.generated.resources.tx_discard_edit_title
+import moneybook.shared.generated.resources.tx_discard_keep
 import moneybook.shared.generated.resources.yet_card_capped
 import moneybook.shared.generated.resources.yet_card_deduction
 import moneybook.shared.generated.resources.yet_cash_receipt
@@ -81,14 +92,20 @@ fun YearEndTaxScreen(
     onOpenSetting: (year: Int) -> Unit,
     onOpenClassify: () -> Unit,
     onOpenReview: (year: Int) -> Unit,
+    onDiscard: () -> Unit,
+    topBarKey: Any,
     modifier: Modifier = Modifier,
     viewModel: YearEndTaxViewModel = koinViewModel { parametersOf(YearEndTaxArgs(year)) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val spacing = MoneybookTheme.spacing
+    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    BackGuard(owner = topBarKey, enabled = state.hasUnsavedChanges) { confirmDiscard = true }
     Column(
         modifier
             .fillMaxSize()
+            .imePadding()
+            .clearFocusOnTap()
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .verticalScroll(rememberScrollState())
             .padding(start = spacing.lg, end = spacing.lg, bottom = spacing.xxl),
@@ -107,6 +124,7 @@ fun YearEndTaxScreen(
             summary == null -> Box(Modifier.fillMaxWidth()) { CircularProgressIndicator(Modifier.align(Alignment.Center)) }
             else -> {
                 if (state.reviewCount > 0) ReviewCard(state.reviewCount, onClick = { onOpenReview(state.year) })
+                TaxSavingCard(summary, state.saving, viewModel::onEvent)
                 IncomeDeductionCard(summary)
                 if (summary.usage.rent > 0 || summary.rentCredit != null) RentCreditCard(summary)
                 UsageCard(summary)
@@ -128,6 +146,21 @@ fun YearEndTaxScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+
+    if (confirmDiscard) {
+        ConfirmDialog(
+            title = stringResource(Res.string.tx_discard_edit_title),
+            body = stringResource(Res.string.tx_discard_body),
+            confirmLabel = stringResource(Res.string.tx_discard_confirm),
+            dismissLabel = stringResource(Res.string.tx_discard_keep),
+            destructive = true,
+            onConfirm = {
+                confirmDiscard = false
+                onDiscard()
+            },
+            onDismiss = { confirmDiscard = false },
+        )
     }
 }
 
@@ -235,7 +268,7 @@ private fun LeftOutCard(usage: TaxUsage) {
 }
 
 @Composable
-private fun WhiteCard(content: @Composable ColumnScope.() -> Unit) {
+internal fun WhiteCard(border: BorderStroke? = null, content: @Composable ColumnScope.() -> Unit) {
     val spacing = MoneybookTheme.spacing
     Card(
         Modifier.fillMaxWidth(),
@@ -244,13 +277,14 @@ private fun WhiteCard(content: @Composable ColumnScope.() -> Unit) {
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
         ),
+        border = border,
     ) {
         Column(Modifier.fillMaxWidth().padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.md), content = content)
     }
 }
 
 @Composable
-private fun CardTitle(text: String) {
+internal fun CardTitle(text: String) {
     Text(text, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
 }
 
@@ -266,7 +300,7 @@ private fun BigAmount(label: String, amount: Long?) {
 }
 
 @Composable
-private fun AmountRow(label: String, amount: Long?, color: Color = MaterialTheme.colorScheme.onSurface) {
+internal fun AmountRow(label: String, amount: Long?, color: Color = MaterialTheme.colorScheme.onSurface) {
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -286,6 +320,6 @@ private fun AmountRow(label: String, amount: Long?, color: Color = MaterialTheme
 }
 
 @Composable
-private fun NoteText(text: String) {
+internal fun NoteText(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

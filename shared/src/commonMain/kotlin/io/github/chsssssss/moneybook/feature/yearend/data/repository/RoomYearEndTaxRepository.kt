@@ -79,6 +79,9 @@ private fun YearEndTaxSetting.toEntity(createdAt: Instant, updatedAt: Instant) =
     rentPaymentLimit = rentPaymentLimit,
     leaseLoanRateBp = leaseLoanRateBp,
     housingLimit = housingLimit,
+    taxableBase = taxableBase,
+    determinedTax = determinedTax,
+    previousRentCredit = previousRentCredit,
     createdAt = createdAt,
     updatedAt = updatedAt,
 )
@@ -100,4 +103,7 @@ private fun YearEndTaxSettingEntity.toDomain() = YearEndTaxSetting(
     rentPaymentLimit = rentPaymentLimit,
     leaseLoanRateBp = leaseLoanRateBp,
     housingLimit = housingLimit,
+    taxableBase = taxableBase,
+    determinedTax = determinedTax,
+    previousRentCredit = previousRentCredit,
 )

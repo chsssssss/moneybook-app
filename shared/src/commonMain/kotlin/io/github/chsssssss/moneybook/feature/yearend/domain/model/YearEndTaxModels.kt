@@ -14,6 +14,9 @@ import io.github.chsssssss.moneybook.core.model.TaxTreatment
  * @property subscriptionPaymentLimit 청약 납입액 인정 한도(공제율을 곱하기 전).
  * @property rentPaymentLimit 월세 인정 한도(공제율을 곱하기 전).
  * @property housingLimit 청약과 전세대출 공제액을 합친 한도.
+ * @property taxableBase 지난해 원천징수영수증의 과세표준. 없으면 줄어드는 세금을 계산하지 않는다.
+ * @property determinedTax 지난해 결정세액(소득세). 지방소득세는 넣지 않는다.
+ * @property previousRentCredit 지난해 받은 월세 세액공제.
  */
 data class YearEndTaxSetting(
     val year: Int,
@@ -32,6 +35,9 @@ data class YearEndTaxSetting(
     val rentPaymentLimit: Long? = null,
     val leaseLoanRateBp: Int? = null,
     val housingLimit: Long? = null,
+    val taxableBase: Long? = null,
+    val determinedTax: Long? = null,
+    val previousRentCredit: Long? = null,
 )
 
 /**
@@ -80,6 +86,7 @@ data class CardDeduction(
  * @property leaseLoanDeduction 전세대출 소득공제(합산 한도 적용 전).
  * @property housingDeduction 청약 + 전세대출(합산 한도 적용 후).
  * @property rentCredit 월세 세액공제. 소득공제와 더하지 않는다.
+ * @property taxSaving 공제 덕분에 줄어드는 세금([TaxSavingResult]).
  */
 data class YearEndTaxSummary(
     val year: Int,
@@ -90,10 +97,35 @@ data class YearEndTaxSummary(
     val leaseLoanDeduction: Long?,
     val housingDeduction: Long?,
     val rentCredit: Long?,
+    val taxSaving: TaxSavingResult,
 ) {
     /** 소득공제 합계. 계산한 항목이 하나도 없으면 null. */
     val incomeDeduction: Long?
         get() = if (card == null && housingDeduction == null) null else (card?.amount ?: 0L) + (housingDeduction ?: 0L)
+}
+
+/** 공제 덕분에 줄어드는 세금. 환급금이 아니다. */
+sealed interface TaxSavingResult {
+    /** 세율표가 없는 해. */
+    data object UnsupportedYear : TaxSavingResult
+
+    /** 총급여나 공제 기준을 넣지 않아 공제액을 모른다. */
+    data object DeductionMissing : TaxSavingResult
+
+    /** 지난해 과세표준을 넣지 않았다. */
+    data object ReceiptMissing : TaxSavingResult
+
+    /**
+     * 금액은 원, 모두 지방소득세를 넣은 값이다.
+     *
+     * @property card 카드·현금영수증 소득공제로 줄어드는 세금.
+     * @property housing 청약·전세대출 소득공제로 줄어드는 세금.
+     * @property rent 월세 세액공제로 줄어드는 세금.
+     * @property isCapped 낼 세금보다 커서 줄인 금액이면 true.
+     */
+    data class Ready(val card: Long, val housing: Long, val rent: Long, val isCapped: Boolean) : TaxSavingResult {
+        val total: Long get() = card + housing + rent
+    }
 }
 
 /** 카테고리 연결과 청약통장으로 고른 계좌. */

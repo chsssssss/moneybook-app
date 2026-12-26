@@ -68,9 +68,13 @@ class YearEndTaxSettingViewModel(
 
     private var previous: YearEndTaxSetting? = null
 
+    /** 이 화면에 없는 값(원천징수영수증 숫자)을 저장할 때 지키기 위해 둔다. */
+    private var saved: YearEndTaxSetting? = null
+
     init {
         viewModelScope.launch {
             val current = getSetting(args.year)
+            saved = current
             previous = getSetting(args.year - 1)
             _uiState.update {
                 it.copy(isLoading = false, values = current?.toValues().orEmpty(), canCopyPrevious = previous != null)
@@ -107,7 +111,7 @@ class YearEndTaxSettingViewModel(
         }
         _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            val result = saveSetting(state.values.toSetting(args.year))
+            val result = saveSetting(state.values.toSetting(saved ?: YearEndTaxSetting(args.year)))
             _uiState.update { it.copy(isSaving = false, isDone = result == SaveYearEndTaxSettingResult.Saved) }
         }
     }
@@ -117,11 +121,10 @@ class YearEndTaxSettingViewModel(
     }
 }
 
-private fun Map<TaxField, String>.toSetting(year: Int): YearEndTaxSetting {
+private fun Map<TaxField, String>.toSetting(base: YearEndTaxSetting): YearEndTaxSetting {
     fun rate(field: TaxField): Int? = this[field]?.let(RateInput::parseBp)
     fun amount(field: TaxField): Long? = this[field]?.let(AmountInput::parse)
-    return YearEndTaxSetting(
-        year = year,
+    return base.copy(
         totalSalary = amount(TaxField.TOTAL_SALARY),
         minimumRateBp = rate(TaxField.MINIMUM_RATE),
         creditRateBp = rate(TaxField.CREDIT_RATE),

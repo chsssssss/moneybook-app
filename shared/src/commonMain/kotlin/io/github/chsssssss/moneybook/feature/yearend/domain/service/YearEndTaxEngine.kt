@@ -37,15 +37,18 @@ object YearEndTaxEngine {
             val sum = (subscription ?: 0L) + (leaseLoan ?: 0L)
             setting.housingLimit?.let { minOf(sum, it) } ?: sum
         }
+        val card = minimum?.let { cardDeduction(setting, usage, it) }
+        val rent = limitedShare(usage.rent, setting.rentPaymentLimit, setting.rentRateBp)
         return YearEndTaxSummary(
             year = setting.year,
             usage = usage,
             minimumUsage = minimum,
-            card = minimum?.let { cardDeduction(setting, usage, it) },
+            card = card,
             subscriptionDeduction = subscription,
             leaseLoanDeduction = leaseLoan,
             housingDeduction = housing,
-            rentCredit = limitedShare(usage.rent, setting.rentPaymentLimit, setting.rentRateBp),
+            rentCredit = rent,
+            taxSaving = TaxSavingEngine.calculate(setting, card?.amount, housing, rent),
         )
     }
 

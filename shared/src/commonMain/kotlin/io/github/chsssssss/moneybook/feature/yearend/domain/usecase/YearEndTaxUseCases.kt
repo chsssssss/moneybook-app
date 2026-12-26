@@ -109,7 +109,10 @@ class SaveYearEndTaxSettingUseCase(
             )
         }
         val amounts = with(setting) {
-            listOf(totalSalary, baseLimit, extraLimit, subscriptionPaymentLimit, rentPaymentLimit, housingLimit)
+            listOf(
+                totalSalary, baseLimit, extraLimit, subscriptionPaymentLimit, rentPaymentLimit, housingLimit,
+                taxableBase, determinedTax, previousRentCredit,
+            )
         }
         if (rates.any { it != null && it !in 0..MAX_RATE_BP } || amounts.any { it != null && it < 0 }) {
             return SaveYearEndTaxSettingResult.Invalid
@@ -120,6 +123,22 @@ class SaveYearEndTaxSettingUseCase(
 
     private companion object {
         const val MAX_RATE_BP = 10_000
+    }
+}
+
+/** 지난해 원천징수영수증의 숫자만 바꾼다. 그 해의 총급여·공제율·한도는 그대로 둔다. 비운 칸은 null. */
+class SaveTaxReceiptUseCase(
+    private val repository: YearEndTaxRepository,
+    private val runner: TransactionRunner,
+) {
+    suspend operator fun invoke(year: Int, taxableBase: Long?, determinedTax: Long?, previousRentCredit: Long?) {
+        require(listOf(taxableBase, determinedTax, previousRentCredit).all { it == null || it >= 0 }) { "금액은 0 이상" }
+        runner.inTransaction {
+            val setting = repository.findSetting(year) ?: YearEndTaxSetting(year)
+            repository.saveSetting(
+                setting.copy(taxableBase = taxableBase, determinedTax = determinedTax, previousRentCredit = previousRentCredit),
+            )
+        }
     }
 }
 
