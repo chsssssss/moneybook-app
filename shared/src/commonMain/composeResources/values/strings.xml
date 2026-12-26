@@ -113,12 +113,13 @@
     <string name="tx_account_to">입금 계좌</string>
     <string name="tx_category">카테고리</string>
     <string name="tx_description">내용</string>
-    <string name="tx_description_optional">내용 (안 써도 돼요)</string>
     <string name="tx_question_amount">얼마인가요?</string>
     <string name="tx_question_expense_detail">어디에 썼나요?</string>
     <string name="tx_question_income_detail">어떤 수입인가요?</string>
     <string name="tx_question_payment">무엇으로 결제했나요?</string>
     <string name="tx_payment_suggested">지난번에 쓴 결제수단을 미리 골라 뒀어요</string>
+    <string name="tx_payment_open_accounts">현금·계좌이체로 냈어요</string>
+    <string name="tx_payment_other_accounts">다른 계좌·현금 보기</string>
     <string name="tx_payment_accounts">계좌·현금</string>
     <string name="tx_check_card_from">%1$s에서 바로 출금</string>
     <string name="tx_next">다음</string>

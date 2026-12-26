@@ -30,6 +30,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,6 +67,7 @@ import io.github.chsssssss.moneybook.core.util.MoneyFormatter
 import io.github.chsssssss.moneybook.core.util.shouldAppendCardKind
 import io.github.chsssssss.moneybook.feature.ledger.domain.model.TransactionFormField
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.PaymentCard
+import io.github.chsssssss.moneybook.feature.ledger.presentation.component.CategoryBadge
 import io.github.chsssssss.moneybook.feature.yearend.presentation.component.label
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.action_ok
@@ -77,7 +82,6 @@ import moneybook.shared.generated.resources.tx_check_card_from
 import moneybook.shared.generated.resources.tx_copy_action
 import moneybook.shared.generated.resources.tx_date
 import moneybook.shared.generated.resources.tx_description
-import moneybook.shared.generated.resources.tx_description_optional
 import moneybook.shared.generated.resources.tx_extras
 import moneybook.shared.generated.resources.tx_missing_account
 import moneybook.shared.generated.resources.tx_missing_amount
@@ -86,6 +90,8 @@ import moneybook.shared.generated.resources.tx_no_accounts
 import moneybook.shared.generated.resources.tx_none
 import moneybook.shared.generated.resources.tx_payment_accounts
 import moneybook.shared.generated.resources.tx_payment_cards
+import moneybook.shared.generated.resources.tx_payment_open_accounts
+import moneybook.shared.generated.resources.tx_payment_other_accounts
 import moneybook.shared.generated.resources.tx_payment_suggested
 import moneybook.shared.generated.resources.tx_question_amount
 import moneybook.shared.generated.resources.tx_question_expense_detail
@@ -214,7 +220,7 @@ internal fun DetailStep(
         OutlinedTextField(
             value = state.description,
             onValueChange = { onEvent(TransactionEditUiEvent.DescriptionChanged(it)) },
-            label = { Text(stringResource(Res.string.tx_description_optional)) },
+            label = { Text(stringResource(Res.string.tx_description)) },
             singleLine = true,
             shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth(),
@@ -244,6 +250,7 @@ internal fun PaymentStep(
     modifier: Modifier = Modifier,
 ) {
     val spacing = MoneybookTheme.spacing
+    var accountsOpened by rememberSaveable { mutableStateOf(false) }
     EntryStepScaffold(state, onEvent, modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
             StepQuestion(stringResource(Res.string.tx_question_payment))
@@ -256,14 +263,22 @@ internal fun PaymentStep(
                 Icon(painterResource(Res.drawable.ic_add), contentDescription = null)
                 Text(stringResource(Res.string.tx_add_card), modifier = Modifier.padding(start = spacing.xs))
             }
-            SectionLabel(stringResource(Res.string.tx_payment_accounts))
-            state.accounts.forEach { account ->
+            // 카드 대금은 연결 계좌에서 알아서 빠지므로 계좌는 접어 둔다. 이미 고른 계좌는 가리지 않는다.
+            val selectedAccount = state.accounts.firstOrNull { !state.paidByCard && it.id == state.accountId }
+            val showsAll = accountsOpened || state.cards.isEmpty()
+            val shownAccounts = if (showsAll) state.accounts else listOfNotNull(selectedAccount)
+            if (shownAccounts.isNotEmpty()) SectionLabel(stringResource(Res.string.tx_payment_accounts))
+            shownAccounts.forEach { account ->
                 PaymentOptionRow(
                     name = account.name,
                     supporting = null,
                     selected = !state.paidByCard && account.id == state.accountId,
                     onClick = { onEvent(TransactionEditUiEvent.AccountSelected(account.id)) },
                 ) { InitialBadge(account.name, shape = MaterialTheme.shapes.small) }
+            }
+            if (shownAccounts.size < state.accounts.size) {
+                val label = if (selectedAccount == null) Res.string.tx_payment_open_accounts else Res.string.tx_payment_other_accounts
+                ValueRow(stringResource(label), value = "", onClick = { accountsOpened = true })
             }
             if (state.accounts.isEmpty()) {
                 Hint(stringResource(Res.string.tx_no_accounts))
@@ -329,10 +344,12 @@ internal fun SummaryStep(
             if (TransactionFormField.AMOUNT in state.missing) ErrorText(stringResource(Res.string.tx_missing_amount))
             Spacer(Modifier.height(spacing.sm))
             SummaryRow(stringResource(Res.string.tx_date), state.date?.let { fullDateLabel(it) }.orEmpty(), onPickDate)
+            val category = state.categories.firstOrNull { it.id == state.categoryId }
             SummaryRow(
                 stringResource(Res.string.tx_category),
-                state.categories.firstOrNull { it.id == state.categoryId }?.name ?: none,
+                category?.name ?: none,
                 open(EntryStep.DETAIL),
+                valueLeading = category?.let { { CategoryBadge(it.name, it.icon, size = SUMMARY_ICON_SIZE) } },
             )
             SummaryRow(stringResource(Res.string.tx_description), state.description.ifBlank { none }, open(EntryStep.DETAIL))
             if (state.type == EntryType.EXPENSE) {
@@ -416,5 +433,6 @@ private fun paymentName(state: TransactionEditUiState): String? =
 private val AMOUNT_STEP_MIN_HEIGHT = 520.dp
 private val DATE_CHIP_HEIGHT = 40.dp
 private val TYPE_BUTTON_HEIGHT = 60.dp
+private val SUMMARY_ICON_SIZE = 32.dp
 private val SUMMARY_AMOUNT_FONT_SIZE = 34.sp
 private val SUMMARY_AMOUNT_MIN_FONT_SIZE = 16.sp
