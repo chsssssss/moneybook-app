@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.card.domain
 
+import io.github.chsssssss.moneybook.core.datetime.CurrentDate
 import io.github.chsssssss.moneybook.core.model.CardKind
 import io.github.chsssssss.moneybook.core.model.ExclusionType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
@@ -48,6 +49,7 @@ import io.github.chsssssss.moneybook.testing.LedgerFixtures.cardPayment
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.category
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.expense
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.refund
+import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -63,6 +65,7 @@ import kotlin.test.assertTrue
 class CardUseCasesTest {
     private val clock = FixedClock(T0)
     private val tz = TimeZone.UTC
+    private val currentDate = CurrentDate(clock) { tz }
     private var seq = 0
     private val ids = IdGenerator { "id-${++seq}" }
     private val accounts = FakeAccountRepository(listOf(account("bank"), account("old", isActive = false)))
@@ -206,7 +209,7 @@ class CardUseCasesTest {
         recurring.insertMissing(listOf(ScheduledTransaction("sub-0", "sub", 0, LocalDate(2026, 12, 25), 13_900, ScheduleStatus.PENDING, createdAt = T0, updatedAt = T0)))
         val scheduled = ObserveScheduledPeriodUseCase(recurring, accounts)
 
-        val overview = ObserveCardOverviewUseCase(cards, transactions, scheduled, clock, tz)().first()
+        val overview = ObserveCardOverviewUseCase(cards, transactions, scheduled, currentDate)().first()
 
         val status = overview.first { it.card.id == id }
         // 11월 실적: 원거래 달 차감 → 200,000 − 20,000
@@ -230,12 +233,12 @@ class CardUseCasesTest {
         assertEquals(9_000, check.performance.current.unknownAmount)
         assertTrue(check.performance.current.isPolicyUnknown)
 
-        val detail = ObserveCardDetailUseCase(cards, transactions, scheduled, clock, tz)(id, YearMonth(2026, 11)).first()!!
+        val detail = ObserveCardDetailUseCase(cards, transactions, scheduled, currentDate)(id, YearMonth(2026, 11)).first()!!
         assertEquals(180_000, detail.selected.eligibleAmount)
         assertEquals(5, detail.transactions.size)
         assertEquals(LocalDate(2026, 12, 20), detail.transactions.first().date)
         assertEquals(listOf("sub-0"), detail.planned.map { it.schedule.id })
-        assertNull(ObserveCardDetailUseCase(cards, transactions, scheduled, clock, tz)("ghost", YearMonth(2026, 12)).first())
+        assertNull(ObserveCardDetailUseCase(cards, transactions, scheduled, currentDate)("ghost", YearMonth(2026, 12)).first())
     }
 
     @Test
@@ -259,8 +262,21 @@ class CardUseCasesTest {
         transactions.setPerformanceTag(tax.id, PerformanceTag(exclusions = setOf(ExclusionType.TAX)))
         val scheduled = ObserveScheduledPeriodUseCase(recurring, accounts)
 
-        val status = ObserveCardOverviewUseCase(cards, transactions, scheduled, clock, tz)().first().single()
+        val status = ObserveCardOverviewUseCase(cards, transactions, scheduled, currentDate)().first().single()
 
         assertEquals(100_000, status.performance.current.eligibleAmount)
+    }
+
+    @Test
+    fun overviewFollowsNewMonth() = runTest {
+        val id = savedId(credit(start = 1, payment = 14))
+        transactions.insert(expense(PaymentMethod.CreditCard(id), 100_000, LocalDate(2026, 12, 3)))
+        val observe = ObserveCardOverviewUseCase(cards, transactions, ObserveScheduledPeriodUseCase(recurring, accounts), currentDate)()
+        assertEquals(LocalDate(2027, 1, 14), observe.first().single().nextStatement?.period?.paymentDate)
+
+        clock.current += 31.days
+        currentDate.refresh()
+
+        assertEquals(LocalDate(2027, 2, 14), observe.first().single().nextStatement?.period?.paymentDate)
     }
 }

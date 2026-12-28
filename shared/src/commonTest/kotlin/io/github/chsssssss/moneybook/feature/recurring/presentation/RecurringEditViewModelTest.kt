@@ -13,6 +13,8 @@ import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurrencePa
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringKind
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringTarget
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RuleStatus
+import io.github.chsssssss.moneybook.feature.recurring.domain.model.ScheduleStatus
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.CatchUpSchedulesUseCase
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.ConfirmScheduledUseCase
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.GetRecurringRuleUseCase
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.ObserveRecurringOverviewUseCase
@@ -45,6 +47,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -67,6 +70,7 @@ class RecurringEditViewModelTest {
         listOf(category("rent", CategoryType.EXPENSE), category("ott", CategoryType.EXPENSE), category("salary", CategoryType.INCOME)),
     )
     private val recurring = FakeRecurringRepository()
+    private val transactions = FakeTransactionRepository()
     private val runner = FakeTransactionRunner()
     private val cards = FakePaymentCardSource(
         listOf(FakePaymentCardSource.credit("credit"), FakePaymentCardSource.check("check", "bank"), FakePaymentCardSource.credit("old-card", isActive = false)),
@@ -81,11 +85,12 @@ class RecurringEditViewModelTest {
     private fun viewModel(ruleId: String?) = RecurringEditViewModel(
         args = RecurringEditArgs(ruleId),
         getRule = GetRecurringRuleUseCase(recurring),
-        observeReferenceData = ObserveLedgerReferenceDataUseCase(accounts, categories, FakeTransactionRepository(), cards),
+        observeReferenceData = ObserveLedgerReferenceDataUseCase(accounts, categories, transactions, cards),
         saveRule = SaveRecurringRuleUseCase(recurring, accounts, categories, runner, ids, clock, tz, cards),
         setRuleStatus = SetRuleStatusUseCase(recurring, runner, ids, clock, tz),
         getToday = GetTodayUseCase(clock, tz),
         saveCategory = SaveCategoryUseCase(categories, ids, clock, runner),
+        catchUpSchedules = CatchUpSchedulesUseCase(recurring, transactions, accounts, categories, runner, ids, clock, tz, cards),
     )
 
     private fun RecurringEditViewModel.send(vararg events: RecurringEditUiEvent) = events.forEach(::onEvent)
@@ -372,6 +377,46 @@ class RecurringEditViewModelTest {
         assertTrue(vm.uiState.value.isReadOnly)
         vm.onEvent(RecurringEditUiEvent.NameChanged("바뀜"))
         assertEquals("영상 구독", vm.uiState.value.name)
+    }
+
+    /** 오늘(12-17) 또는 지난 날짜로 등록한 일정의 기록된 날짜들. */
+    private suspend fun recordedAfterSaving(startDate: LocalDate, autoConfirm: Boolean = true): List<LocalDate> {
+        val vm = viewModel(null)
+        vm.send(
+            RecurringEditUiEvent.Digits("650000"),
+            RecurringEditUiEvent.TypeConfirmed(RecurringType.EXPENSE),
+            RecurringEditUiEvent.NameChanged("월세"),
+            RecurringEditUiEvent.CategorySelected("rent"),
+        )
+        vm.next()
+        vm.send(RecurringEditUiEvent.StartDateSelected(startDate), RecurringEditUiEvent.AutoConfirmChanged(autoConfirm))
+        vm.next()
+        vm.next()
+        assertTrue(vm.uiState.value.isDone)
+        return transactions.observeAll().first().map { it.date }
+    }
+
+    @Test
+    fun pastStartDateIsRecordedRightAfterSaving() = runTest {
+        assertEquals(listOf(LocalDate(2026, 12, 5)), recordedAfterSaving(LocalDate(2026, 12, 5)))
+        val schedules = recurring.schedules.value.values.sortedBy { it.date }
+        assertEquals(ScheduleStatus.CONFIRMED, schedules.first().status)
+        assertTrue(schedules.drop(1).all { it.status == ScheduleStatus.PENDING })
+    }
+
+    @Test
+    fun todayStartDateIsRecordedRightAfterSaving() = runTest {
+        assertEquals(listOf(LocalDate(2026, 12, 17)), recordedAfterSaving(LocalDate(2026, 12, 17)))
+    }
+
+    @Test
+    fun futureStartDateIsNotRecordedYet() = runTest {
+        assertEquals(emptyList(), recordedAfterSaving(LocalDate(2026, 12, 18)))
+    }
+
+    @Test
+    fun pastStartDateWaitsForConfirmationWhenAutoRecordIsOff() = runTest {
+        assertEquals(emptyList(), recordedAfterSaving(LocalDate(2026, 12, 5), autoConfirm = false))
     }
 
     @Test

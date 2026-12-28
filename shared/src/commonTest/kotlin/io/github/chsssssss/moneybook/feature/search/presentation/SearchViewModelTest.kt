@@ -1,9 +1,9 @@
 package io.github.chsssssss.moneybook.feature.search.presentation
 
+import io.github.chsssssss.moneybook.core.datetime.CurrentDate
 import io.github.chsssssss.moneybook.core.model.CategoryType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.core.model.TransactionType
-import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
 import io.github.chsssssss.moneybook.feature.search.domain.model.FilterError
 import io.github.chsssssss.moneybook.feature.search.domain.model.SearchPeriod
@@ -25,6 +25,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,6 +43,7 @@ import kotlinx.datetime.atStartOfDayIn
 class SearchViewModelTest {
     private val today = LocalDate(2026, 12, 16)
     private val clock = FixedClock(today.atStartOfDayIn(TimeZone.UTC) + 10.hours)
+    private val currentDate = CurrentDate(clock) { TimeZone.UTC }
     private val transactions = FakeTransactionRepository(
         listOf(
             expense(PaymentMethod.CreditCard("card"), 45_000, LocalDate(2026, 12, 3), categoryId = "food", id = "dinner")
@@ -62,7 +64,7 @@ class SearchViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel() = SearchViewModel(
-        getToday = GetTodayUseCase(clock, TimeZone.UTC),
+        currentDate = currentDate,
         observeMonthStartDay = ObserveMonthStartDayUseCase(FakeSettingsRepository()),
         searchTransactions = SearchTransactionsUseCase(transactions, accounts),
         observeReferenceData = ObserveLedgerReferenceDataUseCase(accounts, categories, transactions, cards),
@@ -88,6 +90,20 @@ class SearchViewModelTest {
         assertEquals("food", state.results.first().categoryName)
         assertEquals(listOf(listOf("card"), listOf("bank")), state.results.map { it.paymentNames })
         assertEquals(57_000L, state.totals.expense)
+    }
+
+    @Test
+    fun thisMonthFilterFollowsNewMonth() = runTest {
+        val vm = viewModel()
+        vm.collectIn(this)
+        vm.onEvent(SearchUiEvent.QueryChanged("식사"))
+        vm.onEvent(SearchUiEvent.PeriodSelected(SearchPeriod.THIS_MONTH))
+        assertEquals(listOf("dinner"), vm.uiState.value.results.map { it.transaction.id })
+
+        clock.current += 31.days
+        currentDate.refresh()
+
+        assertEquals(emptyList(), vm.uiState.value.results)
     }
 
     @Test

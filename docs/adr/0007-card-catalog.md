@@ -44,7 +44,7 @@ catalog_metadata(id PK = 1, schema_version, catalog_version, published_at, sourc
 
 ## 업데이트 흐름
 
-- **내장 파일**: `composeResources/files/catalog/cards.json`(지금은 `sample-` 가상 상품 2개, catalogVersion 1).
+- **내장 파일**: `composeResources/files/catalog/cards.json`(지금은 `sample-` 가상 상품 2개, catalogVersion 1). 가상 상품은 검색에서 빼고, 실제 상품이 없으면 카드 추가는 직접 입력으로 바로 연다.
   앱 시작 때 `LoadBundledCatalogUseCase`가 저장된 버전보다 새 것일 때만 적재한다(다운로드한 더 새 데이터가 있으면 건너뜀).
 - **자동 확인**: 앱이 보일 때마다(`AppViewModel.onForeground`, 내장 적재가 끝난 뒤) `CheckCatalogUpdateUseCase(force = false)`.
   마지막 확인 후 24시간이 지났을 때만 manifest를 받는다. **수동 확인**: 설정 → 카드 상품 → 업데이트 확인(`force = true`).

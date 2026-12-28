@@ -1,7 +1,9 @@
 package io.github.chsssssss.moneybook.feature.asset.domain.model
 
+import io.github.chsssssss.moneybook.core.model.Account
 import io.github.chsssssss.moneybook.core.model.AccountType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
+import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.feature.asset.domain.service.AssetAccountingEngine
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.DAY
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.account
@@ -10,6 +12,7 @@ import io.github.chsssssss.moneybook.testing.LedgerFixtures.income
 import io.github.chsssssss.moneybook.testing.LedgerFixtures.transfer
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AccountOverviewTest {
@@ -62,5 +65,26 @@ class AccountOverviewTest {
         val overview = AccountOverview.of(emptyList(), AssetAccountingEngine.summarize(emptyList(), emptyList(), DAY))
         assertTrue(overview.isEmpty)
         assertEquals(0L, overview.netWorth)
+    }
+
+    private fun balanceUnset(accounts: List<Account>, transactions: List<Transaction> = emptyList(), adjusted: Set<String> = emptySet()) =
+        AccountOverview.of(accounts, AssetAccountingEngine.summarize(accounts, transactions, DAY), adjusted).balanceUnset?.id
+
+    @Test
+    fun balanceUnsetPointsToFirstAccountWithoutBalance() {
+        val spent = expense(PaymentMethod.Account("a"), 4_500)
+        assertEquals("a", balanceUnset(listOf(account("a"))))
+        assertEquals("a", balanceUnset(listOf(account("a")), listOf(spent)))
+        assertEquals("b", balanceUnset(listOf(account("a", initialBalance = 1_000), account("b"))))
+    }
+
+    @Test
+    fun balanceUnsetIsNullOnceBalanceIsKnown() {
+        val spent = expense(PaymentMethod.Account("a"), 4_500)
+        assertNull(balanceUnset(listOf(account("a", initialBalance = 1_000)), listOf(spent)))
+        assertNull(balanceUnset(listOf(account("a")), listOf(spent), adjusted = setOf("a")))
+        assertNull(balanceUnset(listOf(account("a")), listOf(income("a", 500))))
+        assertNull(balanceUnset(listOf(account("s", AccountType.INSTALLMENT_SAVINGS), account("old", isActive = false))))
+        assertNull(balanceUnset(emptyList()))
     }
 }

@@ -44,8 +44,9 @@ data class TransactionEditRoute(
     val presetAccountId: String? = null,
 ) : Route
 
+/** [openAdjust]: 잔액 맞추기 창을 연 채로 시작한다. */
 @Serializable
-data class AccountDetailRoute(val accountId: String) : Route
+data class AccountDetailRoute(val accountId: String, val openAdjust: Boolean = false) : Route
 
 @Serializable
 data object CategoryManageRoute : Route

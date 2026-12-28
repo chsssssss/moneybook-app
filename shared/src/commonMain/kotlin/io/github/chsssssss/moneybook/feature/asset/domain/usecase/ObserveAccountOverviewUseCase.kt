@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.asset.domain.usecase
 
+import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.feature.asset.domain.model.AccountOverview
 import io.github.chsssssss.moneybook.feature.asset.domain.repository.AccountRepository
 import io.github.chsssssss.moneybook.feature.asset.domain.service.AssetAccountingEngine
@@ -19,6 +20,10 @@ class ObserveAccountOverviewUseCase(
 ) {
     operator fun invoke(): Flow<AccountOverview> =
         combine(accountRepository.observeAccounts(), transactionRepository.observeAll()) { accounts, transactions ->
-            AccountOverview.of(accounts, AssetAccountingEngine.summarize(accounts, transactions, clock.todayIn(timeZone)))
+            AccountOverview.of(
+                accounts = accounts,
+                summary = AssetAccountingEngine.summarize(accounts, transactions, clock.todayIn(timeZone)),
+                adjustedAccountIds = transactions.filterIsInstance<Transaction.BalanceAdjustment>().mapTo(mutableSetOf()) { it.accountId },
+            )
         }
 }

@@ -1,10 +1,10 @@
 package io.github.chsssssss.moneybook.feature.ledger.presentation
 
+import io.github.chsssssss.moneybook.core.datetime.CurrentDate
 import io.github.chsssssss.moneybook.core.model.AccountType
 import io.github.chsssssss.moneybook.core.model.CategoryType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.feature.ledger.domain.service.LedgerTotals
-import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerMonthUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveRecordedPeriodsUseCase
@@ -57,6 +57,7 @@ import kotlinx.datetime.atStartOfDayIn
 class LedgerViewModelTest {
     private val today = LocalDate(2026, 12, 16)
     private val clock = FixedClock(today.atStartOfDayIn(TimeZone.UTC) + 10.hours)
+    private val currentDate = CurrentDate(clock) { TimeZone.UTC }
     private val transactions = FakeTransactionRepository()
     private val accounts = FakeAccountRepository(listOf(account("bank"), account("saving", AccountType.INSTALLMENT_SAVINGS)))
     private val categories = FakeCategoryRepository(listOf(category("food", CategoryType.EXPENSE), category("salary", CategoryType.INCOME)))
@@ -74,7 +75,7 @@ class LedgerViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel() = LedgerViewModel(
-        getToday = GetTodayUseCase(clock, TimeZone.UTC),
+        currentDate = currentDate,
         observeMonthStartDay = ObserveMonthStartDayUseCase(settings),
         observeLedgerMonth = ObserveLedgerMonthUseCase(transactions, accounts),
         observeHistory = ObserveTransactionHistoryUseCase(transactions, accounts),
@@ -120,6 +121,61 @@ class LedgerViewModelTest {
         assertEquals(listOf("월세"), day.scheduled.map { it.ruleName })
         assertEquals("food", day.scheduled.single().item.categoryName)
         assertFalse(day.scheduled.single().isOverdue)
+    }
+
+    @Test
+    fun newDayMovesSelectionToToday() = runTest {
+        val vm = viewModel()
+        vm.collectIn(this)
+        // 어제의 '오늘'을 눌러 뒀거나 다른 날을 보고 있어도 새 오늘로 옮긴다.
+        vm.onEvent(LedgerUiEvent.GoToToday)
+        assertEquals(today, vm.uiState.value.selectedDate)
+        vm.onEvent(LedgerUiEvent.DateSelected(LocalDate(2026, 12, 3)))
+
+        clock.current += 24.hours
+        currentDate.refresh()
+
+        assertEquals(LocalDate(2026, 12, 17), vm.uiState.value.today)
+        assertEquals(LocalDate(2026, 12, 17), vm.uiState.value.selectedDate)
+    }
+
+    @Test
+    fun newMonthMovesPeriodToToday() = runTest {
+        val vm = viewModel()
+        vm.collectIn(this)
+        vm.onEvent(LedgerUiEvent.PeriodSelected(YearMonth(2026, 12)))
+
+        clock.current = LocalDate(2027, 1, 1).atStartOfDayIn(TimeZone.UTC)
+        currentDate.refresh()
+
+        assertEquals(YearMonth(2027, 1), vm.uiState.value.period?.name)
+        assertEquals(LocalDate(2027, 1, 1), vm.uiState.value.selectedDate)
+    }
+
+    @Test
+    fun refreshOnSameDayKeepsSelection() = runTest {
+        val vm = viewModel()
+        vm.collectIn(this)
+        vm.onEvent(LedgerUiEvent.DateSelected(LocalDate(2026, 12, 3)))
+
+        clock.current += 13.hours
+        currentDate.refresh()
+
+        assertEquals(LocalDate(2026, 12, 3), vm.uiState.value.selectedDate)
+    }
+
+    @Test
+    fun scheduledBecomesOverdueWhenDayChanges() = runTest {
+        monthlyExpense("월세", 500_000, day = 16)
+        val vm = viewModel()
+        vm.collectIn(this)
+        assertFalse(vm.uiState.value.selectedDay!!.scheduled.single().isOverdue)
+
+        clock.current += 24.hours
+        currentDate.refresh()
+        vm.onEvent(LedgerUiEvent.DateSelected(today))
+
+        assertTrue(vm.uiState.value.selectedDay!!.scheduled.single().isOverdue)
     }
 
     @Test

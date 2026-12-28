@@ -2,11 +2,11 @@ package io.github.chsssssss.moneybook.feature.search.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.chsssssss.moneybook.core.datetime.CurrentDate
 import io.github.chsssssss.moneybook.core.model.CategoryType
 import io.github.chsssssss.moneybook.core.model.TransactionType
 import io.github.chsssssss.moneybook.core.util.AmountInput
 import io.github.chsssssss.moneybook.feature.ledger.domain.service.LedgerTotals
-import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.LedgerReferenceData
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
 import io.github.chsssssss.moneybook.feature.ledger.presentation.LedgerItem
@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.datetime.LocalDate
 
 /** 필터에서 고를 수 있는 항목. */
 data class SearchOption(val id: String, val name: String)
@@ -79,17 +80,16 @@ sealed interface SearchUiEvent {
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SearchViewModel(
-    getToday: GetTodayUseCase,
+    currentDate: CurrentDate,
     observeMonthStartDay: ObserveMonthStartDayUseCase,
     private val searchTransactions: SearchTransactionsUseCase,
     observeReferenceData: ObserveLedgerReferenceDataUseCase,
 ) : ViewModel() {
 
-    private val today = getToday()
     private val input = MutableStateFlow(SearchInput())
     private val filtersExpanded = MutableStateFlow(false)
 
-    private val result = combine(input, observeMonthStartDay()) { input, startDay -> input.toFilter(startDay) }
+    private val result = combine(input, observeMonthStartDay(), currentDate.today) { input, startDay, today -> input.toFilter(today, startDay) }
         .flatMapLatest { searchTransactions(it) }
 
     val uiState: StateFlow<SearchUiState> =
@@ -116,7 +116,7 @@ class SearchViewModel(
         }
     }
 
-    private fun SearchInput.toFilter(startDay: Int): TransactionFilter {
+    private fun SearchInput.toFilter(today: LocalDate, startDay: Int): TransactionFilter {
         val range = period.range(today, startDay)
         return TransactionFilter(
             query = query,

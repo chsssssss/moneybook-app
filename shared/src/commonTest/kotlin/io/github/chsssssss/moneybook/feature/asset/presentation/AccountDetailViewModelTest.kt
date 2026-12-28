@@ -5,6 +5,7 @@ import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.AdjustBalanceUseCase
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.ObserveAccountDetailUseCase
 import io.github.chsssssss.moneybook.feature.asset.domain.usecase.ObserveMonthlyFlowUseCase
+import io.github.chsssssss.moneybook.feature.asset.presentation.detail.AccountDetailArgs
 import io.github.chsssssss.moneybook.feature.asset.presentation.detail.AccountDetailUiEvent
 import io.github.chsssssss.moneybook.feature.asset.presentation.detail.AccountDetailViewModel
 import io.github.chsssssss.moneybook.feature.ledger.domain.service.LedgerTotals
@@ -61,8 +62,8 @@ class AccountDetailViewModelTest {
 
     private val savings = FakeSavingsRepository()
 
-    private fun TestScope.viewModel(id: String = "bank") = AccountDetailViewModel(
-        id,
+    private fun TestScope.viewModel(id: String = "bank", openAdjust: Boolean = false) = AccountDetailViewModel(
+        AccountDetailArgs(id, openAdjust),
         ObserveAccountDetailUseCase(accounts, transactions, clock, TimeZone.UTC),
         ObserveLedgerReferenceDataUseCase(accounts, categories, transactions),
         AdjustBalanceUseCase(
@@ -103,6 +104,19 @@ class AccountDetailViewModelTest {
             ),
         )
         assertEquals("p1", viewModel("bank").uiState.value.savingsProductId)
+    }
+
+    @Test
+    fun openAdjustStartsWithDialogAndClosesAfterSaving() = runTest {
+        assertNull(viewModel().uiState.value.editor)
+
+        val vm = viewModel(openAdjust = true)
+        assertEquals("", vm.uiState.value.editor?.actualText)
+        vm.onEvent(AccountDetailUiEvent.ActualChanged("50000"))
+        vm.onEvent(AccountDetailUiEvent.AdjustConfirmed)
+
+        assertNull(vm.uiState.value.editor)
+        assertEquals(50_000L, vm.uiState.value.detail?.balance)
     }
 
     @Test

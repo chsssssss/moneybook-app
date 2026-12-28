@@ -122,6 +122,7 @@
     <string name="tx_payment_other_accounts">다른 계좌·현금 보기</string>
     <string name="tx_payment_accounts">계좌·현금</string>
     <string name="tx_check_card_from">%1$s에서 바로 출금</string>
+    <string name="tx_credit_card_from">결제일에 %1$s에서 출금</string>
     <string name="tx_next">다음</string>
     <string name="tx_none">없음</string>
     <string name="tx_extras">기타 설정</string>
@@ -243,6 +244,7 @@
 
     <!-- 자산 -->
     <string name="asset_net_worth">순자산</string>
+    <string name="asset_set_balance">지금 %1$s 잔액 넣기</string>
     <string name="asset_total_assets">자산</string>
     <string name="asset_total_liabilities">카드 대금</string>
     <string name="asset_month_expense">%1$d월 지출</string>

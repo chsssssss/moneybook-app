@@ -2,9 +2,9 @@ package io.github.chsssssss.moneybook.feature.statistics.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.chsssssss.moneybook.core.datetime.CurrentDate
 import io.github.chsssssss.moneybook.core.model.CardKind
 import io.github.chsssssss.moneybook.core.model.LedgerPeriod
-import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.LedgerReferenceData
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
 import io.github.chsssssss.moneybook.feature.settings.domain.usecase.ObserveMonthStartDayUseCase
@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.datetime.LocalDate
 
 enum class StatisticsMode { MONTH, YEAR }
 
@@ -70,14 +71,13 @@ sealed interface StatisticsUiEvent {
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class StatisticsViewModel(
-    getToday: GetTodayUseCase,
+    currentDate: CurrentDate,
     observeMonthStartDay: ObserveMonthStartDayUseCase,
     private val observeMonthly: ObserveMonthlyStatisticsUseCase,
     private val observeYearly: ObserveYearlyStatisticsUseCase,
     observeReferenceData: ObserveLedgerReferenceDataUseCase,
 ) : ViewModel() {
 
-    private val today = getToday()
     private val mode = MutableStateFlow(StatisticsMode.MONTH)
 
     /** 현재 기간·해에서 몇 칸 옮겼는지. 월간은 달 수, 연간은 해 수. */
@@ -90,10 +90,8 @@ class StatisticsViewModel(
     }
 
     private val content: Flow<Content> =
-        combine(mode, observeMonthStartDay(), monthOffset, yearOffset) { mode, startDay, months, years ->
-            Selection(mode, startDay, months, years)
-        }.flatMapLatest { selection ->
-            val current = LedgerPeriod.containing(today, selection.startDay)
+        combine(mode, observeMonthStartDay(), monthOffset, yearOffset, currentDate.today, ::Selection).flatMapLatest { selection ->
+            val current = LedgerPeriod.containing(selection.today, selection.startDay)
             when (selection.mode) {
                 StatisticsMode.MONTH -> {
                     val period = current.shift(selection.months)
@@ -152,7 +150,13 @@ class StatisticsViewModel(
         }
     }
 
-    private data class Selection(val mode: StatisticsMode, val startDay: Int, val months: Int, val years: Int)
+    private data class Selection(
+        val mode: StatisticsMode,
+        val startDay: Int,
+        val months: Int,
+        val years: Int,
+        val today: LocalDate,
+    )
 }
 
 private fun LedgerPeriod.shift(months: Int): LedgerPeriod {

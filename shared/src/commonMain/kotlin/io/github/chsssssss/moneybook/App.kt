@@ -37,6 +37,7 @@ fun App(
             unlockRequested = unlockRequested,
             onUnlockOpened = viewModel::onUnlockOpened,
             isPaidLocked = state.isPaidLocked,
+            isCatalogSearchAvailable = state.isCatalogSearchAvailable,
         )
     }
 }

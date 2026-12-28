@@ -50,6 +50,7 @@ import io.github.chsssssss.moneybook.core.navigation.CardRoute
 import io.github.chsssssss.moneybook.core.navigation.CatalogSearchRoute
 import io.github.chsssssss.moneybook.core.navigation.CategoryManageRoute
 import io.github.chsssssss.moneybook.core.navigation.LedgerRoute
+import io.github.chsssssss.moneybook.core.navigation.LocalCatalogSearchAvailable
 import io.github.chsssssss.moneybook.core.navigation.LocalPaidLocked
 import io.github.chsssssss.moneybook.core.navigation.LocalTopBarActions
 import io.github.chsssssss.moneybook.core.navigation.RecurringEditRoute
@@ -152,6 +153,8 @@ fun MoneybookNavigation(
     onUnlockOpened: () -> Unit,
     /** 유료 기능이 잠겨 있는지(ADR-0022). */
     isPaidLocked: Boolean,
+    /** 찾을 수 있는 실제 카드 상품이 있는지. */
+    isCatalogSearchAvailable: Boolean,
     modifier: Modifier = Modifier,
 ) {
     var currentTabName by rememberSaveable { mutableStateOf(TopLevelDestination.LEDGER.name) }
@@ -213,6 +216,7 @@ fun MoneybookNavigation(
         LocalTopBarActions provides topBarActions,
         LocalBackGuard provides backGuard,
         LocalPaidLocked provides isPaidLocked,
+        LocalCatalogSearchAvailable provides isCatalogSearchAvailable,
     ) {
         Scaffold(
             modifier = modifier,
@@ -341,6 +345,7 @@ private fun moneybookEntryProvider(
             AssetScreen(
                 onAccountClick = { navigator.navigate(AccountDetailRoute(it)) },
                 onAddAccount = { navigator.navigate(AccountEditRoute()) },
+                onSetBalance = { navigator.navigate(AccountDetailRoute(it, openAdjust = true)) },
                 onOpenSavings = { navigator.navigate(SavingsRoute) },
                 isPaidLocked = LocalPaidLocked.current,
             )
@@ -375,9 +380,10 @@ private fun moneybookEntryProvider(
         }
         entry<CardRoute>(clazzContentKey = key) {
             val isPaidLocked = LocalPaidLocked.current
+            val cardAddRoute = cardAddRoute(isPaidLocked, LocalCatalogSearchAvailable.current)
             CardScreen(
                 onCardClick = { navigator.navigate(CardDetailRoute(it)) },
-                onAddCard = { navigator.navigate(cardAddRoute(isPaidLocked)) },
+                onAddCard = { navigator.navigate(cardAddRoute) },
                 isPaidLocked = isPaidLocked,
                 onOpenUnlock = openUnlock,
             )
@@ -428,6 +434,7 @@ private fun moneybookEntryProvider(
         entry<CategoryManageRoute>(clazzContentKey = key) { CategoryManageScreen() }
         entry<TransactionEditRoute>(clazzContentKey = key) { route ->
             val isPaidLocked = LocalPaidLocked.current
+            val cardAddRoute = cardAddRoute(isPaidLocked, LocalCatalogSearchAvailable.current)
             TransactionEditScreen(
                 args = TransactionEditArgs(
                     transactionId = route.transactionId,
@@ -449,13 +456,14 @@ private fun moneybookEntryProvider(
                     navigator.navigate(TransactionEditRoute(refundOfId = it))
                 },
                 onAddAccount = { navigator.navigate(AccountEditRoute()) },
-                onAddCard = { navigator.navigate(cardAddRoute(isPaidLocked)) },
+                onAddCard = { navigator.navigate(cardAddRoute) },
                 topBarKey = route,
             )
         }
         entry<AccountDetailRoute>(clazzContentKey = key) { route ->
             AccountDetailScreen(
                 accountId = route.accountId,
+                openAdjust = route.openAdjust,
                 onEdit = { navigator.navigate(AccountEditRoute(route.accountId)) },
                 onTransfer = {
                     navigator.navigate(
@@ -485,8 +493,9 @@ private fun isPaidRoute(key: NavKey): Boolean = when (key) {
     else -> false
 }
 
-/** 카드 상품 검색은 유료라 잠겨 있으면 직접 등록으로 바로 간다. */
-private fun cardAddRoute(isPaidLocked: Boolean): Route = if (isPaidLocked) CardEditRoute() else CatalogSearchRoute
+/** 카드 상품 검색은 유료라 잠겨 있으면 직접 등록으로 바로 간다. 찾을 상품이 없을 때도 같다. */
+private fun cardAddRoute(isPaidLocked: Boolean, isCatalogSearchAvailable: Boolean): Route =
+    if (isPaidLocked || !isCatalogSearchAvailable) CardEditRoute() else CatalogSearchRoute
 
 /** 탭바를 숨기는 입력·수정 화면. */
 private fun isFormRoute(key: NavKey): Boolean = when (key) {
