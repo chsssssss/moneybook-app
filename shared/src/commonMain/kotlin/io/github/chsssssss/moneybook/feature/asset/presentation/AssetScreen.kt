@@ -56,6 +56,7 @@ import moneybook.shared.generated.resources.asset_inactive_section
 import moneybook.shared.generated.resources.asset_maturity
 import moneybook.shared.generated.resources.asset_net_worth
 import moneybook.shared.generated.resources.asset_open_savings
+import moneybook.shared.generated.resources.asset_set_balance
 import moneybook.shared.generated.resources.asset_total_assets
 import moneybook.shared.generated.resources.asset_total_liabilities
 import org.jetbrains.compose.resources.stringResource
@@ -66,6 +67,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun AssetScreen(
     onAccountClick: (accountId: String) -> Unit,
     onAddAccount: () -> Unit,
+    onSetBalance: (accountId: String) -> Unit,
     onOpenSavings: () -> Unit,
     modifier: Modifier = Modifier,
     /** 예적금이 잠겨 있으면 유료 표시를 붙인다. */
@@ -73,7 +75,7 @@ fun AssetScreen(
     viewModel: AssetViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    AssetContent(state, isPaidLocked, onAccountClick, onAddAccount, onOpenSavings, modifier)
+    AssetContent(state, isPaidLocked, onAccountClick, onAddAccount, onSetBalance, onOpenSavings, modifier)
 }
 
 @Composable
@@ -82,6 +84,7 @@ private fun AssetContent(
     isPaidLocked: Boolean,
     onAccountClick: (String) -> Unit,
     onAddAccount: () -> Unit,
+    onSetBalance: (accountId: String) -> Unit,
     onOpenSavings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -94,7 +97,7 @@ private fun AssetContent(
             overview.isEmpty -> AssetEmpty(onAddAccount, Modifier.align(Alignment.Center))
             else -> {
                 val listState = rememberLazyListState()
-                AccountList(overview, listState, state.maturities, isPaidLocked, onAccountClick, onOpenSavings)
+                AccountList(overview, listState, state.maturities, isPaidLocked, onAccountClick, onSetBalance, onOpenSavings)
                 AddFab(
                     label = stringResource(Res.string.asset_add_account),
                     onClick = onAddAccount,
@@ -133,6 +136,7 @@ private fun AccountList(
     maturities: Map<String, LocalDate>,
     isPaidLocked: Boolean,
     onAccountClick: (String) -> Unit,
+    onSetBalance: (accountId: String) -> Unit,
     onOpenSavings: () -> Unit,
 ) {
     val spacing = MoneybookTheme.spacing
@@ -143,9 +147,14 @@ private fun AccountList(
         contentPadding = PaddingValues(top = spacing.sm, bottom = spacing.xxl + spacing.xxl + spacing.xl),
     ) {
         item(key = "summary") { SummaryCard(overview) }
+        overview.balanceUnset?.let { account ->
+            item(key = "balance-unset") {
+                LinkRow(stringResource(Res.string.asset_set_balance, account.name), onClick = { onSetBalance(account.id) })
+            }
+        }
         item(key = "savings") {
             if (isPaidLocked) {
-                LockedSavingsRow(onOpenSavings)
+                LinkRow(stringResource(Res.string.asset_open_savings), onOpenSavings) { PaidChip() }
             } else {
                 TextButton(onClick = onOpenSavings, modifier = Modifier.padding(horizontal = spacing.sm)) {
                     Text(stringResource(Res.string.asset_open_savings))
@@ -169,8 +178,9 @@ private fun AccountList(
     }
 }
 
+/** 눌러서 다른 화면을 여는 회색 줄. */
 @Composable
-private fun LockedSavingsRow(onClick: () -> Unit) {
+private fun LinkRow(label: String, onClick: () -> Unit, trailing: @Composable () -> Unit = {}) {
     val spacing = MoneybookTheme.spacing
     Row(
         Modifier
@@ -183,11 +193,11 @@ private fun LockedSavingsRow(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            stringResource(Res.string.asset_open_savings),
+            label,
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
             modifier = Modifier.weight(1f),
         )
-        PaidChip()
+        trailing()
     }
 }
 

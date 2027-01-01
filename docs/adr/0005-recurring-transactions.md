@@ -15,7 +15,7 @@
 3. **확정 = 하나의 DB 트랜잭션**에서 거래 생성(TransactionValidator 검증) + 회차 CONFIRMED + `transaction_id` 연결.
    PENDING이 아니면 `AlreadySettled`. `UNIQUE(transaction_id)`로 한 거래가 두 회차에 연결되지 않는다.
    확정 거래를 지우면 연결된 회차는 PENDING으로 돌아간다(`LinkedScheduleReleaser`, 같은 트랜잭션).
-4. **따라잡기**(`CatchUpSchedulesUseCase`, 앱 시작 시): ① 빠진 회차 생성 ② 자동 확정(옵트인 + 고정 금액 + 날짜 도래) ③ 나머지
+4. **따라잡기**(`CatchUpSchedulesUseCase`, 앱 시작·포그라운드 복귀·규칙 저장 직후): ① 빠진 회차 생성 ② 자동 확정(옵트인 + 고정 금액 + 날짜 도래) ③ 나머지
    기한 지난 PENDING은 "확인 필요"로 남김. 자동 확정 검증이 실패하면(비활성 계좌 등) PENDING으로 둔다.
 5. **규칙 수정(C8)**
    - 주기·간격·시작일이 같으면 제자리 수정: 개별 수정(`is_modified`)하지 않은 PENDING 회차 금액만 갱신.

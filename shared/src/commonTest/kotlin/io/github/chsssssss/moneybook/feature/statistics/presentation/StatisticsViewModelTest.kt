@@ -1,12 +1,12 @@
 package io.github.chsssssss.moneybook.feature.statistics.presentation
 
+import io.github.chsssssss.moneybook.core.datetime.CurrentDate
 import io.github.chsssssss.moneybook.core.model.AccountType
 import io.github.chsssssss.moneybook.core.model.CardKind
 import io.github.chsssssss.moneybook.core.model.CategoryType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
 import io.github.chsssssss.moneybook.core.util.IdGenerator
 import io.github.chsssssss.moneybook.feature.ledger.domain.service.LedgerTotals
-import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerReferenceDataUseCase
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurrenceFrequency
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringKind
@@ -53,6 +53,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.YearMonth
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.number
 
@@ -60,6 +61,7 @@ import kotlinx.datetime.number
 class StatisticsViewModelTest {
     private val today = LocalDate(2026, 12, 16)
     private val clock = FixedClock(today.atStartOfDayIn(TimeZone.UTC) + 10.hours)
+    private val currentDate = CurrentDate(clock) { TimeZone.UTC }
     private val transactions = FakeTransactionRepository()
     private val accounts = FakeAccountRepository(listOf(account("bank"), account("saving", AccountType.INSTALLMENT_SAVINGS)))
     private val categories = FakeCategoryRepository(
@@ -82,7 +84,7 @@ class StatisticsViewModelTest {
         val scheduled = ObserveScheduledPeriodUseCase(recurring, accounts)
         val origins = ObserveExpenseOriginsUseCase(recurring)
         return StatisticsViewModel(
-            getToday = GetTodayUseCase(clock, TimeZone.UTC),
+            currentDate = currentDate,
             observeMonthStartDay = ObserveMonthStartDayUseCase(settings),
             observeMonthly = ObserveMonthlyStatisticsUseCase(transactions, accounts, origins, scheduled),
             observeYearly = ObserveYearlyStatisticsUseCase(transactions, accounts, origins, scheduled),
@@ -188,5 +190,18 @@ class StatisticsViewModelTest {
 
     private fun StatisticsViewModel.collectIn(scope: TestScope) {
         scope.backgroundScope.launch(UnconfinedTestDispatcher(scope.testScheduler)) { uiState.collect {} }
+    }
+
+    @Test
+    fun currentMonthFollowsNewMonth() = runTest {
+        val vm = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+        assertEquals(YearMonth(2026, 12), vm.uiState.value.monthly?.period?.name)
+
+        clock.current = LocalDate(2027, 1, 1).atStartOfDayIn(TimeZone.UTC)
+        currentDate.refresh()
+
+        assertEquals(YearMonth(2027, 1), vm.uiState.value.monthly?.period?.name)
+        assertTrue(vm.uiState.value.isCurrent)
     }
 }

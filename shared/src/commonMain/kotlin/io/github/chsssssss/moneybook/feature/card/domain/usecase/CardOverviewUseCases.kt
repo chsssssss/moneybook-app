@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.card.domain.usecase
 
+import io.github.chsssssss.moneybook.core.datetime.CurrentDate
 import io.github.chsssssss.moneybook.core.model.CardKind
 import io.github.chsssssss.moneybook.core.model.PerformanceTag
 import io.github.chsssssss.moneybook.core.model.Transaction
@@ -19,13 +20,12 @@ import io.github.chsssssss.moneybook.feature.card.domain.service.cardIdOrNull
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.TransactionRepository
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.ObserveScheduledPeriodUseCase
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.PendingSchedule
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
-import kotlinx.datetime.todayIn
-import kotlin.time.Clock
 
 /**
  * 카드 목록 한 줄(명세 8.3).
@@ -120,15 +120,16 @@ private fun Transaction.cardIdOrNull(): String? = when (this) {
 }
 
 /** 카드 목록(명세 8.3): 비활성 카드를 포함한 전체 카드의 상태, 정렬 순서대로. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class ObserveCardOverviewUseCase(
     private val cards: CardRepository,
     private val transactions: TransactionRepository,
     private val scheduled: ObserveScheduledPeriodUseCase,
-    private val clock: Clock,
-    private val timeZone: TimeZone,
+    private val currentDate: CurrentDate,
 ) {
-    operator fun invoke(): Flow<List<CardStatus>> {
-        val today = clock.todayIn(timeZone)
+    operator fun invoke(): Flow<List<CardStatus>> = currentDate.today.flatMapLatest(::statuses)
+
+    private fun statuses(today: LocalDate): Flow<List<CardStatus>> {
         val window = CardStatusAssembler.scheduleWindow(today, PerformancePeriod.containing(today).previous().month)
         return combine(
             cards.observeCards(),
@@ -152,15 +153,17 @@ class ObserveCardOverviewUseCase(
 }
 
 /** 카드 상세(명세 8.4). [month]는 월별 실적 조회 달. 카드가 없으면 null. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class ObserveCardDetailUseCase(
     private val cards: CardRepository,
     private val transactions: TransactionRepository,
     private val scheduled: ObserveScheduledPeriodUseCase,
-    private val clock: Clock,
-    private val timeZone: TimeZone,
+    private val currentDate: CurrentDate,
 ) {
-    operator fun invoke(cardId: String, month: YearMonth): Flow<CardDetail?> {
-        val today = clock.todayIn(timeZone)
+    operator fun invoke(cardId: String, month: YearMonth): Flow<CardDetail?> =
+        currentDate.today.flatMapLatest { today -> detail(cardId, month, today) }
+
+    private fun detail(cardId: String, month: YearMonth, today: LocalDate): Flow<CardDetail?> {
         val previous = PerformancePeriod.containing(today).previous().month
         val window = CardStatusAssembler.scheduleWindow(today, minOf(previous, month))
         val end = maxOf(window.endInclusive, PerformancePeriod(month).endInclusive)

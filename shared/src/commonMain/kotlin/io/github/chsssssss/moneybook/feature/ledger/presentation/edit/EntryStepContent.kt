@@ -62,6 +62,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.ValueRow
 import io.github.chsssssss.moneybook.core.designsystem.component.fullDateLabel
 import io.github.chsssssss.moneybook.core.designsystem.component.label
 import io.github.chsssssss.moneybook.core.designsystem.component.monthDayLabel
+import io.github.chsssssss.moneybook.core.designsystem.component.withdrawalLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.AmountTextStyles
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.model.TaxTreatment
@@ -82,7 +83,6 @@ import moneybook.shared.generated.resources.tx_add_card
 import moneybook.shared.generated.resources.tx_cash_receipt
 import moneybook.shared.generated.resources.tx_cash_receipt_help
 import moneybook.shared.generated.resources.tx_category
-import moneybook.shared.generated.resources.tx_check_card_from
 import moneybook.shared.generated.resources.tx_copy_action
 import moneybook.shared.generated.resources.tx_date
 import moneybook.shared.generated.resources.tx_description
@@ -326,7 +326,7 @@ private fun CardRow(card: PaymentCard, state: TransactionEditUiState, onEvent: (
     PaymentOptionRow(
         name = card.name,
         supporting = when {
-            linkedAccount != null -> stringResource(Res.string.tx_check_card_from, linkedAccount)
+            linkedAccount != null -> stringResource(card.kind.withdrawalLabel, linkedAccount)
             shouldAppendCardKind(card.name, kind) -> kind
             else -> null
         },

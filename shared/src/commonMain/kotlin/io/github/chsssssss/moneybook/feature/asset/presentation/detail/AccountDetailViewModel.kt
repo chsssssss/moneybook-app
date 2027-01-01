@@ -67,7 +67,7 @@ sealed interface AccountDetailUiEvent {
 private data class LocalState(val editor: AdjustmentEditor? = null, val showNoChange: Boolean = false)
 
 class AccountDetailViewModel(
-    private val accountId: String,
+    args: AccountDetailArgs,
     observeAccountDetail: ObserveAccountDetailUseCase,
     observeReferenceData: ObserveLedgerReferenceDataUseCase,
     private val adjustBalance: AdjustBalanceUseCase,
@@ -75,7 +75,8 @@ class AccountDetailViewModel(
     observeMonthlyFlow: ObserveMonthlyFlowUseCase,
 ) : ViewModel() {
 
-    private val local = MutableStateFlow(LocalState())
+    private val accountId = args.accountId
+    private val local = MutableStateFlow(LocalState(editor = AdjustmentEditor().takeIf { args.openAdjust }))
 
     val uiState: StateFlow<AccountDetailUiState> =
         combine(

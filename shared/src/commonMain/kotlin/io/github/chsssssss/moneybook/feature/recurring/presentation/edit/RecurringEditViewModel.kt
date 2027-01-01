@@ -24,6 +24,7 @@ import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringRul
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RecurringTarget
 import io.github.chsssssss.moneybook.feature.recurring.domain.model.RuleStatus
 import io.github.chsssssss.moneybook.feature.recurring.domain.service.RecurrenceEngine
+import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.CatchUpSchedulesUseCase
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.GetRecurringRuleUseCase
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.RecurringRuleError
 import io.github.chsssssss.moneybook.feature.recurring.domain.usecase.RecurringRuleInput
@@ -221,6 +222,7 @@ class RecurringEditViewModel(
     private val setRuleStatus: SetRuleStatusUseCase,
     private val getToday: GetTodayUseCase,
     private val saveCategory: SaveCategoryUseCase,
+    private val catchUpSchedules: CatchUpSchedulesUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RecurringEditUiState(isNew = args.ruleId == null))
@@ -410,7 +412,11 @@ class RecurringEditViewModel(
         _uiState.update { it.copy(isSaving = true, missing = emptySet(), errors = emptyList()) }
         viewModelScope.launch {
             when (val result = saveRule(args.ruleId, input)) {
-                is SaveRecurringRuleResult.Saved -> _uiState.update { it.copy(isSaving = false, isDone = true) }
+                is SaveRecurringRuleResult.Saved -> {
+                    // 오늘이나 지난 날짜로 등록한 일정도 앱을 다시 열 때까지 기다리지 않고 바로 자동 기록한다.
+                    catchUpSchedules()
+                    _uiState.update { it.copy(isSaving = false, isDone = true) }
+                }
                 is SaveRecurringRuleResult.Invalid -> _uiState.update {
                     // 새로 만들 때는 고칠 수 있는 단계로 데려간다. 수정은 요약에서 바로 알린다.
                     val target = result.errors.firstNotNullOfOrNull { error -> error.step }?.takeIf { _ -> it.isNew }

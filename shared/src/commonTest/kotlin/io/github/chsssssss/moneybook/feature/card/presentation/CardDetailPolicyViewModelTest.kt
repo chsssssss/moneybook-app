@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.card.presentation
 
+import io.github.chsssssss.moneybook.core.datetime.CurrentDate
 import io.github.chsssssss.moneybook.core.model.CardKind
 import io.github.chsssssss.moneybook.core.model.ExclusionType
 import io.github.chsssssss.moneybook.core.model.PaymentMethod
@@ -122,7 +123,7 @@ class CardDetailPolicyViewModelTest {
         transactions.insert(expense(PaymentMethod.CreditCard(cardId), 40_000, LocalDate(2026, 11, 3)))
         val vm = CardDetailViewModel(
             CardDetailArgs(cardId),
-            ObserveCardDetailUseCase(cards, transactions, ObserveScheduledPeriodUseCase(FakeRecurringRepository(), accounts), clock, tz),
+            ObserveCardDetailUseCase(cards, transactions, ObserveScheduledPeriodUseCase(FakeRecurringRepository(), accounts), CurrentDate(clock) { tz }),
             today,
             AddPerformanceAdjustmentUseCase(cards, ids, clock),
             DeletePerformanceAdjustmentUseCase(cards),
@@ -157,7 +158,7 @@ class CardDetailPolicyViewModelTest {
         transactions.insert(expense(PaymentMethod.CreditCard(cardId), 40_000, LocalDate(2026, 12, 3)))
         val vm = CardDetailViewModel(
             CardDetailArgs(cardId),
-            ObserveCardDetailUseCase(cards, transactions, ObserveScheduledPeriodUseCase(FakeRecurringRepository(), accounts), clock, tz),
+            ObserveCardDetailUseCase(cards, transactions, ObserveScheduledPeriodUseCase(FakeRecurringRepository(), accounts), CurrentDate(clock) { tz }),
             today,
             AddPerformanceAdjustmentUseCase(cards, ids, clock),
             DeletePerformanceAdjustmentUseCase(cards),

@@ -2,10 +2,10 @@ package io.github.chsssssss.moneybook.feature.ledger.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.chsssssss.moneybook.core.datetime.CurrentDate
 import io.github.chsssssss.moneybook.core.model.TransactionValidationError
 import io.github.chsssssss.moneybook.core.model.LedgerPeriod
 import io.github.chsssssss.moneybook.feature.ledger.domain.service.LedgerTotals
-import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.GetTodayUseCase
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.LedgerMonth
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.LedgerReferenceData
 import io.github.chsssssss.moneybook.feature.ledger.domain.usecase.ObserveLedgerMonthUseCase
@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -117,7 +118,7 @@ sealed interface LedgerUiEvent {
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LedgerViewModel(
-    getToday: GetTodayUseCase,
+    private val currentDate: CurrentDate,
     observeMonthStartDay: ObserveMonthStartDayUseCase,
     private val observeLedgerMonth: ObserveLedgerMonthUseCase,
     private val observeHistory: ObserveTransactionHistoryUseCase,
@@ -128,8 +129,6 @@ class LedgerViewModel(
     observeRecordedPeriods: ObserveRecordedPeriodsUseCase,
 ) : ViewModel() {
 
-    private val today = getToday()
-
     /** 보고 있는 기간의 이름(월). null이면 오늘이 속한 기간. */
     private val periodName = MutableStateFlow<YearMonth?>(null)
     private val selectedDate = MutableStateFlow<LocalDate?>(null)
@@ -138,7 +137,7 @@ class LedgerViewModel(
     /** 전체 내역에서 더 불러온 기간 수(0 = 보고 있는 기간부터). */
     private val extraHistoryPeriods = MutableStateFlow(0)
 
-    private val period = combine(observeMonthStartDay(), periodName) { startDay, name ->
+    private val period = combine(observeMonthStartDay(), periodName, currentDate.today) { startDay, name, today ->
         if (name == null) LedgerPeriod.containing(today, startDay) else LedgerPeriod(name, startDay)
     }
 
@@ -159,34 +158,46 @@ class LedgerViewModel(
             month,
             history,
             observeReferenceData(),
-            combine(selectedDate, mode, scheduledAction) { selected, mode, action -> Triple(selected, mode, action) },
+            combine(selectedDate, mode, scheduledAction, currentDate.today, ::ViewState),
             recordedPeriods,
-        ) { (month, scheduled), history, reference, (selected, mode, action), recorded ->
-            buildState(month, scheduled, history, reference, selected, mode)
-                .copy(scheduledAction = action, recordedPeriods = recorded)
+        ) { (month, scheduled), history, reference, view, recorded ->
+            buildState(month, scheduled, history, reference, view)
+                .copy(scheduledAction = view.action, recordedPeriods = recorded)
         }
             .catch { emit(LedgerUiState(isLoading = false, isError = true)) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LedgerUiState())
+
+    init {
+        // 앱을 켜 둔 채 날이 바뀌면 새 오늘로 옮긴다. 어제에 머물면 새 기록이 어제 날짜로 저장된다.
+        viewModelScope.launch { currentDate.today.drop(1).collect { goToToday() } }
+    }
+
+    private data class ViewState(
+        val selected: LocalDate?,
+        val mode: LedgerViewMode,
+        val action: ScheduledAction?,
+        val today: LocalDate,
+    )
 
     private fun buildState(
         month: LedgerMonth,
         scheduled: ScheduledPeriod,
         history: TransactionHistory,
         reference: LedgerReferenceData,
-        selected: LocalDate?,
-        mode: LedgerViewMode,
+        view: ViewState,
     ): LedgerUiState {
+        val today = view.today
         val items = LedgerItemFactory(reference)
         // 오늘이 이 기간에 있으면 오늘, 아니면 기간 첫날을 기본 선택.
-        val selectedDate = selected?.takeIf { it in month.period }
+        val selectedDate = view.selected?.takeIf { it in month.period }
             ?: today.takeIf { it in month.period }
             ?: month.period.start
         val selectedItems = month.transactions.filter { it.date == selectedDate }.map(items::create)
-        val selectedScheduled = scheduled.entries.filter { it.schedule.date == selectedDate }.map { scheduledItem(it, items) }
+        val selectedScheduled = scheduled.entries.filter { it.schedule.date == selectedDate }.map { scheduledItem(it, items, today) }
         pendingById = scheduled.entries.associateBy { it.schedule.id }
         return LedgerUiState(
             isLoading = false,
-            mode = mode,
+            mode = view.mode,
             today = today,
             period = month.period,
             totals = month.totals,
@@ -218,11 +229,7 @@ class LedgerViewModel(
             LedgerUiEvent.PreviousPeriod -> current?.let { moveTo(it.previous().name) }
             LedgerUiEvent.NextPeriod -> current?.let { moveTo(it.next().name) }
             is LedgerUiEvent.PeriodSelected -> moveTo(event.name)
-            LedgerUiEvent.GoToToday -> {
-                periodName.value = null
-                selectedDate.value = today
-                extraHistoryPeriods.value = 0
-            }
+            LedgerUiEvent.GoToToday -> goToToday()
             is LedgerUiEvent.DateSelected -> selectedDate.value = event.date
             is LedgerUiEvent.ModeSelected -> mode.value = event.mode
             LedgerUiEvent.LoadMoreHistory -> extraHistoryPeriods.update { it + 1 }
@@ -280,13 +287,20 @@ class LedgerViewModel(
         }
     }
 
+    /** 고른 날을 비우면 오늘이 기본으로 골라진다. */
+    private fun goToToday() {
+        periodName.value = null
+        selectedDate.value = null
+        extraHistoryPeriods.value = 0
+    }
+
     private fun moveTo(name: YearMonth) {
         periodName.value = name
         selectedDate.value = null
         extraHistoryPeriods.value = 0
     }
 
-    private fun scheduledItem(pending: PendingSchedule, items: LedgerItemFactory) = ScheduledLedgerItem(
+    private fun scheduledItem(pending: PendingSchedule, items: LedgerItemFactory, today: LocalDate) = ScheduledLedgerItem(
         scheduleId = pending.schedule.id,
         ruleName = pending.rule.name,
         item = items.create(pending.preview),

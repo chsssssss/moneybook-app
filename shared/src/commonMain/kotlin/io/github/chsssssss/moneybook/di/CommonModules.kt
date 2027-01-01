@@ -4,6 +4,7 @@ import io.github.chsssssss.moneybook.AppViewModel
 import io.github.chsssssss.moneybook.core.database.AppDatabase
 import io.github.chsssssss.moneybook.core.database.RoomTransactionRunner
 import io.github.chsssssss.moneybook.core.database.createAppDatabase
+import io.github.chsssssss.moneybook.core.datetime.CurrentDate
 import io.github.chsssssss.moneybook.core.navigation.NewEntryRequests
 import io.github.chsssssss.moneybook.core.navigation.UnlockRequests
 import io.github.chsssssss.moneybook.core.util.IdGenerator
@@ -34,6 +35,7 @@ import io.github.chsssssss.moneybook.feature.catalog.domain.repository.CatalogRe
 import io.github.chsssssss.moneybook.feature.catalog.domain.service.CatalogVerifier
 import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.CheckCatalogUpdateUseCase
 import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.GetCatalogCardUseCase
+import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.ObserveCatalogSearchAvailableUseCase
 import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.SearchCatalogUseCase
 import io.github.chsssssss.moneybook.feature.catalog.presentation.CatalogSearchViewModel
 import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.LoadBundledCatalogUseCase
@@ -214,6 +216,7 @@ import org.koin.dsl.module
 val coreModule = module {
     single<Clock> { Clock.System }
     factory<TimeZone> { TimeZone.currentSystemDefault() }
+    single { CurrentDate(get()) { get<TimeZone>() } }
     single<IdGenerator> { UuidIdGenerator() }
 }
 
@@ -245,7 +248,7 @@ val assetModule = module {
     viewModelOf(::AssetViewModel)
     factoryOf(::ObserveAccountDetailUseCase)
     factoryOf(::AdjustBalanceUseCase)
-    viewModel { (args: AccountDetailArgs) -> AccountDetailViewModel(args.accountId, get(), get(), get(), get(), get()) }
+    viewModel { (args: AccountDetailArgs) -> AccountDetailViewModel(args, get(), get(), get(), get(), get()) }
     viewModel { (args: AccountEditArgs) -> AccountEditViewModel(args.accountId, get(), get(), get(), get()) }
 }
 
@@ -299,7 +302,7 @@ val recurringModule = module {
     factoryOf(::ObserveScheduledPeriodUseCase)
     factoryOf(::GetRecurringRuleUseCase)
     viewModelOf(::RecurringViewModel)
-    viewModel { (args: RecurringEditArgs) -> RecurringEditViewModel(args, get(), get(), get(), get(), get(), get()) }
+    viewModel { (args: RecurringEditArgs) -> RecurringEditViewModel(args, get(), get(), get(), get(), get(), get(), get()) }
 }
 
 val catalogModule = module {
@@ -313,6 +316,7 @@ val catalogModule = module {
     factoryOf(::CheckCatalogUpdateUseCase)
     factoryOf(::ObserveCatalogMetadataUseCase)
     factoryOf(::SearchCatalogUseCase)
+    factoryOf(::ObserveCatalogSearchAvailableUseCase)
     factoryOf(::GetCatalogCardUseCase)
     viewModelOf(::CatalogSearchViewModel)
 }

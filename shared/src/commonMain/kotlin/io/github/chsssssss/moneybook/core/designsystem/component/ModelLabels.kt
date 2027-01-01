@@ -14,6 +14,8 @@ import moneybook.shared.generated.resources.exclusion_prepaid_card
 import moneybook.shared.generated.resources.exclusion_public_transport
 import moneybook.shared.generated.resources.exclusion_tax
 import moneybook.shared.generated.resources.exclusion_utility_bill
+import moneybook.shared.generated.resources.tx_check_card_from
+import moneybook.shared.generated.resources.tx_credit_card_from
 import org.jetbrains.compose.resources.StringResource
 
 /** core/model 공통 모델의 화면 이름. 거래 입력(ledger)과 카드 화면이 함께 쓴다. */
@@ -34,4 +36,11 @@ val ExclusionType.label: StringResource
         ExclusionType.INTEREST_FREE_INSTALLMENT -> Res.string.exclusion_interest_free_installment
         ExclusionType.DISCOUNTED_TRANSACTION -> Res.string.exclusion_discounted_transaction
         ExclusionType.PUBLIC_TRANSPORT -> Res.string.exclusion_public_transport
+    }
+
+/** 결제수단 목록에서 카드 이름 아래에 쓰는 출금 안내. 인자는 연결 계좌 이름. */
+val CardKind.withdrawalLabel: StringResource
+    get() = when (this) {
+        CardKind.CREDIT -> Res.string.tx_credit_card_from
+        CardKind.CHECK -> Res.string.tx_check_card_from
     }

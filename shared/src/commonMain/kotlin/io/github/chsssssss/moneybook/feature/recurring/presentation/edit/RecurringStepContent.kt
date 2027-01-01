@@ -63,6 +63,7 @@ import io.github.chsssssss.moneybook.core.designsystem.component.SummaryRow
 import io.github.chsssssss.moneybook.core.designsystem.component.ValueRow
 import io.github.chsssssss.moneybook.core.designsystem.component.fullDateLabel
 import io.github.chsssssss.moneybook.core.designsystem.component.label
+import io.github.chsssssss.moneybook.core.designsystem.component.withdrawalLabel
 import io.github.chsssssss.moneybook.core.designsystem.theme.AmountTextStyles
 import io.github.chsssssss.moneybook.core.designsystem.theme.MoneybookTheme
 import io.github.chsssssss.moneybook.core.util.MoneyFormatter
@@ -135,7 +136,6 @@ import moneybook.shared.generated.resources.tx_account_from
 import moneybook.shared.generated.resources.tx_account_income
 import moneybook.shared.generated.resources.tx_account_to
 import moneybook.shared.generated.resources.tx_category
-import moneybook.shared.generated.resources.tx_check_card_from
 import moneybook.shared.generated.resources.tx_memo
 import moneybook.shared.generated.resources.tx_missing_account
 import moneybook.shared.generated.resources.tx_missing_amount
@@ -469,7 +469,7 @@ internal fun RecurringPaymentStep(state: RecurringEditUiState, onEvent: (Recurri
                 PaymentOptionRow(
                     name = card.name,
                     supporting = when {
-                        linkedAccount != null -> stringResource(Res.string.tx_check_card_from, linkedAccount)
+                        linkedAccount != null -> stringResource(card.kind.withdrawalLabel, linkedAccount)
                         shouldAppendCardKind(card.name, kind) -> kind
                         else -> null
                     },

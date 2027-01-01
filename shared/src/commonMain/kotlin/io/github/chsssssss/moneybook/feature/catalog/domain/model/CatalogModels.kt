@@ -101,4 +101,7 @@ data class CatalogProduct(
     val kind: CardKind,
     val status: ProductStatus,
     val currentRevision: Int,
-)
+) {
+    /** 실제 카드가 아닌 가상 예시 상품(ADR-0007의 `sample-` ID). 사용자에게 보여 주지 않는다. */
+    val isSample: Boolean get() = id.startsWith("sample-")
+}

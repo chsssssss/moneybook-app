@@ -1,6 +1,7 @@
 package io.github.chsssssss.moneybook.integration
 
 import androidx.room3.RoomDatabase
+import io.github.chsssssss.moneybook.core.datetime.CurrentDate
 import io.github.chsssssss.moneybook.core.database.AppDatabase
 import io.github.chsssssss.moneybook.core.model.AccountType
 import io.github.chsssssss.moneybook.core.model.CardKind
@@ -89,6 +90,8 @@ class CrossFeatureScenarioTest {
 
     private fun moveTo(year: Int, month: Int, day: Int) {
         clock.current = day(year, month, day)
+        // 앱이 다시 보일 때처럼 오늘을 새로 읽는다.
+        koin.get<CurrentDate>().refresh()
     }
 
     @BeforeTest

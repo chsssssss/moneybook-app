@@ -88,13 +88,15 @@ fun AccountDetailScreen(
     onTransactionClick: (transactionId: String) -> Unit,
     onOpenSavings: (productId: String) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: AccountDetailViewModel = koinViewModel { parametersOf(AccountDetailArgs(accountId)) },
+    /** 잔액 맞추기 창을 연 채로 시작한다. */
+    openAdjust: Boolean = false,
+    viewModel: AccountDetailViewModel = koinViewModel { parametersOf(AccountDetailArgs(accountId, openAdjust)) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     AccountDetailContent(state, viewModel::onEvent, onEdit, onTransfer, onTransactionClick, onOpenSavings, modifier)
 }
 
-data class AccountDetailArgs(val accountId: String)
+data class AccountDetailArgs(val accountId: String, val openAdjust: Boolean = false)
 
 @Composable
 private fun AccountDetailContent(
