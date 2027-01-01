@@ -105,7 +105,11 @@ data class TransactionEditUiState(
     val entryStep: EntryStep = EntryStep.AMOUNT,
     /** 수정·복사처럼 [EntryStep.SUMMARY]에서 시작했는지. 단계를 마치면 다음 단계 대신 목록으로 돌아간다. */
     val startsFromSummary: Boolean = false,
+    /** 새 기록의 금액 단계에서 이체로 넘어왔는지. 뒤로 가면 금액 단계로 돌아간다. */
+    val startsFromAmountStep: Boolean = false,
     val amountText: String = "",
+    /** 이미 적힌 금액을 고치러 왔는지. 첫 숫자를 누르면 지우고 새로 쓴다. */
+    val replacesAmount: Boolean = false,
     val date: LocalDate? = null,
     val accountId: String? = null,
     val toAccountId: String? = null,
@@ -161,7 +165,8 @@ data class TransactionEditUiState(
     val canStepBack: Boolean get() = when (step) {
         EntryStep.AMOUNT -> startsFromSummary
         EntryStep.DETAIL, EntryStep.PAYMENT -> true
-        EntryStep.SUMMARY, EntryStep.FORM -> false
+        EntryStep.SUMMARY -> false
+        EntryStep.FORM -> startsFromAmountStep
     }
     /** 이 단계의 버튼이 저장인지(아니면 다음 단계나 목록으로 간다). */
     val isLastStep: Boolean get() = when (step) {
@@ -227,7 +232,7 @@ data class TransactionEditUiState(
 }
 
 sealed interface TransactionEditUiEvent {
-    /** 금액 단계의 지출·수입 버튼. 금액이 있으면 유형을 정하고 다음 단계로 간다. */
+    /** 금액 단계의 지출·수입 버튼(금액이 있으면 다음 단계로)과 이체 버튼(금액이 없어도 이체 화면으로). */
     data class TypeConfirmed(val type: EntryType) : TransactionEditUiEvent
     /** 다음·확인·저장 버튼. 이 단계의 필수 값이 있으면 다음 단계, 목록, 저장 중 하나로 이어진다. */
     data object StepConfirmed : TransactionEditUiEvent
@@ -361,6 +366,7 @@ class TransactionEditViewModel(
                         type = EntryType.REFUND,
                         date = maxOf(today, original.date),
                         amountText = AmountInput.sanitize(refundable.toString()),
+                        replacesAmount = true,
                         refundOriginal = original,
                         refundableAmount = refundable,
                         categoryId = original.categoryId,
@@ -528,26 +534,25 @@ class TransactionEditViewModel(
         when (event) {
             is TransactionEditUiEvent.TypeConfirmed -> confirmType(event.type)
             TransactionEditUiEvent.StepConfirmed -> confirmStep()
-            is TransactionEditUiEvent.StepOpened -> _uiState.update { it.copy(entryStep = event.step) }
-            TransactionEditUiEvent.StepBack -> _uiState.update { if (it.canStepBack) it.copy(entryStep = it.previousStep()) else it }
+            is TransactionEditUiEvent.StepOpened -> _uiState.update { it.movedTo(event.step) }
+            TransactionEditUiEvent.StepBack -> stepBack()
             TransactionEditUiEvent.ExtrasReset -> _uiState.update { it.withDefaultExtras() }
             is TransactionEditUiEvent.TypeSelected -> changeType(event.type)
             is TransactionEditUiEvent.Digits -> _uiState.update {
-                it.copy(amountText = AmountInput.append(it.amountText, event.digits), missing = it.missing - TransactionFormField.AMOUNT)
+                it.withAmount(AmountInput.append(it.amountText, event.digits, it.replacesAmount))
             }
-            TransactionEditUiEvent.Backspace -> _uiState.update { it.copy(amountText = AmountInput.backspace(it.amountText)) }
+            TransactionEditUiEvent.Backspace -> _uiState.update { it.withAmount(AmountInput.backspace(it.amountText)) }
             is TransactionEditUiEvent.QuickAdd -> _uiState.update {
-                it.copy(amountText = AmountInput.add(it.amountText, event.amount), missing = it.missing - TransactionFormField.AMOUNT)
+                it.withAmount(AmountInput.add(it.amountText, event.amount))
             }
             TransactionEditUiEvent.FillUnpaidAmount -> _uiState.update {
                 val unpaid = it.cardPaymentSuggestion?.unpaidAmount?.takeIf { amount -> amount > 0 } ?: return@update it
-                it.copy(
-                    amountText = AmountInput.sanitize(unpaid.toString()),
-                    keypadVisible = false,
-                    missing = it.missing - TransactionFormField.AMOUNT,
-                )
+                it.withAmount(AmountInput.sanitize(unpaid.toString())).copy(keypadVisible = false)
             }
-            TransactionEditUiEvent.AmountClicked -> _uiState.update { it.copy(keypadVisible = true) }
+            TransactionEditUiEvent.AmountClicked -> _uiState.update {
+                // 키패드가 이미 열려 있으면 적던 금액에 이어 쓴다.
+                if (it.keypadVisible) it else it.copy(keypadVisible = true, replacesAmount = true)
+            }
             TransactionEditUiEvent.KeypadDone -> _uiState.update { it.copy(keypadVisible = false) }
             is TransactionEditUiEvent.DateSelected -> _uiState.update { it.copy(date = event.date, errors = emptyList()) }
             is TransactionEditUiEvent.AccountSelected -> {
@@ -559,7 +564,7 @@ class TransactionEditViewModel(
                         isPaymentSuggested = false,
                         missing = it.missing - TransactionFormField.ACCOUNT,
                         errors = emptyList(),
-                    )
+                    ).withKeypadClosedIfAmountSet()
                 }
             }
             is TransactionEditUiEvent.CardSelected -> {
@@ -587,6 +592,7 @@ class TransactionEditViewModel(
             }
             is TransactionEditUiEvent.ToAccountSelected -> _uiState.update {
                 it.copy(toAccountId = event.accountId, missing = it.missing - TransactionFormField.TO_ACCOUNT, errors = emptyList())
+                    .withKeypadClosedIfAmountSet()
             }
             is TransactionEditUiEvent.CategorySelected -> _uiState.update {
                 it.copy(
@@ -632,7 +638,24 @@ class TransactionEditViewModel(
         _uiState.value = withTax(reference?.let { applyReference(next, it) } ?: next)
     }
 
+    private fun stepBack() {
+        val state = _uiState.value
+        if (!state.canStepBack) return
+        if (state.step != EntryStep.FORM) {
+            _uiState.update { it.movedTo(it.previousStep()) }
+            return
+        }
+        changeType(EntryType.EXPENSE)
+        _uiState.update { it.movedTo(EntryStep.AMOUNT).copy(startsFromAmountStep = false) }
+    }
+
     private fun confirmType(type: EntryType) {
+        if (type == EntryType.TRANSFER && _uiState.value.step == EntryStep.AMOUNT && !_uiState.value.startsFromSummary) {
+            changeType(type)
+            // 금액을 이미 적었으면 계좌부터 고르게 키패드를 접어 둔다.
+            _uiState.update { it.copy(startsFromAmountStep = true, keypadVisible = it.amount <= 0) }
+            return
+        }
         if (type !in TransactionEditUiState.STEP_TYPES || _uiState.value.step != EntryStep.AMOUNT) return
         if (_uiState.value.amount <= 0) {
             _uiState.update { it.copy(missing = it.missing + TransactionFormField.AMOUNT) }
@@ -725,7 +748,8 @@ class TransactionEditViewModel(
                         isSaving = false,
                         missing = result.fields,
                         entryStep = it.stepOf(result.fields) ?: it.entryStep,
-                        keypadVisible = it.keypadVisible || TransactionFormField.AMOUNT in result.fields,
+                        // 금액이 비었으면 키패드를 열고, 다른 칸이 비었으면 그 칸이 보이게 접는다.
+                        keypadVisible = TransactionFormField.AMOUNT in result.fields,
                     )
                     is SubmitTransactionResult.Invalid -> it.copy(isSaving = false, errors = result.errors)
                     SubmitTransactionResult.NotFound -> it.copy(isSaving = false, notFound = true)
@@ -745,6 +769,17 @@ class TransactionEditViewModel(
         }
     }
 }
+
+/** 금액 단계를 다시 열면 다음 숫자부터 새로 쓴다. */
+private fun TransactionEditUiState.movedTo(step: EntryStep): TransactionEditUiState =
+    copy(entryStep = step, replacesAmount = step == EntryStep.AMOUNT)
+
+private fun TransactionEditUiState.withAmount(text: String): TransactionEditUiState =
+    copy(amountText = text, replacesAmount = false, missing = missing - TransactionFormField.AMOUNT)
+
+/** 한 화면 입력에서 계좌를 고르기 시작하면, 금액을 적은 뒤일 때 키패드를 접어 아래 칸을 보여 준다. */
+private fun TransactionEditUiState.withKeypadClosedIfAmountSet(): TransactionEditUiState =
+    if (step == EntryStep.FORM && amount > 0) copy(keypadVisible = false) else this
 
 private fun TransactionEditUiState.withDefaultExtras(): TransactionEditUiState = copy(
     performanceOverride = PerformanceOverride.AUTO,

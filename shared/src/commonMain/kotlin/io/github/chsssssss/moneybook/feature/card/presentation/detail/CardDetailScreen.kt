@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
+import moneybook.shared.generated.resources.card_stat_spent
 import org.jetbrains.compose.resources.painterResource
 import io.github.chsssssss.moneybook.core.navigation.TopBarActions
 import io.github.chsssssss.moneybook.core.designsystem.component.ConfirmDialog
@@ -334,11 +335,11 @@ private fun PerformanceStats(performance: CardPerformance) {
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
             Text(
-                stringResource(Res.string.card_stat_current),
+                stringResource(if (performance.isSpendingOnly) Res.string.card_stat_spent else Res.string.card_stat_current),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            AmountText(performance.currentAmount, AmountKind.NEUTRAL, style = AmountTextStyles.large)
+            AmountText(if (performance.isSpendingOnly) performance.totalAmount else performance.currentAmount, AmountKind.NEUTRAL, style = AmountTextStyles.large)
             performance.achievedTier?.let {
                 Text(
                     stringResource(Res.string.card_tier_reached, it.name),
@@ -347,6 +348,7 @@ private fun PerformanceStats(performance: CardPerformance) {
                 )
             }
         }
+        if (performance.isSpendingOnly) return@Column
         Column(
             Modifier
                 .fillMaxWidth()

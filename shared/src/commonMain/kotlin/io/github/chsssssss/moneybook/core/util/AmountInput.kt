@@ -26,8 +26,12 @@ object AmountInput {
         return if (keepZero && trimmed.isEmpty() && digits.isNotEmpty()) "0" else trimmed
     }
 
-    /** 키패드 입력: [text] 뒤에 [digits]("0"~"9", "00")를 붙인다. 앞의 0은 지우고 [MAX_DIGITS]자리를 넘으면 무시한다. */
-    fun append(text: String, digits: String): String {
+    /**
+     * 키패드 입력: [text] 뒤에 [digits]("0"~"9", "00")를 붙인다. 앞의 0은 지우고 [MAX_DIGITS]자리를 넘으면 무시한다.
+     * [replaces]가 true면 [text]를 지우고 새로 쓴다(이미 적힌 금액을 고칠 때의 첫 숫자).
+     */
+    fun append(text: String, digits: String, replaces: Boolean = false): String {
+        if (replaces) return append("", digits)
         val next = sanitize(text + digits)
         return if ((text + digits).trimStart('0').length > MAX_DIGITS) text else next
     }

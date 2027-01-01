@@ -100,4 +100,14 @@ class TransactionSearchTest {
         assertNull(TransactionSearch.validate(TransactionFilter(from = d(9), to = d(9), minAmount = 1, maxAmount = 1)))
         assertEquals(emptyList(), ids(TransactionFilter(query = "저녁", minAmount = 2, maxAmount = 1)))
     }
+
+    @Test
+    fun queryMatchesCategoryNameIncludingItsRefund() {
+        val names = mapOf("food" to "식비", "cafe" to "카페 간식")
+        fun found(query: String) = TransactionSearch.search(all, TransactionFilter(query = query), names).map(Transaction::id)
+        assertEquals(setOf("dinner", "back"), found("식비").toSet())
+        assertEquals(listOf("coffee"), found(" 카페 "))
+        assertEquals(emptyList(), found("교통"))
+        assertEquals(emptyList(), ids(TransactionFilter(query = "식비"))) // 이름을 안 주면 내용·메모만
+    }
 }

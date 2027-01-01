@@ -176,6 +176,7 @@ private fun AmountArea(state: RecurringEditUiState, onEvent: (RecurringEditUiEve
                 if (state.isVariableAmount) Res.string.recurring_question_amount_expected else Res.string.recurring_question_amount,
             ),
             active = true,
+            replacesOnType = state.replacesAmount,
             error = if (RecurringField.AMOUNT in state.missing) stringResource(Res.string.tx_missing_amount) else null,
         )
         GroupBox {

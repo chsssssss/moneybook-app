@@ -156,6 +156,8 @@
     <string name="tx_exclude_from_stats">수입·지출 합계에서 빼기</string>
     <string name="tx_exclude_from_stats_help">계좌 잔액에는 반영되고, 달력 합계와 통계에서만 빠져요</string>
     <string name="ledger_excluded_tag">합계 제외</string>
+    <string name="tx_as_transfer">내 계좌끼리 옮기기</string>
+    <string name="tx_transfer_one_account">옮길 계좌가 하나 더 있어야 해요</string>
     <string name="tx_no_accounts">아직 계좌가 없어요. 계좌를 먼저 추가해 주세요</string>
     <string name="tx_payment_cards">카드</string>
     <string name="tx_add_card">카드 추가</string>
@@ -504,6 +506,8 @@
     <string name="card_performance_achieved">목표 달성</string>
     <string name="card_performance_remaining">목표까지 %1$s 남음</string>
     <string name="card_performance_scheduled">예정 실적 %1$s · 더하면 목표까지 %2$s 남음</string>
+    <string name="card_spent_current">이번 달 쓴 돈 %1$s</string>
+    <string name="card_spent_previous">지난달 쓴 돈 %1$s</string>
     <string name="card_performance_previous">전월 실적 %1$s</string>
     <string name="card_performance_unknown">목표 실적은 따로 계산하지 않아요</string>
     <string name="card_performance_unknown_amount">확인할 수 없는 금액 %1$s</string>
@@ -556,6 +560,7 @@
     <string name="card_stat_excluded">실적에서 제외</string>
     <string name="card_stat_unknown">확인할 수 없음</string>
     <string name="card_stat_adjustment">직접 보정</string>
+    <string name="card_stat_spent">쓴 돈</string>
     <string name="card_stat_current">현재 실적</string>
     <string name="card_stat_scheduled">예정 실적</string>
     <string name="card_stat_expected">예정 실적까지 더하면</string>
@@ -743,6 +748,9 @@
     <string name="statistics_change_down">%1$s 줄었어요</string>
     <string name="statistics_change_same">변화 없음</string>
     <string name="statistics_month_amount">%1$d월 %2$s</string>
+    <string name="title_category_history">카테고리 내역</string>
+    <string name="category_history_range">%1$d.%2$d.%3$d ~ %4$d.%5$d.%6$d</string>
+    <string name="category_history_empty">이 기간에는 기록이 없어요</string>
     <string name="statistics_category_title">카테고리별 지출</string>
     <string name="statistics_payment_title">결제수단별 지출</string>
     <string name="statistics_payment_card">%1$s · %2$s</string>
@@ -760,7 +768,7 @@
     <string name="statistics_subscription_title">연간 구독 비용</string>
     <string name="statistics_subscription_planned">남은 구독 예정 %1$s</string>
     <!-- 검색 (Phase 8) -->
-    <string name="search_hint">내용이나 메모로 검색</string>
+    <string name="search_hint">내용·메모·카테고리로 검색</string>
     <string name="search_filters">필터</string>
     <string name="search_clear_filters">필터 지우기</string>
     <string name="search_period">기간</string>
@@ -776,7 +784,7 @@
     <string name="search_min_amount">최소</string>
     <string name="search_max_amount">최대</string>
     <string name="search_any">전체</string>
-    <string name="search_idle">내용·메모를 입력하거나 필터를 골라 보세요</string>
+    <string name="search_idle">내용·메모·카테고리를 입력하거나 필터를 골라 보세요</string>
     <string name="search_empty">조건에 맞는 거래가 없어요</string>
     <string name="search_error_date">시작일이 종료일보다 늦어요</string>
     <string name="search_error_amount">최소 금액이 최대 금액보다 커요</string>

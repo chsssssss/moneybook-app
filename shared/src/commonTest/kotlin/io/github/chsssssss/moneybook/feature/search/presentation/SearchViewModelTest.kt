@@ -66,7 +66,7 @@ class SearchViewModelTest {
     private fun viewModel() = SearchViewModel(
         currentDate = currentDate,
         observeMonthStartDay = ObserveMonthStartDayUseCase(FakeSettingsRepository()),
-        searchTransactions = SearchTransactionsUseCase(transactions, accounts),
+        searchTransactions = SearchTransactionsUseCase(transactions, accounts, categories),
         observeReferenceData = ObserveLedgerReferenceDataUseCase(accounts, categories, transactions, cards),
     )
 
@@ -149,5 +149,13 @@ class SearchViewModelTest {
 
     private fun SearchViewModel.collectIn(scope: TestScope) {
         scope.backgroundScope.launch(UnconfinedTestDispatcher(scope.testScheduler)) { uiState.collect {} }
+    }
+
+    @Test
+    fun queryFindsByCategoryName() = runTest {
+        val vm = viewModel()
+        vm.collectIn(this)
+        vm.onEvent(SearchUiEvent.QueryChanged("food"))
+        assertEquals(listOf("dinner", "lunch"), vm.uiState.value.results.map { it.transaction.id })
     }
 }

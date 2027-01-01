@@ -48,6 +48,7 @@ import io.github.chsssssss.moneybook.core.navigation.CardEditRoute
 import io.github.chsssssss.moneybook.core.navigation.CardPolicyRoute
 import io.github.chsssssss.moneybook.core.navigation.CardRoute
 import io.github.chsssssss.moneybook.core.navigation.CatalogSearchRoute
+import io.github.chsssssss.moneybook.core.navigation.CategoryHistoryRoute
 import io.github.chsssssss.moneybook.core.navigation.CategoryManageRoute
 import io.github.chsssssss.moneybook.core.navigation.LedgerRoute
 import io.github.chsssssss.moneybook.core.navigation.LocalCatalogSearchAvailable
@@ -98,6 +99,8 @@ import io.github.chsssssss.moneybook.feature.savings.presentation.list.SavingsLi
 import io.github.chsssssss.moneybook.feature.search.presentation.SearchScreen
 import io.github.chsssssss.moneybook.feature.settings.presentation.SettingsScreen
 import io.github.chsssssss.moneybook.feature.statistics.presentation.StatisticsScreen
+import io.github.chsssssss.moneybook.feature.statistics.presentation.category.CategoryHistoryArgs
+import io.github.chsssssss.moneybook.feature.statistics.presentation.category.CategoryHistoryScreen
 import io.github.chsssssss.moneybook.feature.yearend.presentation.YearEndTaxScreen
 import io.github.chsssssss.moneybook.feature.yearend.presentation.classify.TaxClassifyScreen
 import io.github.chsssssss.moneybook.feature.yearend.presentation.review.TaxReviewScreen
@@ -120,6 +123,7 @@ import moneybook.shared.generated.resources.title_card_payment_add
 import moneybook.shared.generated.resources.title_card_policy
 import moneybook.shared.generated.resources.title_catalog_search
 import moneybook.shared.generated.resources.title_categories
+import moneybook.shared.generated.resources.title_category_history
 import moneybook.shared.generated.resources.title_recurring_add
 import moneybook.shared.generated.resources.title_recurring_edit
 import moneybook.shared.generated.resources.title_refund_add
@@ -319,7 +323,14 @@ private fun moneybookEntryProvider(
         entry<StatisticsRoute>(clazzContentKey = key) {
             StatisticsScreen(
                 onOpenYearEndTax = { navigator.navigate(YearEndTaxRoute(it)) },
+                onOpenCategory = { id, from, to -> navigator.navigate(CategoryHistoryRoute(id, from.toString(), to.toString())) },
                 isPaidLocked = LocalPaidLocked.current,
+            )
+        }
+        entry<CategoryHistoryRoute>(clazzContentKey = key) { route ->
+            CategoryHistoryScreen(
+                args = CategoryHistoryArgs(route.categoryId, LocalDate.parse(route.from), LocalDate.parse(route.to)),
+                onTransactionClick = { navigator.navigate(TransactionEditRoute(transactionId = it)) },
             )
         }
         entry<YearEndTaxRoute>(clazzContentKey = key) { route ->
@@ -507,6 +518,7 @@ private fun isFormRoute(key: NavKey): Boolean = when (key) {
 
 private fun titleOf(key: NavKey, tab: TopLevelDestination): StringResource = when (val route = key as Route) {
     SearchRoute -> Res.string.title_search
+    is CategoryHistoryRoute -> Res.string.title_category_history
     CategoryManageRoute -> Res.string.title_categories
     is AccountDetailRoute -> Res.string.title_account_detail
     is TransactionEditRoute -> when {

@@ -23,20 +23,31 @@ object TransactionSearch {
 
     /**
      * [transactions] 중 [filter]에 맞는 거래. 순서는 날짜 내림차순, 같은 날은 입력 시각 내림차순.
-     * 조건이 비었거나 모순이면 빈 목록.
+     * 조건이 비었거나 모순이면 빈 목록. [categoryNames](카테고리 ID → 이름)를 주면 검색어를 카테고리 이름에서도 찾는다.
      */
-    fun search(transactions: Iterable<Transaction>, filter: TransactionFilter): List<Transaction> {
+    fun search(
+        transactions: Iterable<Transaction>,
+        filter: TransactionFilter,
+        categoryNames: Map<String, String> = emptyMap(),
+    ): List<Transaction> {
         if (filter.isEmpty || validate(filter) != null) return emptyList()
         val needle = normalize(filter.query)
+        // 거래마다 이름을 다시 다듬지 않게, 이름이 맞는 카테고리를 먼저 추린다.
+        val namedCategories = if (needle.isEmpty()) emptySet() else categoryNames.filterValues { normalize(it).contains(needle) }.keys
         return transactions
-            .filter { matches(it, filter, needle) }
+            .filter { matches(it, filter, needle, namedCategories) }
             .sortedWith(compareByDescending<Transaction> { it.date }.thenByDescending { it.createdAt })
     }
 
     /** 검색어 정규화: 앞뒤 공백 제거, 연속 공백은 하나로, 소문자. */
     fun normalize(text: String): String = text.trim().split(WHITESPACE).filter { it.isNotEmpty() }.joinToString(" ").lowercase()
 
-    private fun matches(transaction: Transaction, filter: TransactionFilter, needle: String): Boolean {
+    private fun matches(
+        transaction: Transaction,
+        filter: TransactionFilter,
+        needle: String,
+        namedCategories: Set<String>,
+    ): Boolean {
         if (filter.from != null && transaction.date < filter.from) return false
         if (filter.to != null && transaction.date > filter.to) return false
         if (filter.types.isNotEmpty() && transaction.type !in filter.types) return false
@@ -48,7 +59,7 @@ object TransactionSearch {
         if (needle.isNotEmpty()) {
             val inDescription = normalize(transaction.description).contains(needle)
             val inMemo = normalize(transaction.memo).contains(needle)
-            if (!inDescription && !inMemo) return false
+            if (!inDescription && !inMemo && categoryOf(transaction) !in namedCategories) return false
         }
         return true
     }

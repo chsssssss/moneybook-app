@@ -74,4 +74,10 @@ class AmountInputTest {
         val nearlyFull = "9".repeat(AmountInput.MAX_DIGITS - 1) + "0"
         assertEquals("9".repeat(AmountInput.MAX_DIGITS), AmountInput.add(nearlyFull, 9))
     }
+
+    @Test
+    fun replacingAppendStartsOver() {
+        assertEquals("7", AmountInput.append("12000", "7", replaces = true))
+        assertEquals("", AmountInput.append("12000", "00", replaces = true))
+    }
 }

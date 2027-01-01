@@ -1,5 +1,6 @@
 package io.github.chsssssss.moneybook.feature.statistics.presentation
 
+import androidx.compose.foundation.clickable
 import io.github.chsssssss.moneybook.core.util.shouldAppendCardKind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -59,6 +60,7 @@ import io.github.chsssssss.moneybook.feature.statistics.presentation.component.G
 import io.github.chsssssss.moneybook.feature.statistics.presentation.component.HighlightBarChart
 import io.github.chsssssss.moneybook.feature.statistics.presentation.component.StackedShareBar
 import io.github.chsssssss.moneybook.feature.statistics.presentation.component.chartPalette
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 import moneybook.shared.generated.resources.Res
 import moneybook.shared.generated.resources.ic_chevron_left
@@ -117,6 +119,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun StatisticsScreen(
     onOpenYearEndTax: (year: Int) -> Unit,
+    onOpenCategory: (categoryId: String, from: LocalDate, to: LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     /** 연말정산이 잠겨 있으면 유료 표시를 붙인다. */
     isPaidLocked: Boolean = false,
@@ -127,7 +130,7 @@ fun StatisticsScreen(
         when {
             state.isError -> ErrorContent(Modifier.align(Alignment.Center))
             state.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-            else -> StatisticsContent(state, viewModel::onEvent, isPaidLocked, onOpenYearEndTax)
+            else -> StatisticsContent(state, viewModel::onEvent, isPaidLocked, onOpenYearEndTax, onOpenCategory)
         }
     }
 }
@@ -138,8 +141,14 @@ private fun StatisticsContent(
     onEvent: (StatisticsUiEvent) -> Unit,
     isPaidLocked: Boolean,
     onOpenYearEndTax: (year: Int) -> Unit,
+    onOpenCategory: (categoryId: String, from: LocalDate, to: LocalDate) -> Unit,
 ) {
     val spacing = MoneybookTheme.spacing
+    val openCategory: (String) -> Unit = { id ->
+        val from = state.rangeStart
+        val to = state.rangeEnd
+        if (from != null && to != null) onOpenCategory(id, from, to)
+    }
     LazyColumn(
         // 회색 바탕 위에 흰 카드로 구역을 나눈다.
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer),
@@ -156,7 +165,7 @@ private fun StatisticsContent(
                 if (state.monthTrend.isNotEmpty()) item(key = "trend") { MonthTrendCard(state.monthTrend, monthly.period) }
                 if (!monthly.planned.isEmpty) item(key = "planned") { PlannedCard(monthly.planned) }
                 item(key = "change") { ChangeCard(monthly) }
-                if (state.categories.isNotEmpty()) item(key = "categories") { CategoryCard(state.categories) }
+                if (state.categories.isNotEmpty()) item(key = "categories") { CategoryCard(state.categories, openCategory) }
                 if (state.payments.isNotEmpty()) item(key = "payments") { PaymentCard(state.payments) }
                 item(key = "origins") { OriginCard(monthly) }
             }
@@ -166,7 +175,7 @@ private fun StatisticsContent(
                 item(key = "year-end-tax") { YearEndTaxCard(isPaidLocked) { onOpenYearEndTax(yearly.year) } }
                 item(key = "chart") { MonthlyChartCard(yearly) }
                 item(key = "subscription") { SubscriptionCard(yearly) }
-                if (state.yearlyCategories.isNotEmpty()) item(key = "categories") { CategoryCard(state.yearlyCategories) }
+                if (state.yearlyCategories.isNotEmpty()) item(key = "categories") { CategoryCard(state.yearlyCategories, openCategory) }
             }
         }
     }
@@ -384,7 +393,7 @@ private fun LabeledValue(label: String, value: String, color: Color = Color.Unsp
 }
 
 @Composable
-private fun CategoryCard(rows: List<ShareRow>) {
+private fun CategoryCard(rows: List<ShareRow>, onClick: (categoryId: String) -> Unit) {
     val spacing = MoneybookTheme.spacing
     val palette = chartPalette()
     val unknown = stringResource(Res.string.ledger_unknown)
@@ -398,19 +407,30 @@ private fun CategoryCard(rows: List<ShareRow>) {
                 modifier = Modifier.padding(vertical = spacing.xs),
             )
         }
-        ShareList(rows, palette, unknown)
+        ShareList(rows, palette, unknown, onClick = onClick)
         if (rows.any { it.amount < 0 }) NoteText(stringResource(Res.string.statistics_negative_note))
     }
 }
 
 @Composable
-private fun ShareList(rows: List<ShareRow>, palette: List<Color>, unknown: String, cardFormat: Boolean = false) {
+private fun ShareList(
+    rows: List<ShareRow>,
+    palette: List<Color>,
+    unknown: String,
+    cardFormat: Boolean = false,
+    onClick: ((id: String) -> Unit)? = null,
+) {
     val spacing = MoneybookTheme.spacing
     var colorIndex = 0
     rows.forEach { row ->
         val color = if (row.shareBp != null) palette[colorIndex++ % palette.size] else MaterialTheme.colorScheme.outlineVariant
         val name = row.name ?: unknown
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+        val open = if (onClick != null && row.id != null) Modifier.clickable { onClick(row.id) }.padding(vertical = spacing.xs) else Modifier
+        Row(
+            open,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
             Box(Modifier.size(10.dp).background(color, CircleShape))
             val kind = row.cardKind?.let { stringResource(it.label) }
             Text(
@@ -430,6 +450,9 @@ private fun ShareList(rows: List<ShareRow>, palette: List<Color>, unknown: Strin
                 textAlign = TextAlign.End,
                 modifier = Modifier.width(PERCENT_WIDTH),
             )
+            if (onClick != null && row.id != null) {
+                Icon(painterResource(Res.drawable.ic_chevron_right), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
