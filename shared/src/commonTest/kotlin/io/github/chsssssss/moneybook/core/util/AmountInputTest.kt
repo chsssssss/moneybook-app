@@ -78,6 +78,7 @@ class AmountInputTest {
     @Test
     fun replacingAppendStartsOver() {
         assertEquals("7", AmountInput.append("12000", "7", replaces = true))
-        assertEquals("", AmountInput.append("12000", "00", replaces = true))
+        assertEquals("120000", AmountInput.append("12000", "0", replaces = true)) // 0은 지우지 않고 붙인다
+        assertEquals("", AmountInput.append("", "00", replaces = true))
     }
 }
