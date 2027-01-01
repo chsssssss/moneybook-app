@@ -56,6 +56,7 @@ internal fun AmountField(state: TransactionEditUiState, question: StringResource
         active = active,
         error = if (TransactionFormField.AMOUNT in state.missing) stringResource(Res.string.tx_missing_amount) else null,
         signStyle = if (state.adjustmentDirection != null) MoneyFormatter.SignStyle.ALWAYS else MoneyFormatter.SignStyle.NEGATIVE_ONLY,
+        replacesOnType = state.replacesAmount,
         onClick = onClick,
     )
 }

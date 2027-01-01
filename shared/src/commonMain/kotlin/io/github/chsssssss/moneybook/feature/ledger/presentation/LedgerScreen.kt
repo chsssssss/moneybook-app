@@ -50,6 +50,7 @@ import io.github.chsssssss.moneybook.feature.ledger.domain.service.LedgerTotals
 import io.github.chsssssss.moneybook.feature.ledger.presentation.component.LedgerCalendar
 import io.github.chsssssss.moneybook.feature.ledger.presentation.component.MonthPickerSheet
 import io.github.chsssssss.moneybook.feature.ledger.presentation.component.TransactionRow
+import io.github.chsssssss.moneybook.feature.ledger.presentation.component.dayExpense
 import io.github.chsssssss.moneybook.feature.ledger.presentation.multi.MultiEntryLockedSheet
 import io.github.chsssssss.moneybook.feature.ledger.presentation.multi.MultiEntrySheet
 import io.github.chsssssss.moneybook.feature.ledger.presentation.multi.MultiEntryUiEvent
@@ -423,17 +424,17 @@ private fun DayHeader(date: LocalDate, totals: LedgerTotals) {
                 modifier = Modifier.padding(end = spacing.sm),
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                if (totals.income != 0L) SmallAmount(totals.income, colors.income)
-                if (totals.expense != 0L) SmallAmount(totals.expense, colors.expense)
-                if (totals.saving != 0L) SmallAmount(totals.saving, colors.saving)
+                if (totals.income != 0L) SmallAmount(MoneyFormatter.format(totals.income), colors.income)
+                if (totals.expense != 0L) SmallAmount(dayExpense(totals.expense), colors.expense)
+                if (totals.saving != 0L) SmallAmount(MoneyFormatter.format(totals.saving), colors.saving)
             }
         }
     }
 }
 
 @Composable
-private fun SmallAmount(amount: Long, color: Color) {
-    Text(MoneyFormatter.format(amount), style = MaterialTheme.typography.labelMedium, color = color)
+private fun SmallAmount(text: String, color: Color) {
+    Text(text, style = MaterialTheme.typography.labelMedium, color = color)
 }
 
 @Composable

@@ -98,6 +98,8 @@ fun AmountInputField(
     modifier: Modifier = Modifier,
     error: String? = null,
     signStyle: MoneyFormatter.SignStyle = MoneyFormatter.SignStyle.NEGATIVE_ONLY,
+    /** 다음 숫자가 이 금액을 지우고 새로 쓰면 true. 글을 골라 둔 것처럼 바탕을 칠한다. */
+    replacesOnType: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     val missing = error != null
@@ -129,7 +131,12 @@ fun AmountInputField(
                 // 아직 입력 전(0원)이면 흐리게: 자리 표시처럼 보이게 한다.
                 color = if (amount == 0L && !missing) colors.onSurfaceVariant.copy(alpha = PLACEHOLDER_ALPHA) else amountColor,
                 minFontSize = AMOUNT_MIN_FONT_SIZE,
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .background(
+                        if (active && replacesOnType && amount != 0L) colors.primaryContainer else Color.Transparent,
+                        MaterialTheme.shapes.extraSmall,
+                    ),
             )
             if (active) BlinkingCursor(color = colors.primary, height = AMOUNT_CURSOR_HEIGHT)
         }

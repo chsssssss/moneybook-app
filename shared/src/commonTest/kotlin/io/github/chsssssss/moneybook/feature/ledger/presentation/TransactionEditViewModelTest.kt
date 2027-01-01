@@ -891,4 +891,81 @@ class TransactionEditViewModelTest {
         viewModel(TransactionEditArgs(transactionId = "cp-1")).onEvent(TransactionEditUiEvent.Delete)
         assertNull(transactions.findById("cp-1"))
     }
+
+    @Test
+    fun editedAmountIsReplacedByFirstDigitThenAppends() = runTest {
+        transactions.insert(expense(PaymentMethod.Account("bank"), 12_000, id = "ex-r"))
+        val vm = viewModel(TransactionEditArgs(transactionId = "ex-r"))
+        vm.onEvent(TransactionEditUiEvent.StepOpened(EntryStep.AMOUNT))
+        vm.onEvent(TransactionEditUiEvent.Digits("9"))
+        vm.onEvent(TransactionEditUiEvent.Digits("000"))
+        assertEquals(9_000L, vm.uiState.value.amount)
+    }
+
+    @Test
+    fun backspaceAndQuickAddKeepEditedAmount() = runTest {
+        transactions.insert(expense(PaymentMethod.Account("bank"), 12_000, id = "ex-b"))
+        val vm = viewModel(TransactionEditArgs(transactionId = "ex-b"))
+        vm.onEvent(TransactionEditUiEvent.StepOpened(EntryStep.AMOUNT))
+        vm.onEvent(TransactionEditUiEvent.Backspace)
+        vm.onEvent(TransactionEditUiEvent.Digits("5"))
+        assertEquals(12_005L, vm.uiState.value.amount)
+
+        vm.onEvent(TransactionEditUiEvent.StepOpened(EntryStep.AMOUNT))
+        vm.onEvent(TransactionEditUiEvent.QuickAdd(10_000))
+        assertEquals(22_005L, vm.uiState.value.amount)
+    }
+
+    @Test
+    fun amountClickReplacesOnlyWhenKeypadWasClosed() = runTest {
+        val vm = viewModel(TransactionEditArgs(presetType = EntryType.TRANSFER))
+        vm.onEvent(TransactionEditUiEvent.Digits("50"))
+        vm.onEvent(TransactionEditUiEvent.AmountClicked)
+        vm.onEvent(TransactionEditUiEvent.Digits("00"))
+        assertEquals(5_000L, vm.uiState.value.amount)
+
+        vm.onEvent(TransactionEditUiEvent.KeypadDone)
+        vm.onEvent(TransactionEditUiEvent.AmountClicked)
+        vm.onEvent(TransactionEditUiEvent.Digits("7"))
+        assertEquals(7L, vm.uiState.value.amount)
+    }
+
+    @Test
+    fun transferOpensFromAmountStepAndStepsBackKeepingAmount() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionEditUiEvent.Digits("5000"))
+        vm.onEvent(TransactionEditUiEvent.TypeConfirmed(EntryType.TRANSFER))
+        assertEquals(EntryType.TRANSFER, vm.uiState.value.type)
+        assertEquals(EntryStep.FORM, vm.uiState.value.step)
+        assertFalse(vm.uiState.value.keypadVisible)
+        assertTrue(vm.uiState.value.canStepBack)
+
+        vm.onEvent(TransactionEditUiEvent.StepBack)
+        assertEquals(EntryType.EXPENSE, vm.uiState.value.type)
+        assertEquals(EntryStep.AMOUNT, vm.uiState.value.step)
+        assertEquals(5_000L, vm.uiState.value.amount)
+        assertFalse(vm.uiState.value.canStepBack)
+    }
+
+    @Test
+    fun presetTransferHasNoStepBack() = runTest {
+        assertFalse(viewModel(TransactionEditArgs(presetType = EntryType.TRANSFER)).uiState.value.canStepBack)
+    }
+
+    @Test
+    fun keypadSaveRevealsMissingAccountThenSaves() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionEditUiEvent.TypeConfirmed(EntryType.TRANSFER))
+        assertTrue(vm.uiState.value.keypadVisible)
+        vm.onEvent(TransactionEditUiEvent.Digits("5000"))
+        vm.onEvent(TransactionEditUiEvent.StepConfirmed)
+        assertEquals(setOf(TransactionFormField.TO_ACCOUNT), vm.uiState.value.missing)
+        assertFalse(vm.uiState.value.keypadVisible)
+
+        vm.onEvent(TransactionEditUiEvent.ToAccountSelected("cash"))
+        vm.onEvent(TransactionEditUiEvent.AmountClicked)
+        vm.onEvent(TransactionEditUiEvent.StepConfirmed)
+        assertTrue(vm.uiState.value.isDone)
+        assertEquals(5_000L, transactions.findById("tx-1")!!.amount)
+    }
 }

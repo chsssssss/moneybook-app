@@ -2,6 +2,7 @@ package io.github.chsssssss.moneybook.feature.search.domain.usecase
 
 import io.github.chsssssss.moneybook.core.model.Transaction
 import io.github.chsssssss.moneybook.feature.asset.domain.repository.AccountRepository
+import io.github.chsssssss.moneybook.feature.ledger.domain.repository.CategoryRepository
 import io.github.chsssssss.moneybook.feature.ledger.domain.repository.TransactionRepository
 import io.github.chsssssss.moneybook.feature.ledger.domain.service.LedgerTotals
 import io.github.chsssssss.moneybook.feature.search.domain.model.FilterError
@@ -27,6 +28,7 @@ sealed interface SearchResult {
 class SearchTransactionsUseCase(
     private val transactions: TransactionRepository,
     private val accounts: AccountRepository,
+    private val categories: CategoryRepository,
 ) {
     operator fun invoke(filter: TransactionFilter): Flow<SearchResult> {
         if (filter.isEmpty) return flowOf(SearchResult.Idle)
@@ -34,8 +36,9 @@ class SearchTransactionsUseCase(
         return combine(
             transactions.observeBetween(filter.from ?: FIRST_DATE, filter.to ?: LAST_DATE),
             accounts.observeAccounts(),
-        ) { list, accountList ->
-            val found = TransactionSearch.search(list, filter)
+            categories.observeCategories(),
+        ) { list, accountList, categoryList ->
+            val found = TransactionSearch.search(list, filter, categoryList.associate { it.id to it.name })
             SearchResult.Found(found, LedgerTotals.of(found, accountList.associateBy { it.id }))
         }
     }

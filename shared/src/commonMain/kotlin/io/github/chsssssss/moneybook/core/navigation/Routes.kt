@@ -28,6 +28,10 @@ data object RecurringRoute : Route
 @Serializable
 data object SearchRoute : Route
 
+/** 통계에서 고른 카테고리의 내역. [from]·[to]는 ISO-8601(yyyy-MM-dd) 문자열. */
+@Serializable
+data class CategoryHistoryRoute(val categoryId: String, val from: String, val to: String) : Route
+
 /**
  * 거래 입력. 인자가 모두 null이면 새 거래. [date]는 ISO-8601(yyyy-MM-dd) 문자열.
  * 수정([transactionId]), 복사([copyFromId]), 환불 등록([refundOfId]), 카드 대금 상환([payCardId]) 중 하나만 쓴다.
@@ -126,6 +130,7 @@ val navSavedStateConfiguration = SavedStateConfiguration {
             subclass(AssetRoute::class, AssetRoute.serializer())
             subclass(CardRoute::class, CardRoute.serializer())
             subclass(RecurringRoute::class, RecurringRoute.serializer())
+            subclass(CategoryHistoryRoute::class, CategoryHistoryRoute.serializer())
             subclass(SearchRoute::class, SearchRoute.serializer())
             subclass(SettingsRoute::class, SettingsRoute.serializer())
             subclass(AccountEditRoute::class, AccountEditRoute.serializer())

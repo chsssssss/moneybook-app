@@ -140,14 +140,14 @@ private fun DayCell(
             color = if (emphasized) MaterialTheme.colorScheme.primary else weekdayColor(date.dayOfWeek),
         )
         if (totals != null) {
-            if (totals.income != 0L) Amount(totals.income, colors.income, PLUS)
-            if (totals.expense != 0L) Amount(totals.expense, colors.expense, MINUS)
-            if (totals.saving != 0L) Amount(totals.saving, colors.saving, "")
+            if (totals.income != 0L) Amount(calendarIncome(totals.income), colors.income)
+            if (totals.expense != 0L) Amount(calendarExpense(totals.expense), colors.expense)
+            if (totals.saving != 0L) Amount(MoneyFormatter.formatCompact(totals.saving), colors.saving)
         }
         if (scheduled != null) {
-            if (scheduled.income != 0L) Amount(scheduled.income, colors.incomeScheduled, PLUS)
-            if (scheduled.expense != 0L) Amount(scheduled.expense, colors.expenseScheduled, MINUS)
-            if (scheduled.saving != 0L) Amount(scheduled.saving, colors.savingScheduled, "")
+            if (scheduled.income != 0L) Amount(calendarIncome(scheduled.income), colors.incomeScheduled)
+            if (scheduled.expense != 0L) Amount(calendarExpense(scheduled.expense), colors.expenseScheduled)
+            if (scheduled.saving != 0L) Amount(MoneyFormatter.formatCompact(scheduled.saving), colors.savingScheduled)
         }
         if (hasExcluded) {
             Box(Modifier.padding(top = spacing.xxs).size(EXCLUDED_DOT).background(colors.neutralScheduled, CircleShape))
@@ -157,9 +157,9 @@ private fun DayCell(
 
 /** 칸이 좁아 "원" 없이 숫자만, 수입은 +, 지출은 − 부호로 색 없이도 구분되게 한다. */
 @Composable
-private fun Amount(amount: Long, color: Color, sign: String) {
+private fun Amount(text: String, color: Color) {
     FitText(
-        sign + MoneyFormatter.formatCompact(amount),
+        text,
         style = MaterialTheme.typography.labelSmall.copy(letterSpacing = (-0.3).sp, fontFeatureSettings = "tnum"),
         color = color,
         minFontSize = 7.sp,
@@ -176,8 +176,6 @@ private fun weekdayColor(day: DayOfWeek): Color = when (day) {
     else -> MaterialTheme.colorScheme.onSurface
 }
 
-private const val PLUS = "+"
-private const val MINUS = "-"
 private val SELECTED_BORDER = 1.5.dp
 private val EXCLUDED_DOT = 4.dp
 

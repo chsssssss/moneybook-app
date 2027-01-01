@@ -64,6 +64,8 @@ data class RecurringEditUiState(
     val kind: RecurringKind = RecurringKind.FIXED_EXPENSE,
     val name: String = "",
     val amountText: String = "",
+    /** 이미 적힌 금액을 고치러 왔는지. 첫 숫자를 누르면 지우고 새로 쓴다. */
+    val replacesAmount: Boolean = false,
     val isVariableAmount: Boolean = false,
     val accountId: String? = null,
     /** 지출을 카드로 결제하면 그 카드 ID. 이때 [accountId]는 비운다. */
@@ -258,11 +260,11 @@ class RecurringEditViewModel(
         when (event) {
             is RecurringEditUiEvent.TypeConfirmed -> confirmType(event.type)
             RecurringEditUiEvent.StepConfirmed -> confirmStep()
-            is RecurringEditUiEvent.StepOpened -> _uiState.update { it.copy(step = event.step) }
-            RecurringEditUiEvent.StepBack -> _uiState.update { if (it.canStepBack) it.copy(step = it.previousStep()) else it }
+            is RecurringEditUiEvent.StepOpened -> _uiState.update { it.movedTo(event.step) }
+            RecurringEditUiEvent.StepBack -> _uiState.update { if (it.canStepBack) it.movedTo(it.previousStep()) else it }
             is RecurringEditUiEvent.KindSelected -> _uiState.update { it.copy(kind = event.kind) }
             is RecurringEditUiEvent.NameChanged -> _uiState.update { it.copy(name = event.value, errors = emptyList()) }
-            is RecurringEditUiEvent.Digits -> _uiState.update { it.withAmount(AmountInput.append(it.amountText, event.digits)) }
+            is RecurringEditUiEvent.Digits -> _uiState.update { it.withAmount(AmountInput.append(it.amountText, event.digits, it.replacesAmount)) }
             RecurringEditUiEvent.Backspace -> _uiState.update { it.withAmount(AmountInput.backspace(it.amountText)) }
             is RecurringEditUiEvent.QuickAdd -> _uiState.update { it.withAmount(AmountInput.add(it.amountText, event.amount)) }
             is RecurringEditUiEvent.VariableAmountChanged -> _uiState.update {
@@ -494,7 +496,10 @@ class RecurringEditViewModel(
     }
 }
 
-private fun RecurringEditUiState.withAmount(text: String) = copy(amountText = text, missing = missing - RecurringField.AMOUNT)
+/** 금액 단계를 다시 열면 다음 숫자부터 새로 쓴다. */
+private fun RecurringEditUiState.movedTo(step: RecurringStep) = copy(step = step, replacesAmount = step == RecurringStep.AMOUNT)
+
+private fun RecurringEditUiState.withAmount(text: String) = copy(amountText = text, replacesAmount = false, missing = missing - RecurringField.AMOUNT)
 
 private fun RecurringEditUiState.previousStep(): RecurringStep = when {
     startsFromSummary -> RecurringStep.SUMMARY

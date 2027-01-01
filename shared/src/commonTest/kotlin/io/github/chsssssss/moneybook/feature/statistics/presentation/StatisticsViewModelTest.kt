@@ -51,11 +51,14 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.minus
 import kotlinx.datetime.number
+import kotlinx.datetime.plus
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StatisticsViewModelTest {
@@ -129,7 +132,7 @@ class StatisticsViewModelTest {
         assertEquals(LedgerTotals(income = 1_000_000, expense = 40_000, saving = 200_000), state.monthly!!.actual)
         assertEquals(400, state.monthly!!.expenseRateBp)
         assertEquals(2_000, state.monthly!!.savingRateBp)
-        assertEquals(listOf(ShareRow("food", 40_000, 10_000)), state.categories)
+        assertEquals(listOf(ShareRow("food", 40_000, 10_000, id = "food")), state.categories)
         assertEquals(
             listOf(ShareRow("bank", 30_000, 7_500), ShareRow("card", 10_000, 2_500, isCard = true, cardKind = CardKind.CREDIT)),
             state.payments,
@@ -181,7 +184,7 @@ class StatisticsViewModelTest {
         assertEquals(500_000L, yearly.total.income)
         assertEquals(13_500L, yearly.subscription)
         assertEquals(12, yearly.months.size)
-        assertEquals(listOf(ShareRow("sub", 13_500, 10_000)), year.yearlyCategories)
+        assertEquals(listOf(ShareRow("sub", 13_500, 10_000, id = "sub")), year.yearlyCategories)
 
         vm.onEvent(StatisticsUiEvent.Previous)
         assertEquals(700_000L, vm.uiState.value.yearly!!.total.income)
@@ -203,5 +206,19 @@ class StatisticsViewModelTest {
 
         assertEquals(YearMonth(2027, 1), vm.uiState.value.monthly?.period?.name)
         assertTrue(vm.uiState.value.isCurrent)
+    }
+
+    @Test
+    fun categoryRangeFollowsMonthStartDayInMonthAndYear() = runTest {
+        settings.setMonthStartDay(25)
+        val vm = viewModel()
+        vm.collectIn(this)
+        assertEquals(vm.uiState.value.monthly!!.period.start, vm.uiState.value.rangeStart)
+        assertEquals(vm.uiState.value.monthly!!.period.endInclusive, vm.uiState.value.rangeEnd)
+
+        vm.onEvent(StatisticsUiEvent.ModeSelected(StatisticsMode.YEAR))
+        val start = vm.uiState.value.rangeStart!!
+        assertEquals(25, start.day)
+        assertEquals(start.plus(1, DateTimeUnit.YEAR).minus(1, DateTimeUnit.DAY), vm.uiState.value.rangeEnd)
     }
 }

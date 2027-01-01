@@ -439,4 +439,15 @@ class RecurringEditViewModelTest {
         assertEquals(13_900L, overview.subscriptionMonthly)
         assertIs<RecurringTarget.Expense>(item.rule.target)
     }
+
+    @Test
+    fun reopenedAmountIsReplacedByFirstDigit() = runTest {
+        val vm = viewModel(null)
+        vm.send(RecurringEditUiEvent.Digits("13900"), RecurringEditUiEvent.TypeConfirmed(RecurringType.EXPENSE))
+        vm.onEvent(RecurringEditUiEvent.StepBack)
+        assertTrue(vm.uiState.value.replacesAmount)
+        vm.send(RecurringEditUiEvent.Digits("9"), RecurringEditUiEvent.Digits("900"))
+        assertEquals("9900", vm.uiState.value.amountText)
+        assertFalse(vm.uiState.value.replacesAmount)
+    }
 }

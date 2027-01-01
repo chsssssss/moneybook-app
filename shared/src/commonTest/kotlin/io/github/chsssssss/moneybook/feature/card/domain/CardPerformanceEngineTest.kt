@@ -349,4 +349,16 @@ class CardPerformanceEngineTest {
         assertEquals(PerformancePolicyError.TierAmountsNotAscending, policy(300_000, 300_000).validate())
         assertNull(policy(300_000, 600_000).validate())
     }
+
+    @Test
+    fun spendingOnlyWithoutPolicyUnlessUserIncludesPerformance() {
+        val spend = expense(credit, 12_000, d(3))
+        fun performance(tags: Map<String, PerformanceTag> = emptyMap(), policies: List<CardPerformancePolicy> = emptyList()) =
+            CardPerformanceEngine.calculate(CardPerformanceInput(card, listOf(spend), tags, policies = policies), dec)
+
+        assertTrue(performance().isSpendingOnly)
+        assertEquals(12_000, performance().totalAmount)
+        assertFalse(performance(tags = mapOf(spend.id to PerformanceTag(PerformanceOverride.INCLUDE))).isSpendingOnly)
+        assertFalse(performance(policies = listOf(policy(300_000))).isSpendingOnly)
+    }
 }

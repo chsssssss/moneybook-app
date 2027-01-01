@@ -62,6 +62,8 @@ import moneybook.shared.generated.resources.card_performance_scheduled
 import moneybook.shared.generated.resources.card_performance_target
 import moneybook.shared.generated.resources.card_performance_unknown
 import moneybook.shared.generated.resources.card_performance_unknown_amount
+import moneybook.shared.generated.resources.card_spent_current
+import moneybook.shared.generated.resources.card_spent_previous
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -193,7 +195,13 @@ private fun CardItem(status: CardStatus, isPaidLocked: Boolean, onClick: (String
             } else {
                 PerformanceSummary(status.performance.current)
                 Text(
-                    stringResource(Res.string.card_performance_previous, MoneyFormatter.format(status.performance.previous.currentAmount)),
+                    status.performance.previous.let {
+                        if (it.isSpendingOnly) {
+                            stringResource(Res.string.card_spent_previous, MoneyFormatter.format(it.totalAmount))
+                        } else {
+                            stringResource(Res.string.card_performance_previous, MoneyFormatter.format(it.currentAmount))
+                        }
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -205,6 +213,13 @@ private fun CardItem(status: CardStatus, isPaidLocked: Boolean, onClick: (String
 
 @Composable
 private fun PerformanceSummary(performance: CardPerformance) {
+    if (performance.isSpendingOnly) {
+        Text(
+            stringResource(Res.string.card_spent_current, MoneyFormatter.format(performance.totalAmount)),
+            style = AmountTextStyles.medium.copy(fontWeight = FontWeight.Bold),
+        )
+        return
+    }
     Text(
         stringResource(Res.string.card_performance_current, MoneyFormatter.format(performance.currentAmount)),
         style = AmountTextStyles.medium.copy(fontWeight = FontWeight.Bold),

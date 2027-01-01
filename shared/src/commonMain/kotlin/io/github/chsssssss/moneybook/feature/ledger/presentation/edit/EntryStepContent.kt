@@ -80,6 +80,7 @@ import moneybook.shared.generated.resources.ic_expand_more
 import moneybook.shared.generated.resources.title_year_end_tax
 import moneybook.shared.generated.resources.tx_account_expense
 import moneybook.shared.generated.resources.tx_add_card
+import moneybook.shared.generated.resources.tx_as_transfer
 import moneybook.shared.generated.resources.tx_cash_receipt
 import moneybook.shared.generated.resources.tx_cash_receipt_help
 import moneybook.shared.generated.resources.tx_category
@@ -170,7 +171,7 @@ private fun AmountArea(state: TransactionEditUiState, onPickDate: () -> Unit, fi
 private fun AmountStepKeypad(state: TransactionEditUiState, onEvent: (TransactionEditUiEvent) -> Unit) {
     val spacing = MoneybookTheme.spacing
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.padding(top = spacing.sm, bottom = spacing.lg)) {
+        Column(Modifier.padding(top = spacing.sm, bottom = if (state.startsFromSummary) spacing.lg else spacing.sm)) {
             QuickAddRow { onEvent(TransactionEditUiEvent.QuickAdd(it)) }
             NumberKeypad(
                 onDigits = { onEvent(TransactionEditUiEvent.Digits(it)) },
@@ -187,6 +188,12 @@ private fun AmountStepKeypad(state: TransactionEditUiState, onEvent: (Transactio
                     TypeButton(EntryType.EXPENSE, onEvent)
                     TypeButton(EntryType.INCOME, onEvent)
                 }
+            }
+            if (!state.startsFromSummary) {
+                TextButton(
+                    onClick = { onEvent(TransactionEditUiEvent.TypeConfirmed(EntryType.TRANSFER)) },
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                ) { Text(stringResource(Res.string.tx_as_transfer)) }
             }
         }
     }

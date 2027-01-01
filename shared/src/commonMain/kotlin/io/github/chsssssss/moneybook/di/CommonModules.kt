@@ -40,6 +40,8 @@ import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.SearchCatalo
 import io.github.chsssssss.moneybook.feature.catalog.presentation.CatalogSearchViewModel
 import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.LoadBundledCatalogUseCase
 import io.github.chsssssss.moneybook.feature.catalog.domain.usecase.ObserveCatalogMetadataUseCase
+import io.github.chsssssss.moneybook.feature.statistics.presentation.category.CategoryHistoryArgs
+import io.github.chsssssss.moneybook.feature.statistics.presentation.category.CategoryHistoryViewModel
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.github.chsssssss.moneybook.feature.catalog.data.repository.RoomCatalogRepository
@@ -366,6 +368,7 @@ val statisticsModule = module {
     factoryOf(::ObserveMonthlyStatisticsUseCase)
     factoryOf(::ObserveYearlyStatisticsUseCase)
     viewModelOf(::StatisticsViewModel)
+    viewModel { (args: CategoryHistoryArgs) -> CategoryHistoryViewModel(args, get(), get()) }
 }
 
 val yearEndTaxModule = module {

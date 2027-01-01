@@ -115,6 +115,10 @@ data class CardPerformance(
     val isPolicyUnknown: Boolean,
 ) {
     val currentAmount: Long get() = eligibleAmount + adjustmentAmount
+
+    /** 실적 조건도, 사용자가 직접 넣은 실적도 없어 쓴 돈([totalAmount])만 보여 줄 수 있으면 true. */
+    val isSpendingOnly: Boolean get() = isPolicyUnknown && eligibleAmount == 0L && adjustmentAmount == 0L
+
     val remainingAmount: Long get() = (targetAmount - currentAmount).coerceAtLeast(0L)
     val expectedAmount: Long get() = currentAmount + scheduledEligibleAmount
     val expectedRemainingAmount: Long get() = (targetAmount - expectedAmount).coerceAtLeast(0L)

@@ -48,6 +48,7 @@ import moneybook.shared.generated.resources.action_cancel
 import moneybook.shared.generated.resources.action_delete
 import moneybook.shared.generated.resources.action_ok
 import moneybook.shared.generated.resources.action_save
+import moneybook.shared.generated.resources.asset_add_account
 import moneybook.shared.generated.resources.ic_delete
 import moneybook.shared.generated.resources.tx_account_to
 import moneybook.shared.generated.resources.tx_card_payment_card
@@ -84,6 +85,7 @@ import moneybook.shared.generated.resources.tx_missing_to_account
 import moneybook.shared.generated.resources.tx_not_found
 import moneybook.shared.generated.resources.tx_refund_original
 import moneybook.shared.generated.resources.tx_refundable
+import moneybook.shared.generated.resources.tx_transfer_one_account
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -295,6 +297,10 @@ private fun SingleForm(
                     onSelect = { onEvent(TransactionEditUiEvent.ToAccountSelected(it)) },
                     onAddAccount = onAddAccount,
                 )
+                if (state.accounts.size == 1) {
+                    Hint(stringResource(Res.string.tx_transfer_one_account))
+                    OutlinedButton(onClick = onAddAccount) { Text(stringResource(Res.string.asset_add_account)) }
+                }
             }
 
             OutlinedTextField(
@@ -316,7 +322,8 @@ private fun SingleForm(
             )
             EntryErrors(state)
 
-            if (!state.isReadOnly) {
+            // 키패드가 열려 있으면 저장 버튼은 키패드 아래에 있다.
+            if (!state.isReadOnly && !state.keypadVisible) {
                 PrimaryActionButton(
                     stringResource(Res.string.action_save),
                     onClick = { onEvent(TransactionEditUiEvent.StepConfirmed) },
@@ -338,7 +345,9 @@ private fun SingleForm(
                     NumberKeypad(
                         onDigits = { onEvent(TransactionEditUiEvent.Digits(it)) },
                         onBackspace = { onEvent(TransactionEditUiEvent.Backspace) },
-                        onDone = { onEvent(TransactionEditUiEvent.KeypadDone) },
+                        onDone = { onEvent(TransactionEditUiEvent.StepConfirmed) },
+                        doneLabel = stringResource(Res.string.action_save),
+                        doneEnabled = !state.isSaving,
                     )
                 }
             }

@@ -8,7 +8,7 @@ import kotlinx.datetime.YearMonth
 /**
  * 거래 검색 조건(명세 5.1 "거래 검색 및 필터링"). 비어 있는 조건은 거르지 않는다.
  *
- * @property query 내용·메모에서 찾을 글자. 앞뒤 공백은 무시하고, 대소문자를 구분하지 않는다.
+ * @property query 내용·메모·카테고리 이름에서 찾을 글자. 앞뒤 공백은 무시하고, 대소문자를 구분하지 않는다.
  * @property from 시작일(포함). null이면 처음부터.
  * @property to 종료일(포함). null이면 끝까지.
  * @property types 비어 있으면 모든 유형.

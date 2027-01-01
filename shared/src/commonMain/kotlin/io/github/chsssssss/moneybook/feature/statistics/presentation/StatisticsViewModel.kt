@@ -27,12 +27,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 
 enum class StatisticsMode { MONTH, YEAR }
 
 /**
  * 비중 목록 한 줄. [name]이 null이면 지워졌거나 알 수 없는 항목이다.
  *
+ * @property id 누르면 내역을 열 카테고리 ID(카테고리 목록에서만).
  * @property cardKind 결제수단 목록에서 카드 묶음이면 그 카드 종류(카드가 지워졌으면 null이어도 [isCard]는 true).
  */
 data class ShareRow(
@@ -41,6 +43,7 @@ data class ShareRow(
     val shareBp: Int?,
     val isCard: Boolean = false,
     val cardKind: CardKind? = null,
+    val id: String? = null,
 )
 
 data class StatisticsUiState(
@@ -56,6 +59,9 @@ data class StatisticsUiState(
     val payments: List<ShareRow> = emptyList(),
     val yearly: YearlyStatistics? = null,
     val yearlyCategories: List<ShareRow> = emptyList(),
+    /** 보고 있는 기간의 첫날과 마지막 날. 카테고리 내역을 같은 기간으로 연다. */
+    val rangeStart: LocalDate? = null,
+    val rangeEnd: LocalDate? = null,
 )
 
 sealed interface StatisticsUiEvent {
@@ -86,7 +92,7 @@ class StatisticsViewModel(
 
     private sealed interface Content {
         data class Month(val statistics: MonthlyStatistics, val isCurrent: Boolean, val trend: List<MonthTotals>) : Content
-        data class Year(val statistics: YearlyStatistics, val isCurrent: Boolean) : Content
+        data class Year(val statistics: YearlyStatistics, val isCurrent: Boolean, val startDay: Int) : Content
     }
 
     private val content: Flow<Content> =
@@ -101,7 +107,7 @@ class StatisticsViewModel(
                 }
                 StatisticsMode.YEAR ->
                     observeYearly(current.name.year + selection.years, selection.startDay)
-                        .map { Content.Year(it, selection.years == 0) }
+                        .map { Content.Year(it, selection.years == 0, selection.startDay) }
             }
         }
 
@@ -124,13 +130,15 @@ class StatisticsViewModel(
         val categories = reference.categories.associate { it.id to it.name }
         val accounts = reference.accounts.associate { it.id to it.name }
         val cards = reference.cards.associateBy { it.id }
-        fun categoryRows(list: List<AmountShare<String>>) = list.map { ShareRow(categories[it.key], it.amount, it.shareBp) }
+        fun categoryRows(list: List<AmountShare<String>>) = list.map { ShareRow(categories[it.key], it.amount, it.shareBp, id = it.key) }
         return when (content) {
             is Content.Month -> StatisticsUiState(
                 isLoading = false,
                 mode = StatisticsMode.MONTH,
                 isCurrent = content.isCurrent,
                 monthly = content.statistics,
+                rangeStart = content.statistics.period.start,
+                rangeEnd = content.statistics.period.endInclusive,
                 monthTrend = content.trend,
                 categories = categoryRows(content.statistics.expenseByCategory),
                 payments = content.statistics.expenseByPayment.map { share ->
@@ -145,6 +153,8 @@ class StatisticsViewModel(
                 mode = StatisticsMode.YEAR,
                 isCurrent = content.isCurrent,
                 yearly = content.statistics,
+                rangeStart = LedgerPeriod(YearMonth(content.statistics.year, 1), content.startDay).start,
+                rangeEnd = LedgerPeriod(YearMonth(content.statistics.year, 12), content.startDay).endInclusive,
                 yearlyCategories = categoryRows(content.statistics.expenseByCategory),
             )
         }
